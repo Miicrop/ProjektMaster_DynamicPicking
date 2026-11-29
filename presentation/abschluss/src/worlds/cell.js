@@ -1,5 +1,6 @@
 // Die Roboterzelle: Aufstellungsplan (1.1) → 3D-Zelle (1.2) → Bauteil (1.3) → ein Zyklus (1.4) →
-// LARA im Detail (Akt 4: Gelenke, Bauteil → Greifpose, Greifsequenz, 23°, Grenzen) → Simulator (4.6) → M4: Demonstrationen per Planer (6.5)
+// LARA im Detail (Akt 4: 4.1 Gelenke, 4.3 Bauteil → Greifpose, 4.5 Greifsequenz, 4.6 Grenzen; der Schattenroboter hat
+// keine eigene Szene mehr, 4.7 ist ein Blatt) → M4: Demonstrationen per Planer (6.5)
 // → Ausblick (7.5) → Finale (7.6). Alle Lagen aus system.yaml (über data.json), LARA aus der URDF.
 // Roboter-Basis-KS = Papier-KS: x rechts, y oben, z aus dem Papier; 1 m = 10 Papiereinheiten.
 // Bewegungen wie am echten Roboter: PTP in Gelenkkoordinaten, Anfahren/Abheben linear (IK je Bild,
@@ -718,12 +719,18 @@ export function createCell(ctx) {
   const SECTIONS = [
     [1, 'Pose von M1', 'ObjectPose, Basis-KS', MODULE_COLOR.M1, 0, [
       `x ${f1(shotB.robot.x)}   y ${f1(shotB.robot.y)} mm   Winkel ${f1(thB)}°`,
+      // Bauteilwinkel (m1 part.py/detector.py): Längsachse der Kontur, die Fase legt die Richtung fest (0…360°);
+      // Bild-y zeigt nach unten → Vorzeichen; dazu die Drehung der Kalibrierung Arbeitsbereich → Basis
+      [`Bild ${f1(shotB.theta_img_deg)}°, gespiegelt ${f1(shotB.ws.theta)}°, + ${f1(w2r.rotation_deg, 2)}° Kalibr.`, 'mono', T.inkSoft],
+      ['Längsachse der Kontur, die Fase gibt die Richtung', 'mono', T.inkSoft],
     ]],
     [2, 'Zielpose', 'as_target()', M2C, 0, [
       `z    Tisch ${f1(TZ)} + Greifhöhe ${f1(gPB[2] - TZ, 0)} = ${f1(gPB[2])} mm`,
-      `rx   ${f1(P.home[3], 0)}°   ry ${f1(P.home[4], 0)}°   wie Home`,
+      `rx   ${f1(P.home[3], 0)}°   ry ${f1(P.home[4], 0)}°   wie Home: Werkzeug nach unten`,
       [`rz   ${f1(P.home[5], 0)}° + ${f1(thB)}° ${OFF < 0 ? '-' : '+'} ${f1(Math.abs(OFF), 0)}°${rzWrap ? ` ${rzWrap < 0 ? '-' : '+'} ${Math.abs(rzWrap)}°` : ''} = ${f1(gPB[5])}°`, 'monoMedium', M2C],
-      [`     Home + Bauteilwinkel + Greifer-Offset`, 'mono', T.inkSoft],
+      // bewusst knapp: die Herleitung des Versatzes (90° + 23° − 180°) erzählt 4.8
+      [`     Home + Bauteilwinkel + Versatz (woher: 4.8)${rzWrap ? ', auf ±180° gebracht' : ''}`, 'mono', T.inkSoft],
+      ['     Greifer dreht mit dem Teil', 'mono', T.inkSoft],
     ]],
     [3, 'Für die Steuerung', 'to_neura()', M2C, 0, [
       `m, rad  [${gPB.slice(0, 3).map((v) => f1(v / 1000, 3)).join('  ')}  ${gPB.slice(3).map((v) => f1(v * DEG, 2)).join('  ')}]`,
@@ -866,11 +873,12 @@ export function createCell(ctx) {
     return l;
   });
   const limitG = bb(new THREE.Group());
-  const limitText = text(`Software-Grenzen: x ${L.x.join('…')} · y ${L.y.join('…')} · z ${L.z.join('…')} mm`, { font: 'mono', size: 0.34, hex: MODULE_COLOR.M2, anchorX: 'left', anchorY: 'bottom', opacity: 0 });
+  const limitText = text(`Software-Grenzen [mm]:  x: ${L.x.join('…')}   y: ${L.y.join('…')}   z: ${L.z.join('…')}`, { font: 'mono', size: 0.34, hex: MODULE_COLOR.M2, anchorX: 'left', anchorY: 'bottom', opacity: 0 });
   limitG.add(limitText);
   plated(limitText);
   onTop(limitG);
-  limitG.position.copy(W(L.x[0], L.y[1], L.z[1] + 40));
+  const LIMIT_LABEL_DZ = 160; // mm über der Oberkante des Quaders – frei von der Kamera an der Stange (vorher 40)
+  limitG.position.copy(W(L.x[0], L.y[1], L.z[1] + LIMIT_LABEL_DZ));
   const outP = W(L.x[1] + 80, -250, 120);
   const crossLines = [[v3(-0.25, 0, -0.25), v3(0.25, 0, 0.25)], [v3(-0.25, 0, 0.25), v3(0.25, 0, -0.25)]].map(([a, b]) => {
     const l = new InkLine([outP.clone().add(a), outP.clone().add(b)], { width: 3, hex: T.signal, progress: 0 });
@@ -880,13 +888,14 @@ export function createCell(ctx) {
   const outG = bb(new THREE.Group());
   const outText = text(`Ziel x = ${L.x[1] + 80} mm > ${L.x[1]} → RobotError`, { font: 'monoMedium', size: 0.32, hex: T.signal, anchorX: 'left', anchorY: 'middle', opacity: 0 });
   outText.position.x = 0.45;
-  const stopText = text('STOPP: eigener Thread, nie von einer Bewegung blockiert · stop() beendet das Programm, weiter nur nach reset()', {
-    font: 'sans', size: 0.26, anchorX: 'left', anchorY: 'top', maxWidth: 8.5, opacity: 0,
+  // Folge der Grenzverletzung (der STOPP-Knopf ist ein anderes Thema und steht nicht mehr hier)
+  const outNote = text('Befehl wird nicht gesendet, der Roboter bleibt stehen', {
+    font: 'sans', size: 0.26, hex: T.inkSoft, anchorX: 'left', anchorY: 'top', maxWidth: 7.0, opacity: 0,
   });
-  stopText.position.set(0.45, -0.35, 0);
-  outG.add(outText, stopText);
+  outNote.position.set(0.45, -0.35, 0);
+  outG.add(outText, outNote);
   plated(outText);
-  plated(stopText);
+  plated(outNote);
   onTop(outG);
   outG.position.copy(outP);
 
@@ -1761,13 +1770,13 @@ export function createCell(ctx) {
     angTexts.forEach((t, i) => (t.opacity = clamp01(S.angle * 2 - 1 - i * 0.2) * (1 - S.limits)));
     formula.opacity = clamp01(S.angle * 2 - 1.2) * (1 - S.limits);
 
-    // 4.4 (blendet mit 4.5 bzw. 7.6 aus)
-    const k44 = 1 - Math.max(S.cycle2, S.ghost);
+    // 4.6 Sicherheit (blendet mit der nächsten Zellszene 6.2 bzw. 7.5/7.6 aus; der Schattenroboter hat keine eigene Szene mehr)
+    const k44 = 1 - Math.max(S.cycle2, S.ghost, S.m4, S.game, S.act6);
     limitLines.forEach((l) => (l.progress = S.limits * k44));
     limitText.opacity = clamp01(S.limits * 2 - 1) * k44;
     crossLines.forEach((l) => (l.progress = clamp01(S.outside * 2) * k44));
     outText.opacity = clamp01(S.outside * 2 - 0.6) * k44;
-    stopText.opacity = clamp01(S.outside * 2 - 1) * k44;
+    outNote.opacity = clamp01(S.outside * 2 - 1) * k44;
 
     // 4.5: Schatten springt beim Aufruf ans Ziel des Abschnitts; mit 7.6 wieder weg
     const k45 = S.ghost * (1 - clamp01(S.cycle2 * 20)) * (1 - Math.max(S.m4, S.game)) * (1 - S.act6);
@@ -1823,7 +1832,9 @@ const C = {
     return cam(s.x / 100 + 0.8, s.y / 100 - 0.6, 1.0, s.x / 100 + 2.6, s.y / 100 - 9.5, 4.6, 30);
   },
   angle: cam(12.2, -0.6, 0, 12.2, -0.61, 13.5),
-  limits: cam(3.4, 0, 2.8, 4.5, -30, 20),
+  // 4.6: näher als vorher (cam(3.4, 0, 2.8, 4.5, -30, 20)), etwas nach rechts, damit „Ziel x = … → RobotError“ im Bild bleibt.
+  // Feinjustieren: die letzten drei Werte (Kameraposition) näher an die ersten drei (Blickpunkt) = näher heran.
+  limits: cam(4.6, 0, 2.6, 5.5, -23, 15.5),
   sim: cam(-7.5, 0, 5.2, -6.5, -32, 11),
   game: cam(2.75, -1.25, 0.4, 3.3, -8.0, 10.5),
   m4: cam(3.2, -0.4, 1.7, 1.9, -18.5, 11.5),
@@ -1896,7 +1907,7 @@ export const CELL_SCENES = [
     cams: [C.robot],
   },
   {
-    id: '4.2', world: 'cell',
+    id: '4.3', world: 'cell',
     steps: [
       (tl, S) => {
         to(tl, S, { partB: 1, duration: 0.6 }, 0.2);
@@ -1907,7 +1918,7 @@ export const CELL_SCENES = [
     cams: [C.gp, C.ik],
   },
   {
-    id: '4.3', world: 'cell',
+    id: '4.5', world: 'cell',
     steps: [
       (tl, S) => {
         to(tl, S, { gpOff: 1, duration: 0.5 }, 0);
@@ -1918,7 +1929,7 @@ export const CELL_SCENES = [
     cams: [C.seq, C.seq],
   },
   {
-    id: '4.4', world: 'cell',
+    id: '4.6', world: 'cell',
     steps: [
       (tl, S) => {
         to(tl, S, { ruler: 0, duration: 0.4, ease: 'power1.in' }, 0);
@@ -1929,16 +1940,8 @@ export const CELL_SCENES = [
     cams: [C.limits, C.limits],
   },
   {
-    id: '4.5', world: 'cell',
-    steps: [
-      (tl, S) => to(tl, S, { ghost: 1, duration: 1.8, ease: 'power1.out' }, 0.6),
-      (tl, S) => tl.to(S, { sim: 1, duration: CELL.TS, ease: 'none' }, 0),
-    ],
-    cams: [C.sim, C.sim],
-  },
-  {
     id: '6.5', world: 'cell',
-    pre: (tl, S) => tl.set(S, { act6: 1 }, 0), // Schattenroboter aus 4.5 sofort weg
+    pre: (tl, S) => tl.set(S, { act6: 1 }, 0), // Schattenroboter (ohne eigene Szene) sicher aus
     steps: [
       (tl, S) => {
         to(tl, S, { m4: 1, duration: 2.4, ease: 'power1.inOut' }, 0.4);

@@ -132,7 +132,8 @@ export function sheetWorld(entry, steps, build) {
                 c.material.opacity = k;
               });
               if (k < 0.02) o.mesh.visible = false; // Umriss (Kantenpass) verschwindet nur mit dem Mesh
-            } else if ('opacity' in o) o.opacity *= k;
+            } else if ('appear' in o) o.appear *= k; // Balloon
+            else if ('opacity' in o) o.opacity *= k;
           }
         }, timing);
       },
