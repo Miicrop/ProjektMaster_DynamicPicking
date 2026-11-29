@@ -209,6 +209,30 @@ Greifgenauigkeit vorher/nachher transparent, Stand und Ausblick. Zahlen aus `cod
   (korrigiert mit PICK); Endabstieg streng 73 % / mit Warnung 86 %, bis zum Griff 49 % (Bericht §12, hoehen_g2b.csv);
   Jeremys 62 % nicht in den Daten gefunden (nächste Werte: 66 % streng bei 5 mm, 60 % offiziell mit Warnung über alle
   G2b-Fahrten). 6.15 mit allen 237 Vergleichsfahrten aller Modelle, je Lage zusammengefasst.
+- **Runde 13 (29.11.):** 6.3 nur noch 2 Schritte (endet mit „Was steckt in den Kästchen?“), 6.7 Punkt 5 „Unten fehlt die
+  Korrektur – später DAgger“. 6.13 im echten Maßstab (beide Achsen gleich, Ausschnitt der letzten 60 mm). 6.11 jetzt G2 gegen
+  G2b am 26.11. (gleiche 15 Lagen, beide Glättung 0,5; G2 5,5 mm / 27 %, G2b 2,2 mm / 67 %), OFFEN-Stempel entfällt.
+  G2b mit Glättung 1,0 gibt es nicht.
+- Versatz-Grafiken (6.9, 6.11) mit Schwelle 2,45 mm (Spiel je Seite) statt 10 mm; C2-Grafik aus den Rohdaten vom 16.11.
+  neu gezeichnet (`plot_g2b_versatz(files=…)`). C2-Text: 1 von 8 Probegriffen innerhalb 2,45 mm.
+- **Runde 14 (29.11.):** 6.12 nutzt Jeremys Abbildung `Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glaettung.png`
+  (in drei Zeilen geschnitten: ohne Glättung groß, dann 0,5 und 0,25). 6.9 Schritt 2: C2 (16.11.) und G2 ohne Glättung
+  (23.11., 17 Probegriffe, Stopp-Median 13,7 mm, 1 von 17 innerhalb 2,45 mm). 6.13 geprüft: echte Griffe an der Anlage mit
+  bekannter Lage nur G2b 25.11. (2) + 1 G2-Fahrt (23.11., Glättung 0,25); 4 G2b-Griffe am 26.11. ohne bekannte Lage.
+- 6.13 zeigt jetzt die 4 Griffe von G2b am 26.11. ohne bekannte Lage (`data.m4.grasps.unknown`): PICK angenommen dort, wo
+  die Policy 20 mm über der Oberkante stand (27 mm über der Greifhöhe); unten Drift 2,4 / 4,0 / 4,2 / 4,9 mm.
+- 6.13 nur noch der Abstand **quer** (Schließrichtung der Backen aus der Werkzeuglage beim Schließen, `bc/known_pose.jaw_axis_deg`):
+  4 Griffe, quer beim Schließen 1,2 / 1,8 / 4,2 / 0,5 mm; Backen kürzer und unten geschlossen, ±2,45 mm gestrichelt neben PICK.
+- 6.13 jetzt alle Fahrten bis unter die Oberkante ohne geplanten Endabstieg (`args.endabstieg` leer; 27.11. alle mit Endabstieg):
+  G2b 10 (25./26.11.), G2 1 (23.11., Glättung 0,25); G2 sonst nur Probegriffe ~20 mm über PICK. Zwei Farben je Modell.
+- **Runde 15 (29.11.):** 6.8 und 6.9 ausgeblendet (`HIDDEN` in storyboard.js; Navigation überspringt, Übersicht zeigt sie
+  ausgegraut, nichts gelöscht). 6.13 nur G2b (10 Fahrten). 6.12 Formel ausgeschrieben (gesendet = a · Ziel + (1 − a) · gesendet
+  davor). 6.15 mit interpolierter Fläche (inverse Distanz, Gewicht = Fahrten, bis 70 mm um eine Lage).
+- 6.14 rechts auf dieselben 15 Fahrten vom 26.11. wie links: bis zum Griff 67 %, senkrecht ab 12 mm 87 % (10–15 mm: 73–87 %);
+  vorher stand dort der Schnitt über 24.–26.11. (49 %), am 25.11. lief G2b schlechter. 6.7 Punkt 5: DAgger unten nur geplant.
+- **Runde 16 (29.11.):** 6.15 ausgeblendet (Lagenabhängigkeit als Satz in 6.14). 6.14 ohne OFFEN, Text unten: Endabstieg nur
+  Zwischenlösung, Ansatz passt besser zu Greifern mit mehr Spiel. 6.16: Stand = Ansatz funktioniert/generalisiert, Offen nur
+  Gesamtablauf und Genauigkeit unten. 6.7 Punkt 5: Korrekturen unten müssen nachträglich ergänzt werden, z. B. mit DAgger.
 - Mit 15 Szenen zu lang: Kürzungskandidaten 6.3+6.4, 6.8 in 6.13, 6.10+6.11 → etwa 12.
 - Die Szene „Zwei Python-Welten“ ist verworfen (01.11.), weil sie für die Zuschauer keine Rolle spielt.
 

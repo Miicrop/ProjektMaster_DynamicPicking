@@ -27,7 +27,7 @@ export class Nav {
   }
 
   visible(sc) {
-    return !sc.appendix;
+    return !sc.appendix && !sc.hidden;
   }
 
   // ---------- Zustand ----------

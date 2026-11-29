@@ -36,7 +36,7 @@ async function boot() {
   const scenes = STORYBOARD.map((e) => {
     const built = BUILT.get(e.id);
     const base = built ? { ...built, createWorld: built.createWorld ?? WORLDS[built.world] } : placeholderScene(e);
-    return { ...base, act: e.act, appendix: e.appendix };
+    return { ...base, act: e.act, appendix: e.appendix, hidden: e.hidden };
   });
 
   const hud = new Hud(document.getElementById('ui'), STORYBOARD);

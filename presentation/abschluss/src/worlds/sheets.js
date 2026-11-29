@@ -217,7 +217,7 @@ function sheetFunnel(api) {
     [0, 'Rauschfaktor je Episode', 'zufällig 0 bis 1 – von fast ideal bis volle Streuung'],
     [1, 'Asymmetrische Grenzen', `seitlich und nach oben darf das Rauschen bis ${fmt(sd.limit_mm.xy, 0)} mm ausschlagen, nach unten nur ${fmt(-sd.limit_mm.z_down, 0)} mm – es drückt den Greifer nie Richtung Tisch`],
     [1, 'Rejection Sampling', `jede Bahn wird vorab geprüft (IK, Kollision, auf den letzten ${fmt(sd.free_mm, 0)} mm höchstens ${fmt(sd.rest_max_mm, 1)} mm neben der Sollbahn), sonst neu gezogen (bis ${sd.max_rejects}×)`],
-    [1, 'Neu: gezielter Versatz', 'im senkrechten Abstieg ist das Rauschen null – jede 2. Episode kommt 5–10 mm und 10–20° versetzt an, die Aktion zeigt zur Mitte'],
+    [1, 'Unten fehlt die Korrektur', 'im senkrechten Abstieg ist das Rauschen null – Korrekturen dort müssen nachträglich ergänzt werden, z. B. mit DAgger'],
   ];
   // je Schritt von oben nach unten: 1, 2 – dann 3, 4, 5
   rows.forEach(([step, t, b], i) => api.row(step, i + 1, t, b, 2.45 - i * 1.22, { x: RX, width: 4.9, size: 0.25, delay: 0.3 + (step ? i - 2 : i) * 0.25 }));
@@ -398,98 +398,91 @@ function sheetObs(api) {
 function sheetAfterDagger(api) {
   const p = api.ctx.data.m4.plant;
   const g = p.g2b;
+  const g2 = p.g2;
   const PW = 6.9;
   const LX = X0 + 0.6 + PW / 2;
   const GX = LX + PW + 0.5;
   const fy = 0.85;
-  const photo = (step, f, x, w, timing) => {
-    const c = new PhotoCard(f.url, { width: w, aspect: f.h / f.w, border: 0.05, bottom: 0.05 });
+  const photo = (f, x, timing) => {
+    const c = new PhotoCard(f.url, { width: PW, aspect: f.h / f.w, border: 0.05, bottom: 0.05 });
     c.object.position.set(x, fy, 0.02);
     c.opacity = 0;
-    return api.add(step, c, timing);
+    return api.add(0, c, timing);
   };
-  photo(0, p.figure, LX, PW, { delay: 0.1, dur: 0.6 });
-  photo(0, g.figure, GX, PW, { delay: 0.5, dur: 0.6 });
-  const fh = (PW * p.figure.h) / p.figure.w;
+  photo(g2.figure, LX, { delay: 0.1, dur: 0.6 });
+  photo(g.figure, GX, { delay: 0.5, dur: 0.6 });
+  const fh = (PW * g.figure.h) / g.figure.w;
   const yb = fy - fh / 2 - 0.25;
   const block = (x, title, big, lines, hex, k) => {
     api.text(0, title, { font: 'monoMedium', size: 0.16, hex: T.inkSoft, anchorY: 'top' }, [x, yb], { delay: k });
     api.text(0, big, { font: 'title', size: 0.42, hex, anchorY: 'top' }, [x, yb - 0.32], { delay: k + 0.1 });
     api.text(0, lines, { font: 'sans', size: 0.17, hex: T.inkSoft, anchorY: 'top', maxWidth: PW - 0.2, lineHeight: 1.3 }, [x, yb - 0.9], { delay: k + 0.2 });
   };
-  block(LX - PW / 2, `VORHER · 16.11. · C2 · ${p.demos} EPISODEN · OHNE GLÄTTUNG`, `${fmt(p.plant_median_mm)} mm`,
-    `Greifpunkt im Median daneben (vorhergesagt), ${p.plant_le10[0]} von ${p.plant_le10[1]} Probegriffen ≤ 10 mm.`, T.signal, 0.3);
-  block(GX - PW / 2, `NACHHER · 26.11. · G2b · NACH DAGGER · GLÄTTUNG ${fmt(g.lowpass, 1)}`, `${fmt(g.xy_median_mm)} mm`,
-    `waagrecht im Median daneben (p90 ${fmt(g.xy_p90_mm)} mm), ${g.success} von ${g.runs} Griffen mit Spiel – anderes Modell, andere Aufnahmen.`, T.good, 0.7);
-  api.stamp(0, 'OFFEN', [5.2, 3.5], { size: 0.24, rot: -0.04, hex: T.signal, sub: 'rechts: C2 mit DAgger oder G2-Fahrten' }, { delay: 1.2 });
-  api.text(0, 'Quelle: Berichte/2026-11-16_Anlagentest_var_C2, Berichte/2026-11-26_Vergleich_DAgger (Rohdaten der Vergleichsfahrten)', { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 0.9 });
+  block(LX - PW / 2, 'OHNE DAGGER · G2 · 26.11. · GLÄTTUNG 0,5', `${fmt(g2.xy_median_mm)} mm`,
+    `waagrecht im Median daneben (p90 ${fmt(g2.xy_p90_mm)} mm), ${Math.round((100 * g2.success) / g2.runs)} % Griffe mit Spiel (${g2.success} von ${g2.runs}).`, T.signal, 0.3);
+  block(GX - PW / 2, 'MIT DAGGER · G2b · 26.11. · GLÄTTUNG 0,5', `${fmt(g.xy_median_mm)} mm`,
+    `waagrecht im Median daneben (p90 ${fmt(g.xy_p90_mm)} mm), ${Math.round((100 * g.success) / g.runs)} % Griffe mit Spiel (${g.success} von ${g.runs}).`, T.good, 0.7);
+  api.text(0, 'Gleicher Tag, dieselben 15 Lagen, dieselbe Glättung – G2b ist G2 plus 40 DAgger-Fahrten vom 23.11.', { font: 'sans', size: 0.21, hex: T.ink, anchorY: 'top', maxWidth: 14.4 }, [X0 + 0.7, -3.25], { delay: 1.0 });
+  api.text(0, 'Quelle: vergleiche/2026-11-26_12-06-00 (Rohdaten), Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md §1', { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 1.1 });
 }
 
 // ---------------------------------------------------------------- 6.12 Pendeln: dieselbe Policy (G2) mit und ohne Glättung
 function sheetSmooth(api) {
   const sm = api.ctx.data.m4.smooth;
-  const by = (a) => sm.groups.find((g) => g.alpha === a);
-  const panels = [by(1), by(0.5), by(0.25)].filter(Boolean);
-  const PW = 4.35;
-  const PH = 2.3;
-  const PY = 0.15; // Unterkante der Felder
+  const F = sm.figures;
   const lab = { font: 'mono', size: 0.13, hex: T.inkSoft };
-  const panel = (step, gr, i, k) => {
-    const x0 = X0 + 0.9 + i * (PW + 0.45);
-    const X = (h) => x0 + ((120 - Math.min(h, 120)) / 120) * PW;
-    const Y = (v) => PY + (Math.min(v, 30) / 30) * PH;
-    const d = (dd) => ({ delay: k + dd, dur: 0.5 });
-    api.line(step, [[x0, PY + PH], [x0, PY], [x0 + PW, PY]], { width: 1.1, hex: T.inkSoft }, d(0));
-    api.line(step, [[x0, Y(10)], [x0 + PW, Y(10)]], { width: 0.9, hex: T.inkFaint, dashed: true, dash: 0.06, gap: 0.05 }, d(0.1));
-    if (i === 0) {
-      [0, 10, 20, 30].forEach((v) => api.text(step, String(v), { ...lab, anchorX: 'right', anchorY: 'middle' }, [x0 - 0.08, Y(v)], d(0.1)));
-    }
-    [120, 60, 0].forEach((h) => api.text(step, String(h), { ...lab, anchorX: 'center', anchorY: 'top' }, [X(h), PY - 0.08], d(0.1)));
-    const hex = gr.alpha === 1 ? T.signal : MODULE_COLOR.M4;
-    gr.runs.forEach((r, j) => {
-      const l = api.line(step, r.h.map((h, n) => [X(h), Y(r.xy[n])]), { width: 1.1, hex }, { delay: k + 0.2 + j * 0.02, dur: 0.8 });
-      l.opacity = 0.55;
-    });
-    const name = gr.alpha === 1 ? 'aus (1,0)' : fmt(gr.alpha, 2).replace(/0$/, '');
-    api.text(step, `Glättung ${name}`, { font: 'sansMedium', size: 0.24, hex: gr.alpha === 1 ? T.signal : T.ink, anchorY: 'bottom' }, [x0, PY + PH + 0.12], d(0.2));
-    api.text(step, `${gr.n} Fahrten · seitlicher Weg unter 60 mm: ${fmt(gr.way_median_mm, 0)} mm`, { ...lab, size: 0.14, anchorY: 'top' }, [x0, PY - 0.35], d(0.4));
+  const photo = (step, f, x, y, w, timing) => {
+    const c = new PhotoCard(f.url, { width: w, aspect: f.h / f.w, border: 0.05, bottom: 0.05 });
+    c.object.position.set(x, y, 0.02);
+    c.opacity = 0;
+    return api.add(step, c, timing);
   };
-  panel(0, panels[0], 0, 0.1);
-  api.text(0, 'senkrecht: waagrechter Abstand zu PICK in mm · waagrecht: Höhe des TCP über PICK in mm (Abstieg nach rechts)', { ...lab, anchorY: 'top' }, [X0 + 0.9, PY - 0.72], { delay: 0.5 });
-  api.text(0, 'echte Probegriffe an der Anlage, dieselbe Policy G2, 23.11., Stopp ~20 mm über PICK', { ...lab, anchorY: 'top' }, [X0 + 0.9, PY - 0.95], { delay: 0.5 });
+  // Schritt 0: ohne Glättung – groß, rechts die Ursache
+  const W0 = 9.0;
+  const h0 = (W0 * F.aus.h) / F.aus.w;
+  const aus = photo(0, F.aus, X0 + 0.6 + W0 / 2, 2.6 - h0 / 2 - 0.05, W0, { delay: 0.1, dur: 0.6 });
+  const RX = X0 + W0 + 1.1;
   const rows0 = [
+    ['Ohne Glättung pendelt der Abstieg', 'unter PRE_PICK schlägt die Policy seitlich bis 20 mm aus, Stopp im Median 8,8 mm neben PICK'],
     ['Schon ein Block ist ruckig', 'innerhalb eines Aktionsblocks 2,9 mm Ruck (Median), zwei Blöcke liegen für denselben Takt 4,3 mm auseinander'],
     ['Real-Time Chunking hilft nur halb', 'es glättet die Sprünge zwischen den Blöcken, nicht das Zittern innerhalb'],
   ];
-  rows0.forEach(([t, b], i) => api.row(0, i + 1, t, b, -1.75, { x: X0 + 0.7 + i * 7.3, width: 6.3, size: 0.25, delay: 0.6 + i * 0.15 }));
-  // Schritt 1: Tiefpass auf die Ziele – derselbe Regler, drei Stellungen
-  panels.slice(1).forEach((gr, i) => panel(1, gr, i + 1, 0.1 + i * 0.4));
-  const o = by(0.75);
-  if (o) api.text(1, `0,75: nur ${o.n} Fahrt, nicht gezeigt`, { ...lab, anchorX: 'right', anchorY: 'top' }, [7.3, PY - 0.95], { delay: 1.0 });
-  api.stamp(1, 'ENTSCHIEDEN: 0,5', [5.0, 3.5], { size: 0.24, rot: -0.04, hex: T.good, sub: 'Kompromiss Pendeln gegen Nachlauf' }, { delay: 1.4 });
-  api.text(1, 'z = a · Ziel + (1 − a) · z vorher   ·   0,5: kein Pendeln mehr, ~1 Takt Nachlauf   ·   0,25: noch ruhiger, ~3 Takte Nachlauf, Transfer ~1/3 langsamer',
-    { font: 'mono', size: 0.15, hex: T.ink, anchorY: 'top', maxWidth: 14.4 }, [X0 + 0.7, -2.9], { delay: 1.1 });
-  api.text(1, 'Quelle: Rollouts G2 23.11. (checkpoints/G2_…/rollouts, args.glaettung), bc/config.py POLICY_COMMAND_LOWPASS_ALPHA, Berichte/Testprotokoll.md', { ...lab }, [X0 + 0.7, -3.95], { delay: 1.2 });
+  const r0 = rows0.map(([t, b2], i) => api.row(0, i + 1, t, b2, 2.45 - i * 1.45, { x: RX, width: 7.3 - RX, size: 0.24, delay: 0.5 + i * 0.15 }));
+  // Schritt 1: 0,5 und 0,25 nebeneinander
+  api.fade(1, [aus, ...r0.flatMap((r) => [r.b, r.t, r.d])], { dur: 0.5 });
+  const W1 = 7.1;
+  const h1 = (W1 * F['05'].h) / F['05'].w;
+  const y1 = 2.6 - h1 / 2 - 0.05;
+  photo(1, F['05'], X0 + 0.6 + W1 / 2, y1, W1, { delay: 0.4, dur: 0.6 });
+  photo(1, F['025'], X0 + 0.6 + W1 * 1.5 + 0.3, y1, W1, { delay: 0.7, dur: 0.6 });
+  api.stamp(1, 'ENTSCHIEDEN: 0,5', [5.0, 3.5], { size: 0.24, rot: -0.04, hex: T.good, sub: 'Kompromiss Pendeln gegen Nachlauf' }, { delay: 1.3 });
+  const yt = y1 - h1 / 2 - 0.3;
+  api.text(1, 'gesendet = a · Ziel der Policy + (1 − a) · gesendet im Takt davor', { font: 'monoMedium', size: 0.2, hex: T.ink, anchorY: 'top' }, [X0 + 0.7, yt], { delay: 1.0 });
+  api.text(1, 'je Gelenk und Takt; Ziel = Sollwinkel der Policy nach dem Mitteln der Blöcke; a = 1 heißt: keine Glättung', { font: 'mono', size: 0.14, hex: T.inkSoft, anchorY: 'top' }, [X0 + 0.7, yt - 0.32], { delay: 1.05 });
+  api.text(1, '0,5: kein Pendeln mehr, Stopp im Median 2,8 mm neben PICK, ~1 Takt Nachlauf · 0,25: noch ruhiger (2,9 mm), aber ~3 Takte Nachlauf und im Transfer ~1/3 langsamer (rechts: Tempo unter den Demos)',
+    { font: 'sans', size: 0.19, hex: T.inkSoft, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, yt - 0.7], { delay: 1.1 });
+  api.text(0, 'Quelle: Jeremys Abbildung Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glaettung.png (Anlage, 23.11.; ohne Glättung: G2/G3/G4 am Vormittag)', { ...lab }, [X0 + 0.7, -3.95], { delay: 0.8 });
 }
 
 // ---------------------------------------------------------------- 6.13 Die letzten Millimeter: echte Griffe G2b mit bekannter Lage
 function sheetLastMm(api) {
   const gs = api.ctx.data.m4.grasps;
-  const HMAX = 160;
-  const DMAX = 25;
+  const HMAX = 60; // Ausschnitt: die letzten 60 mm über PICK
   const YB = -2.6;
   const YT = 2.45;
   const XC = X0 + 4.4;
-  const SX = 3.3 / DMAX;
-  const Y = (h) => YB + ((h + 8) / (HMAX + 8)) * (YT - YB); // Tisch 8 mm unter PICK
+  const SY = (YT - YB) / (HMAX + 8); // Blatt je mm, senkrecht
+  const SX = SY; // gleicher Maßstab waagrecht: Wackeln und Backen im echten Verhältnis
+  const DMAX = 3.3 / SX;
+  const Y = (h) => YB + (h + 8) * SY; // Tisch 8 mm unter PICK
   const X = (dv) => XC + dv * SX;
   const lab = { font: 'mono', size: 0.13, hex: T.inkSoft };
   const d = (k, dur = 0.5) => ({ delay: k, dur });
   api.line(0, [[XC, Y(0)], [XC, YT]], { width: 1.2, dashed: true, dash: 0.08, gap: 0.06, hex: T.ink }, d(0));
   api.text(0, 'PICK', { font: 'monoMedium', size: 0.14, anchorX: 'center', anchorY: 'bottom' }, [XC, YT + 0.08], d(0.05));
-  [-20, -10, 10, 20].forEach((v) => api.text(0, `${v > 0 ? '+' : '−'}${Math.abs(v)}`, { ...lab, anchorX: 'center', anchorY: 'top' }, [X(v), YB - 0.35], d(0.05)));
-  api.text(0, 'seitlicher Abstand zu PICK in mm (x und y)', { ...lab, anchorX: 'center', anchorY: 'top' }, [XC, YB - 0.58], d(0.1));
-  [0, 50, 100, 150].forEach((h) => api.text(0, String(h), { ...lab, anchorX: 'right', anchorY: 'middle' }, [X(-DMAX) - 0.12, Y(h)], d(0.05)));
+  [-40, -20, 20, 40].forEach((v) => api.text(0, `${v > 0 ? '+' : '−'}${Math.abs(v)}`, { ...lab, anchorX: 'center', anchorY: 'top' }, [X(v), YB - 0.35], d(0.05)));
+  api.text(0, 'Abstand quer (Schließrichtung der Backen) in mm · beide Achsen im gleichen Maßstab', { ...lab, anchorX: 'center', anchorY: 'top' }, [XC, YB - 0.58], d(0.1));
+  [0, 20, 40, 60].forEach((h) => api.text(0, String(h), { ...lab, anchorX: 'right', anchorY: 'middle' }, [X(-DMAX) - 0.12, Y(h)], d(0.05)));
   api.text(0, 'Höhe des TCP über PICK in mm', { ...lab, anchorY: 'bottom' }, [X(-DMAX) - 0.5, YT + 0.08], d(0.1));
   // Tisch 8 mm unter PICK, Oberkante 7 mm über PICK
   api.line(0, [[X(-DMAX), YB], [X(DMAX), YB]], { width: 1.2, hex: T.ink }, d(0.1));
@@ -498,19 +491,26 @@ function sheetLastMm(api) {
   api.line(0, [[X(-DMAX), Y(7)], [X(DMAX), Y(7)]], { width: 1.2, hex: MODULE_COLOR.M4, dashed: true, dash: 0.06, gap: 0.05 }, d(0.2));
   api.text(0, 'Oberkante Teil', { font: 'monoMedium', size: 0.13, hex: MODULE_COLOR.M4, anchorY: 'middle' }, [X(DMAX) + 0.1, Y(7)], d(0.25));
   // Teil (39,9 mm breit, 15 mm hoch) und die Backen, wenn der TCP genau auf PICK steht (innen 44,8 mm)
+  const sp = 2.45;
   const hw = 39.9 / 2;
   const jw = 44.8 / 2;
   api.line(0, [[X(-hw), Y(-8)], [X(-hw), Y(7)], [X(hw), Y(7)], [X(hw), Y(-8)]], { width: 1.8, hex: T.part }, d(0.3));
   api.text(0, '39,9', { font: 'monoMedium', size: 0.13, hex: T.part, anchorX: 'center', anchorY: 'middle' }, [X(-hw / 2), Y(-1)], d(0.35));
-  [-1, 1].forEach((sg) => api.line(0, [[X(sg * jw), Y(-5)], [X(sg * jw), Y(32)], [X(sg * (jw + 4)), Y(32)], [X(sg * (jw + 4)), Y(-5)]], { width: 1.6, hex: T.ink }, d(0.4)));
-  api.text(0, 'Backen · innen 44,8', { font: 'monoMedium', size: 0.13, anchorX: 'left', anchorY: 'bottom' }, [X(jw), Y(33)], d(0.45));
-  api.text(0, '2,45 je Seite', { font: 'monoMedium', size: 0.13, hex: T.signal, anchorX: 'right', anchorY: 'middle' }, [X(-jw) - 0.1, Y(15)], d(0.5));
+  // Backen (unten geschlossen, nur so hoch wie nötig) und das Spiel als gestrichelte Linien neben PICK
+  [-1, 1].forEach((sg) => api.line(0, [[X(sg * jw), Y(-5)], [X(sg * jw), Y(20)], [X(sg * (jw + 8)), Y(20)], [X(sg * (jw + 8)), Y(-5)], [X(sg * jw), Y(-5)]], { width: 1.6, hex: T.ink }, d(0.4)));
+  api.text(0, 'Backen · innen 44,8', { font: 'monoMedium', size: 0.13, anchorX: 'left', anchorY: 'bottom' }, [X(jw), Y(21)], d(0.45));
+  [-sp, sp].forEach((v) => api.line(0, [[X(v), Y(-8)], [X(v), Y(HMAX)]], { width: 1.2, hex: T.signal, dashed: true, dash: 0.06, gap: 0.05 }, d(0.5)));
+  api.text(0, '±2,45 mm Spiel', { font: 'monoMedium', size: 0.13, hex: T.signal, anchorX: 'left', anchorY: 'middle' }, [X(sp) + 0.08, Y(HMAX - 6)], d(0.55));
   api.text(0, 'der TCP darf seitlich höchstens 2,45 mm daneben liegen', { font: 'mono', size: 0.13, hex: T.signal, anchorX: 'center', anchorY: 'top' }, [XC, YB - 0.85], d(0.55));
-  gs.runs.forEach((r, k) => ['dx', 'dy'].forEach((c) => {
-    const l = api.line(0, r.h.map((h, i) => [X(Math.max(-DMAX, Math.min(DMAX, r[c][i]))), Y(Math.min(h, HMAX))]), { width: 1.6, hex: T.signal }, { delay: 0.5 + k * 0.2, dur: 1.2 });
-    l.opacity = c === 'dx' ? 0.9 : 0.5;
-  }));
-  api.text(0, `${gs.runs.length} echte Griffe von G2b mit bekannter Lage (25./26.11.), bis der Greifer schließt`, { ...lab }, [X0 + 0.7, -3.95], d(1.0));
+  const MC = { G2b: T.signal, G2: MODULE_COLOR.M1 };
+  gs.unknown.filter((r) => r.model === 'G2b').forEach((r, k) => {
+    const pts = r.h.map((h, i) => [h, r.quer[i]]).filter(([h]) => h <= HMAX);
+    const l = api.line(0, pts.map(([h, v]) => [X(Math.max(-DMAX, Math.min(DMAX, v))), Y(h)]), { width: 1.6, hex: MC[r.model] }, { delay: 0.5 + k * 0.1, dur: 1.2 });
+    l.opacity = 0.75;
+  });
+  const nB = gs.unknown.filter((r) => r.model === 'G2b').length;
+  api.text(0, `G2b · ${nB} Fahrten`, { font: 'monoMedium', size: 0.15, hex: MC.G2b, anchorY: 'top' }, [X(-DMAX) + 0.05, Y(HMAX) - 0.05], d(0.6));
+  api.text(0, `G2b: alle Fahrten, in denen die Policy selbst bis unter die Oberkante fuhr (25./26.11., ohne Endabstieg) · PICK: Lage oder Stelle 20 mm darüber`, { ...lab }, [X0 + 0.7, -3.95], d(1.0));
   const RX = 1.9;
   const rows = [
     ['Oben ruhig, unten Sprünge', 'unterhalb der Oberkante 4–10 mm seitlich in 3–5 Takten, die Höhe springt um ±3 mm'],
@@ -558,13 +558,16 @@ function sheetAccuracy(api) {
     ['G2b · DAgger, Übernahme hoch (23.11.)', 10 / 15, null, '67 % (10 von 15) · quer 0,8 mm', T.good, 'in keiner Lage schlechter als G2'],
     ['G2b-D · DAgger, Übernahme spät (25.11.)', 7 / 15, null, '47 % (7 von 15) · quer 1,8 mm', MODULE_COLOR.M4, 'kein Gewinn: späte Korrekturen lehren Nachsetzen'],
   ], 0.1);
-  bars(1, 0.6, 'Geplanter Endabstieg', 'G2b, Vergleichsfahrten 24.–26.11. · voll: streng · hell: mit Warnung', [
-    ['Policy bis zum Griff', 0.49, null, '49 % streng', T.signal, 'offizielle Bewertung, 37 Fahrten; unten springt die Policy (6.13)'],
-    ['Policy bis 10–15 mm, dann senkrecht', 0.73, 0.86, '73 % streng · 86 % mit Warnung', T.good, '53 Fahrten; quer bleibt ~1,1 mm, nur die Drehung wandert unten'],
+  bars(1, 0.6, 'Geplanter Endabstieg', 'G2b, dieselben 15 Fahrten vom 26.11. (wie links), streng', [
+    ['Policy bis zum Griff', 10 / 15, null, '67 % (10 von 15)', T.signal, 'unten springt die Policy (6.13)'],
+    ['Policy bis 12 mm, dann senkrecht', 13 / 15, null, '87 % (13 von 15)', T.good, 'Umschalthöhe 10–15 mm: 73–87 %'],
   ], 0.1);
-  api.stamp(1, 'OFFEN', [5.6, 3.5], { size: 0.24, rot: -0.04, hex: T.signal, sub: 'Bewertung prüfen (62 % aus Jeremys Notizen?)' }, { delay: 1.2 });
-  api.text(1, 'Zwischenlösung, offen benannt: dauerhaft hilft ein Greifer mit mehr Hub oder ein Sauggreifer. Mit einem Training je Variante und einer Fahrt je Lage liegen ±3 Erfolge von 15 (±20 %) im Rauschen.',
-    { font: 'sans', size: 0.2, hex: T.ink, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, -2.55], { delay: 1.0 });
+  api.text(1, 'Über alle Vergleichstage 24.–26.11. (53 Fahrten): 49 % → 73 % streng, 86 % mit Warnung – am 25.11. lief G2b deutlich schlechter.',
+    { font: 'mono', size: 0.13, hex: T.inkSoft, anchorY: 'top', maxWidth: 6.6 }, [0.6, -0.95], { delay: 1.0 });
+  api.text(1, 'Der geplante Endabstieg ist nur eine Zwischenlösung. Langfristig passt der Ansatz besser zu Greifern mit mehr Spiel, bei denen sich Korrekturen leichter teachen lassen – etwa ein Sauggreifer oder Backen mit mehr Hub.',
+    { font: 'sans', size: 0.2, hex: T.ink, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, -2.2], { delay: 1.0 });
+  api.text(1, 'Die Genauigkeit hängt auch von der Lage ab: nah am Roboter und nah an Trainingslagen greift die Policy sicherer als am Rand. Bei 15 Fahrten liegen ±3 Erfolge (±20 %) im Rauschen.',
+    { font: 'sans', size: 0.18, hex: T.inkSoft, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, -3.0], { delay: 1.2 });
   api.text(1, 'Quelle: Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md §1, §3, §4, §12 (hoehen_g2b.csv)', { ...lab, size: 0.13 }, [X0 + 0.7, -3.95], { delay: 1.1 });
 }
 
@@ -591,6 +594,26 @@ function sheetHeat(api) {
   // je Lage (auf 20 mm gerundet) alle Fahrten aller Modelle zusammen; Farbe = Anteil Griffe mit Spiel
   const CL = [['alle Drehungen', -1e9, 1e9], ['bis 90°', -1e9, 90], ['90–110°', 90, 110], ['über 110°', 110, 1e9]];
   const rateHex = (q) => (q >= 0.67 ? T.good : q >= 0.34 ? T.waypoint : T.signal);
+  // Fläche: Anteil mit Spiel zwischen den Lagen interpoliert (inverse Distanz, Gewicht = Zahl der Fahrten), nur bis 70 mm
+  // um eine Lage – weiter draußen gibt es keine Daten
+  const cR = color(T.signal);
+  const cY = color(T.waypoint);
+  const cG = color(T.good);
+  const rateColor = (q) => (q < 0.5 ? cR.clone().lerp(cY, q * 2) : cY.clone().lerp(cG, (q - 0.5) * 2));
+  const NX = 72;
+  const NY = Math.round((NX * (y1 - y0)) / (x1 - x0));
+  const cw = (x1 - x0) / NX;
+  const chh = (y1 - y0) / NY;
+  const cells = [];
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+    const cx = x0 + (i + 0.5) * cw;
+    const cy = y0 + (j + 0.5) * chh;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(cw * SC * 1.02, chh * SC * 1.02), new THREE.MeshBasicMaterial({ color: cY.clone(), transparent: true, opacity: 0, depthWrite: false }));
+    const [px, py] = P(cx, cy);
+    m.position.set(px, py, 0.005);
+    api.scene.add(m);
+    cells.push({ m, cx, cy });
+  }
   const layers = CL.map(([, lo, hi]) => {
     const g = new Map();
     runs.filter((r) => r.rot >= lo && r.rot < hi).forEach((r) => {
@@ -614,24 +637,44 @@ function sheetHeat(api) {
       api.scene.add(t);
       objs.push(l, t);
     });
+    const pts = [...g.values()].map((e) => ({ x: e.x / e.n, y: e.y / e.n, n: e.n, q: e.ok / e.n }));
+    const field = cells.map((c) => {
+      let ws = 0;
+      let vs = 0;
+      let dmin = 1e9;
+      pts.forEach((p) => {
+        const d2 = (p.x - c.cx) ** 2 + (p.y - c.cy) ** 2;
+        dmin = Math.min(dmin, Math.sqrt(d2));
+        const w = p.n / (d2 + 100);
+        ws += w;
+        vs += w * p.q;
+      });
+      return { q: ws ? vs / ws : 0, a: dmin < 70 ? 1 - dmin / 70 : 0 };
+    });
     const info = text(`${n} Fahrten · ${Math.round((100 * ok) / Math.max(1, n))} % mit Spiel`, { font: 'monoMedium', size: 0.2, hex: T.ink, anchorY: 'top', opacity: 0 });
-    info.position.set(1.0, -0.6, 0.01);
+    info.position.set(1.0, -0.95, 0.01);
     api.scene.add(info);
-    return { objs, info };
+    return { objs, info, field };
   });
   const RX = 1.0;
-  api.text(0, 'je Lage alle Fahrten aller Modelle · Größe = Zahl der Fahrten', { font: 'mono', size: 0.15, hex: T.ink, anchorY: 'top' }, [RX, 2.5], { delay: 0.3 });
-  api.text(0, 'grün ab 67 % mit Spiel · gelb 34–66 % · rot darunter · grau: Trainingslage (19.11.)', { ...lab, size: 0.14, anchorY: 'top' }, [RX, 2.18], { delay: 0.3 });
+  api.text(0, 'Kreis = eine Lage (Teileposition), darin alle Fahrten aller Modelle · Größe = Zahl der Fahrten', { font: 'mono', size: 0.15, hex: T.ink, anchorY: 'top', maxWidth: 7 }, [RX, 2.5], { delay: 0.3 });
+  api.text(0, 'Fläche: Anteil mit Spiel zwischen den Lagen interpoliert (rot 0 % · gelb 50 % · grün 100 %) · grau: Trainingslage (19.11.)', { ...lab, size: 0.14, anchorY: 'top', maxWidth: 7 }, [RX, 1.95], { delay: 0.3 });
   const rows = [
     ['Nah am Roboter leicht', 'oben im Bild (y ≈ −24) greifen fast alle Modelle, ab y ≈ −183 (untere Hälfte) deutlich seltener'],
     ['Fern vom Training schlechter', 'wo kaum Trainingslagen liegen, greifen die Modelle öfter daneben (Modelle: G2, G2b, G2c und DAgger-Varianten)'],
   ];
-  rows.forEach(([t, b], i) => api.row(0, i + 1, t, b, 1.6 - i * 1.15, { x: RX, width: 5.6, size: 0.24, delay: 0.6 + i * 0.15 }));
-  api.text(1, 'Regler unten: Drehklasse wählen (Testfahrten 58–145°)', { ...lab, size: 0.15, anchorY: 'top' }, [RX, -1.25], { delay: 0.2 });
+  rows.forEach(([t, b], i) => api.row(0, i + 1, t, b, 1.25 - i * 1.15, { x: RX, width: 5.6, size: 0.24, delay: 0.6 + i * 0.15 }));
+  api.text(1, 'Regler unten: Drehklasse wählen (Testfahrten 58–145°)', { ...lab, size: 0.15, anchorY: 'top' }, [RX, -1.5], { delay: 0.2 });
   api.text(0, `${runs.length} Fahrten 24.–26.11., alle Modelle`, { ...lab }, [X0 + 0.7, -3.95], { delay: 0.8 });
   return {
     update(S) {
       const k = S.s1 > 0 && S.rot !== undefined ? Math.min(CL.length - 1, Math.floor((S.rot ?? 0) * CL.length)) : 0;
+      const F = layers[k].field;
+      cells.forEach((c, i) => {
+        c.m.material.color.copy(rateColor(F[i].q));
+        c.m.material.opacity = 0.7 * F[i].a * S.s0;
+        c.m.visible = c.m.material.opacity > 0.01;
+      });
       layers.forEach((L, i) => {
         const on = i === k ? S.s0 : 0;
         L.objs.forEach((o) => {
@@ -647,18 +690,17 @@ function sheetHeat(api) {
 function sheetOutlook(api) {
   const cols = [
     ['STAND', T.good, [
-      ['Die Policy greift an der Anlage', 'G2b mit geplantem Endabstieg, 86–91 % (Bewertung offen)'],
+      ['Der Ansatz funktioniert', 'die Policy greift an der Anlage und überträgt das Gelernte auf neue Lagen'],
       ['Die Pipeline läuft', 'Aufnahme mit Noise Injection, Training, DAgger, Ausführung mit Glättung'],
-      ['619 Episoden', 'echte Bilder, automatisch aufgenommen'],
+      ['Mit Endabstieg 87 %', 'G2b, 15 Lagen am 26.11.; bis zum Griff allein 67 %'],
     ]],
     ['OFFEN', T.signal, [
       ['M4 im Gesamtablauf', 'M4 greift, M2 legt ab – in der VM getestet, an der Anlage noch nicht'],
-      ['Bewertung der Greifquote', 'streng oder Erfolg + Warnung'],
-      ['VM-Läufe, C2 mit DAgger', 'für 6.9 und 6.11, Daten am PC'],
+      ['Genauigkeit unten verbessern', 'Korrekturen auf den letzten Millimetern, anderer Greifer'],
     ]],
     ['WEITER', MODULE_COLOR.M4, [
       ['Greifer', 'mehr Hub oder Sauggreifer statt 2,45 mm Spiel'],
-      ['Neuer Datensatz', 'Endanflug 0,02 m/s, Kameralicht, fester Weißabgleich, Start per M1'],
+      ['Aktionen in TCP-Koordinaten', 'die Policy sagt TCP-Posen statt Gelenkwinkel vorher'],
       ['RTC und Licht-Augmentierung', 'glattere Übergänge zwischen Blöcken, robuster gegen Licht'],
       ['Imitation Learning am IKR', 'andere Arme, Greifer und Objekte mit derselben Pipeline'],
     ]],
@@ -764,23 +806,8 @@ function sheetDiffusion(api) {
     counter.opacity = clamp01(v * 8) || dots[0].material.opacity;
   }, { delay: 0, dur: 3.2 });
   api.text(1, `Das Netz sagt in ${pc.inference_steps} Schritten vorher, welches Rauschen weg muss – aus Zufall wird eine glatte Bahn, passend zu Bild und Zustand.`, { font: 'sans', size: 0.2, hex: T.inkSoft, anchorY: 'top', maxWidth: FX1 - FX0 }, [FX0, FY0 - 0.45], { delay: 0.4 });
-  // Schritt 2: die ersten n_action Takte sind nutzbar; alle replan Takte kommt ein neuer Block (Mittel in 6.4)
-  api.add(2, (v) => dots.forEach((m, k) => {
-    const used = k < pc.n_action;
-    m.scale.setScalar(1 + (used ? 0.5 : 0) * v);
-    m.material.opacity *= used ? 1 : 1 - 0.65 * v; // Schritt 0 setzt die Deckkraft in jedem Bild neu
-  }), { delay: 0, dur: 0.6 });
-  const xm = kx(pc.n_action - 0.5);
-  api.line(2, [[kx(0), FY1 - 0.5], [xm - 0.05, FY1 - 0.5]], { width: 2.2, hex: MODULE_COLOR.M4 }, { delay: 0.3 });
-  api.text(2, `${pc.n_action} Takte nutzbar (≈ ${fmt(pc.n_action / 15, 1)} s)`, { font: 'monoMedium', size: 0.15, hex: MODULE_COLOR.M4, anchorY: 'bottom' }, [kx(0), FY1 - 0.42], { delay: 0.35 });
-  api.text(2, `Rest ungenutzt · alle ${pc.replan} Takte ein neuer Block, Überlappungen gemittelt`, { font: 'mono', size: 0.14, hex: T.inkSoft, anchorY: 'top', maxWidth: FX1 - xm - 0.2 }, [xm + 0.1, FY0 + 0.6], { delay: 0.45 });
-  const rows = [
-    ['Lernen durch Nachmachen', 'die Policy ahmt die aufgezeichneten Fahrten nach – samt der Korrekturen aus dem Rauschen'],
-    ['Takt', `eine Vorhersage dauert ~${sim.predict_ms} ms, länger als ein 15-Hz-Takt – sie läuft deshalb neben dem Servostrom (60 Hz)`],
-  ];
-  rows.forEach(([t, b], i) => api.row(2, i + 1, t, b, -2.45, { x: IX + i * 7.3, width: 6.2, size: 0.25, delay: 0.6 + i * 0.15 }));
-  api.text(2, `Quelle: m4_behavior_cloning/bc/config.py (horizon ${pc.horizon}, n_action_steps ${pc.n_action}, ${pc.inference_steps} DDIM-Schritte), bc/diffusion.py`, { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 0.9 });
-  api.text(2, 'Was steckt in den Kästchen? Ein echter Takt der Anlage.', { font: 'sansMedium', size: 0.24, hex: MODULE_COLOR.M4, anchorX: 'right', anchorY: 'bottom' }, [7.3, -3.7], { delay: 1.2 });
+  api.text(1, `Quelle: m4_behavior_cloning/bc/config.py (horizon ${pc.horizon}, ${pc.inference_steps} DDIM-Schritte), bc/diffusion.py`, { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 1.0 });
+  api.text(1, 'Was steckt in den Kästchen? Ein echter Takt der Anlage.', { font: 'sansMedium', size: 0.24, hex: MODULE_COLOR.M4, anchorX: 'right', anchorY: 'bottom' }, [7.3, -3.7], { delay: 2.8 });
 }
 
 // ---------------------------------------------------------------- 6.5 Policy fährt selbst (Simulation)
@@ -812,13 +839,14 @@ function sheetSim(api) {
     simObjs.push(api.text(0, small, { font: 'sans', size: 0.18, hex: T.inkSoft, anchorY: 'top', maxWidth: 3.4 }, [RX, y - 0.52], { delay: 0.7 + i * 0.15 }));
   });
   simObjs.push(api.stamp(0, 'SIMULATION', [5.4, 3.5], { size: 0.26, rot: -0.05, hex: MODULE_COLOR.M4 }, { delay: 1.0 }));
-  // Schritt 1: an der Anlage, C2 ohne Glättung (16.11.)
+  // Schritt 1: an der Anlage, vor DAgger und ohne Glättung – C2 (16.11.) und G2 (23.11.)
   api.fade(1, simObjs, { dur: 0.5 });
   const PW = 6.9;
   const LX = X0 + 0.6 + PW / 2;
   const GX = LX + PW + 0.5;
   const fy = 0.85;
   photo(1, p.figure, LX, fy, PW, { delay: 0.4, dur: 0.6 });
+  photo(1, p.g2_aus.figure, GX, fy, PW, { delay: 0.7, dur: 0.6 });
   const fh = (PW * p.figure.h) / p.figure.w;
   const yb = fy - fh / 2 - 0.25;
   const block = (step, x, title, big, lines, hex, k) => {
@@ -826,10 +854,12 @@ function sheetSim(api) {
     api.text(step, big, { font: 'title', size: 0.42, hex, anchorY: 'top' }, [x, yb - 0.32], { delay: k + 0.1 });
     api.text(step, lines, { font: 'sans', size: 0.17, hex: T.inkSoft, anchorY: 'top', maxWidth: PW - 0.2, lineHeight: 1.3 }, [x, yb - 0.9], { delay: k + 0.2 });
   };
-  const x1 = LX - PW / 2;
-  block(1, x1, `16.11. · MODELL C2 · ${p.demos} EPISODEN · OHNE GLÄTTUNG`, `${fmt(p.plant_median_mm)} mm`,
-    `Greifpunkt im Median daneben (vorhergesagt), ${p.plant_le10[0]} von ${p.plant_le10[1]} Probegriffen ≤ 10 mm. Bis PRE_PICK folgt die Policy, im Abstieg driftet sie ${p.drift_mm[0]}–${p.drift_mm[1]} mm zur Seite. VM-Replay vorher: ${fmt(p.vm_median_mm)} mm.`, T.signal, 0.7);
-  api.stamp(1, 'AN DER ANLAGE', [5.4, 3.5], { size: 0.26, rot: -0.05, hex: T.good }, { delay: 1.0 });
+  block(1, LX - PW / 2, `16.11. · C2 · ${p.demos} EPISODEN · OHNE GLÄTTUNG`, `${fmt(p.plant_median_mm)} mm`,
+    `Greifpunkt im Median daneben (vorhergesagt), nur 1 von 8 Probegriffen innerhalb 2,45 mm. Bis PRE_PICK folgt die Policy, im Abstieg driftet sie ${p.drift_mm[0]}–${p.drift_mm[1]} mm zur Seite.`, T.signal, 0.7);
+  const g2a = api.ctx.data.m4.smooth.groups.find((g) => g.alpha === 1);
+  block(1, GX - PW / 2, '23.11. · G2 · NEUER DATENSATZ · OHNE GLÄTTUNG', '13,7 mm',
+    `Stopp im Median neben PICK, nur 1 von 17 Probegriffen innerhalb 2,45 mm; seitlicher Weg unter 60 mm im Median ${g2a ? fmt(g2a.way_median_mm, 0) : 36} mm – die Policy pendelt im Abstieg.`, T.signal, 1.0);
+  api.stamp(1, 'AN DER ANLAGE', [5.4, 3.5], { size: 0.26, rot: -0.05, hex: T.good }, { delay: 1.2 });
   api.text(1, 'Quelle: Berichte/2026-09-17_Durchstich_Policy, Berichte/2026-11-16_Anlagentest_var_C2, Berichte/2026-11-13_VM-Replay', { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 0.9 });
 }
 
@@ -1277,7 +1307,7 @@ export function sheetScenes(storyboard) {
     sheetScene(e('6.2'), 2, sheetIL),
     sheetScene(e('6.4'), 3, sheetObs),
     sheetScene(e('6.7'), 2, sheetFunnel),
-    sheetScene(e('6.3'), 3, sheetDiffusion, { durations: [1.6, 4.0, 1.6] }),
+    sheetScene(e('6.3'), 2, sheetDiffusion, { durations: [1.6, 4.0] }),
     sheetScene(e('6.9'), 2, sheetSim),
     sheetScene(e('6.11'), 1, sheetAfterDagger),
     sheetScene(e('6.12'), 2, sheetSmooth),

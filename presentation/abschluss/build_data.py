@@ -310,6 +310,9 @@ M4_SIM = {"date": "2026-09-17", "success": [10, 10], "grip_mm": [1.3, 2.2], "pat
 # G2b mit Glättung 0,5 am 26.11.: 10/15 Griffe, xy Median 2,2 mm (Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md §1)
 M4_PLANT_G2B = {"date": "2026-11-26", "runs": 15, "success": 10, "xy_median_mm": 2.2, "xy_p90_mm": 4.8,
                 "lowpass": 0.5, "source": "vergleiche/2026-11-26_12-06-00"}
+# G2 ohne DAgger, dieselben 15 Lagen am 26.11., Glättung 0,5: 4/15, xy Median 5,5 mm, p90 9,0 mm (Auswertung §1)
+M4_PLANT_G2 = {"date": "2026-11-26", "runs": 15, "success": 4, "xy_median_mm": 5.5, "xy_p90_mm": 9.0,
+               "lowpass": 0.5, "source": "vergleiche/2026-11-26_12-06-00"}
 M4_PLANT = {"demos": 602, "lagen": 164, "vm_runs": 151, "vm_median_mm": 10.7, "vm_le10_pct": 49,
             "plant_median_mm": 8.7, "plant_range_mm": [1.0, 18.0], "plant_le10": [5, 8], "rot_err_deg": 5,
             "follow_mm": [1, 7], "drift_mm": [10, 29], "offset_mm": [5, 10], "offset_deg": [10, 20]}
@@ -463,7 +466,15 @@ def export_smooth() -> dict:
         runs = groups[a]
         out.append({"alpha": a, "runs": runs, "n": len(runs), "way_median_mm": round(float(np.median([r["way"] for r in runs])), 1)})
         print(f"  M4: Glättung {a}: {len(runs)} Fahrten, seitlicher Weg unter 60 mm Median {out[-1]['way_median_mm']} mm")
-    return {"date": "2026-11-23", "model": "G2", "groups": out}
+    # Jeremys Abbildung „Seitenansicht Vergleich Glättung“ (23.11.), in ihre drei Zeilen geschnitten
+    src = cv2.imread(str(M4_DIR / "Berichte" / "abbildungen_2026-11-23" / "seitenansicht_vergleich_glaettung.png"))
+    figs = {}
+    for name, (a, b) in {"aus": (0, 849), "05": (849, 1702), "025": (1702, src.shape[0])}.items():
+        part = src[a:b]
+        cv2.imwrite(str(OUT_IMG / "m4" / f"glaettung_{name}.png"), part)
+        figs[name] = {"url": f"img/m4/glaettung_{name}.png", "w": part.shape[1], "h": part.shape[0]}
+    return {"date": "2026-11-23", "model": "G2", "groups": out, "figures": figs,
+            "figure_source": "Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glaettung.png"}
 
 
 def export_grasps() -> dict:
@@ -492,7 +503,50 @@ def export_grasps() -> dict:
             runs.append({"run": d.name[5:], "h": np.round(dz[:n][k], 1).tolist(), "dx": np.round(p[k, 0], 1).tolist(),
                          "dy": np.round(p[k, 1], 1).tolist()})
     print(f"  M4: echte Griffe G2b mit bekannter Lage: {len(runs)} Fahrten")
-    return {"model": "G2b", "ref": "PICK", "runs": runs}
+    # 6.13: alle Fahrten von G2 und G2b, in denen die Policy selbst bis unter die Oberkante fuhr (ohne geplanten
+    # Endabstieg, 23.–27.11.). Bezug: bekannte Lage, sonst (Jeremy) die Stelle, an der die Policy ~20 mm über dem Teil
+    # stand; Höhe bei unbekannter Lage aus der Tischhöhe (PICK liegt im Median 7,3 mm über der Basis-z). Ende: Greifer zu,
+    # sonst tiefster Punkt. Abstand nur quer zu den Backen (Werkzeuglage am Ende, wie die Griffprüfung).
+    from bc.known_pose import jaw_axis_deg
+    PICK_Z = 0.0073
+    unknown = []
+    for mdl, ck in (("G2b", "G2b_580_dagger_nur_griff"), ("G2", "G2_licht_langsam_nur_griff")):
+        for d in sorted((M4_DIR / "checkpoints" / ck / "policy" / "rollouts").glob("2026-11-2[3-7]_*")):
+            sj = d / "summary.json"
+            a = json.loads(sj.read_text(encoding="utf-8")).get("args", {}) if sj.exists() else None
+            if a is None and d.name.startswith("2026-11-27"):
+                continue  # ohne Protokoll mitten in der Endabstiegs-Serie vom 27.11.
+            if a and a.get("endabstieg"):
+                continue  # geplanter Endabstieg: unten fährt nicht mehr die Policy
+            for f in sorted(d.glob("rollout_*.npz")):
+                z = np.load(f)
+                if "tcp" not in z.files or not len(z["tcp"]):
+                    continue
+                tcp = z["tcp"]
+                known = "lage_dz_pick" in z.files
+                h_all = 1e3 * (z["lage_dz_pick"][:len(tcp)] if known else tcp[:, 2] - PICK_Z)
+                if h_all.min() > 7 or h_all.min() < -20:  # nicht unter die Oberkante / Lage passt nicht
+                    continue
+                g = np.flatnonzero(z["gripper_cmd"] > 0.5) if "gripper_cmd" in z.files else []
+                end = int(g[0]) if len(g) else int(np.argmin(h_all))
+                h = h_all[:end + 1]
+                xy = tcp[:end + 1, :2]
+                if known:
+                    ref = z["lage_pick"][:2]
+                else:
+                    above = np.flatnonzero(h <= 27)
+                    ref = xy[above[0]] if len(above) else xy[-1]
+                p = 1e3 * (xy - ref)
+                if np.hypot(*p[-1]) > 30:
+                    continue
+                phi = np.radians(jaw_axis_deg(tcp[end], None))
+                quer = p @ np.array([np.cos(phi), np.sin(phi)])
+                k = h <= 160
+                unknown.append({"model": mdl, "run": d.name[5:], "known": bool(known), "closed": bool(len(g)),
+                                "glaettung": (a or {}).get("glaettung"), "h": np.round(h[k], 1).tolist(),
+                                "quer": np.round(quer[k], 1).tolist(), "drift_mm": round(float(abs(quer[-1])), 1)})
+    print("  M4: Fahrten bis unten ohne Endabstieg: " + ", ".join(f"{u['model']} {u['run']} ({u['drift_mm']} mm)" for u in unknown))
+    return {"model": "G2b", "ref": "PICK", "runs": runs, "unknown": unknown}
 
 
 def export_heat() -> dict:
@@ -521,7 +575,7 @@ def export_heat() -> dict:
     return {"runs": runs, "train": train, "train_source": M4_SIDE_DIR}
 
 
-def plot_g2b_versatz() -> dict:
+def plot_g2b_versatz(model="G2b_", name="G2b", out_name="g2b_versatz_hoehe.png", files=None, note="Glättung 0,5") -> dict:
     """6.9: dieselbe Abbildung wie im Anlagentest C2 (waagrechter Versatz zu PICK über der Höhe), für G2b mit Glättung
     0,5 am 26.11. – aus den Rohdaten rollout_000.npz der Vergleichsfahrten, wie Berichte/…_var_C2/skripte/auswertung.py."""
     import matplotlib
@@ -529,10 +583,15 @@ def plot_g2b_versatz() -> dict:
     import matplotlib.pyplot as plt
     root = M4_DIR / M4_PLANT_G2B["source"]
     runs = []
-    for f in sorted(root.glob("lage_*/G2b_*/rollout_000.npz")):
+    for f in (files if files is not None else sorted(root.glob(f"lage_*/{model}*/rollout_000.npz"))):
         z = np.load(f)
+        if "lage_dz_pick" not in z.files:
+            continue
         tcp = np.vstack([z["tcp"], z["final_tcp"][None]])
-        runs.append((1e3 * z["lage_dz_pick"], 1e3 * np.hypot(*(tcp[:, :2] - z["lage_pick"][:2]).T)))
+        dz = 1e3 * z["lage_dz_pick"]
+        if dz.min() > 100:  # abgebrochen, bevor die Policy absenkte
+            continue
+        runs.append((dz, 1e3 * np.hypot(*(tcp[:, :2] - z["lage_pick"][:2]).T)))
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
     for dz, xy in runs:
         n = min(len(dz), len(xy))
@@ -540,23 +599,23 @@ def plot_g2b_versatz() -> dict:
         m = dz <= 120
         ax.plot(dz[m], xy[m], color="#9A5A2E", lw=1.4, alpha=0.75, solid_capstyle="round")
         ax.plot(dz[m][-1], xy[m][-1], "o", ms=4.5, color="#9A5A2E", mec="white", mew=1.0)
-    ax.axhline(10, color="#6B6F73", lw=0.9, ls="--")
-    ax.text(119, 10.6, "10 mm (Erfolgskriterium)", color="#6B6F73", fontsize=8, ha="left")
+    ax.axhline(2.45, color="#D64933", lw=1.0, ls="--")
+    ax.text(119, 3.1, "2,45 mm (Spiel der Backen je Seite)", color="#D64933", fontsize=8, ha="left")
     ax.axvspan(0, 30, color="#E6E1D6", alpha=0.6, lw=0)
     ax.text(15, 27, "letzte 30 mm", color="#6B6F73", fontsize=8, ha="center")
     ax.set_xlim(120, 0)
     ax.set_ylim(0, 30)
     ax.set_xlabel("Höhe des TCP über PICK [mm]  (Abstieg →)")
     ax.set_ylabel("waagrechter Versatz zu PICK [mm]")
-    ax.text(118, 28, f"G2b, Glättung 0,5 · {len(runs)} Lagen, je 1 Fahrt", fontsize=8, color="#1E2328", va="top")
+    ax.text(118, 28, f"{name}, {note} · {len(runs)} Fahrten", fontsize=8, color="#1E2328", va="top")
     fig.tight_layout()
-    out = OUT_IMG / "m4" / "g2b_versatz_hoehe.png"
+    out = OUT_IMG / "m4" / out_name
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=170)
     plt.close(fig)
     img = cv2.imread(str(out))
-    print(f"  M4: Versatz über der Höhe für G2b aus {len(runs)} Fahrten")
-    return {"url": "img/m4/g2b_versatz_hoehe.png", "w": img.shape[1], "h": img.shape[0]}
+    print(f"  M4: Versatz über der Höhe für {name} aus {len(runs)} Fahrten")
+    return {"url": f"img/m4/{out_name}", "w": img.shape[1], "h": img.shape[0]}
 
 
 def export_m4() -> dict:
@@ -655,10 +714,19 @@ def export_m4() -> dict:
     cv2.imwrite(str(OUT_IMG / "m4" / "durchstich_sim_rollouts.png"), fig)
     sim = {**M4_SIM, "figure": {"url": "img/m4/durchstich_sim_rollouts.png", "w": fig.shape[1], "h": fig.shape[0]}}
     # 6.5 Anlage: Versatz über der Höhe im Anlagentest (Abbildung aus Jeremys Bericht, über thesis/figures/m4)
-    fig = cv2.imread(str(ROOT / "thesis" / "figures" / "m4" / "c2_versatz_hoehe.png"))
-    cv2.imwrite(str(OUT_IMG / "m4" / "c2_versatz_hoehe.png"), fig)
-    plant = {**M4_PLANT, "figure": {"url": "img/m4/c2_versatz_hoehe.png", "w": fig.shape[1], "h": fig.shape[0]}}
+    # aus den Rohdaten neu gezeichnet (wie G2/G2b), Schwelle 2,45 mm statt 10 mm; Läufe mit bekannter Lage vom 16.11.
+    c2 = sorted((M4_DIR / "checkpoints" / "var_C2" / "policy" / "rollouts").glob("2026-11-16_*/rollout_*.npz"))
+    plant = {**M4_PLANT, "figure": plot_g2b_versatz(name="C2", out_name="c2_versatz_hoehe.png", files=c2, note="ohne Glättung, 16.11.")}
     plant["g2b"] = {**M4_PLANT_G2B, "figure": plot_g2b_versatz()}
+    plant["g2"] = {**M4_PLANT_G2, "figure": plot_g2b_versatz("G2_licht", "G2", "g2_versatz_hoehe.png")}
+    # 6.9: G2 an der Anlage vor DAgger und ohne Glättung (23.11., Probegriffe mit bekannter Lage)
+    g2_aus = []
+    for d in sorted((M4_DIR / "checkpoints" / "G2_licht_langsam_nur_griff" / "policy" / "rollouts").glob("2026-11-23_1[56]-*")):
+        if (d / "summary.json").exists():
+            a = json.loads((d / "summary.json").read_text(encoding="utf-8"))["args"]
+            if a.get("glaettung") == 1.0 and a.get("probegriff") == "objekt":
+                g2_aus += sorted(d.glob("rollout_*.npz"))
+    plant["g2_aus"] = {"figure": plot_g2b_versatz(name="G2", out_name="g2_aus_versatz_hoehe.png", files=g2_aus, note="ohne Glättung, 23.11.")}
     smooth = export_smooth()
     grasps = export_grasps()
     heat = export_heat()
