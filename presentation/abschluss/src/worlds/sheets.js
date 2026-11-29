@@ -1,10 +1,11 @@
-// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.6, 5.9, 6.4, 6.7, 6.9, 6.10, 7.4, A.1–A.9.
+// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.16, 7.4, A.1–A.9.
 // Die Blätter zum Muster „Aufgabe → Idee → Am Aufbau → Lösung“ stehen in aufbau.js.
 // Inhalte aus thesis/blueprint.md, thesis 02b_vorprojekt.tex, plan/06_offen.md, plan/07_erledigt.md, der M4-Doku und
 // data.json (config, Zwischenbilder, GUI-Screenshot, Zykluslog, Labortag, Tests, M4-Messwerte).
 import * as THREE from 'three';
 import { T, MODULE_COLOR, color } from '../theme.js';
-import { PhotoCard, Balloon, InkLine, text, v3 } from '../kit/ink.js';
+import { PhotoCard, Balloon, InkLine, text, v3, solid } from '../kit/ink.js';
+import { Lara, poseMatrix } from '../kit/lara.js';
 import { setPts } from '../kit/geom.js';
 import { sheetScene, SHEET_W, clamp01 } from '../kit/sheet.js';
 
@@ -78,7 +79,275 @@ function sheet24(api) {
   });
 }
 
-// ---------------------------------------------------------------- 4.6 Roboter einrichten (GUI-Tab M2)
+// ---------------------------------------------------------------- 4.2 Ein Programm statt zwei (Python statt Herstellersprache)
+function sheet42(api) {
+  const HEAD = { font: 'mono', size: 0.15, hex: T.inkSoft, letterSpacing: 0.08 };
+  const box = (step, [x, y], w, h, opts, timing) => api.line(step, [[x, y], [x + w, y], [x + w, y - h], [x, y - h]], { closed: true, width: 1.4, ...opts }, timing);
+  const title = (step, str, [x, y], opts, timing) => api.text(step, str, { font: 'sansMedium', size: 0.26, anchorY: 'top', ...opts }, [x, y], timing);
+  const sub = (step, str, [x, y], opts, timing) => api.text(step, str, { font: 'sans', size: 0.18, hex: T.inkSoft, anchorY: 'top', lineHeight: 1.3, ...opts }, [x, y], timing);
+  const TOP = 2.3, BH = 1.0, LOW = -0.5; // Oberkante oben, Kastenhöhe, Oberkante Steuerung
+
+  // links: klassisch – zwei Programme, zwei Sprachen, ein Protokoll dazwischen
+  const LX = X0 + 0.7, LW = 6.3;
+  api.text(0, 'KLASSISCH, Z. B. KUKA', HEAD, [LX, 2.62], { delay: 0.05 });
+  box(0, [LX, TOP], LW, BH, {}, { delay: 0.1, dur: 0.6 });
+  title(0, 'Bildverarbeitungs-PC', [LX + 0.25, TOP - 0.18], {}, { delay: 0.2 });
+  sub(0, 'Kamera, Prüfung, KI – in C++ oder Python', [LX + 0.25, TOP - 0.58], {}, { delay: 0.25 });
+  const AXL = LX + 0.9;
+  const dsh = { width: 1.4, dashed: true, dash: 0.08, gap: 0.06 };
+  arrow(api, 0, [AXL, TOP - BH - 0.08], [AXL, LOW + 0.08], dsh, { delay: 0.4 });
+  arrow(api, 0, [AXL + 0.25, LOW + 0.08], [AXL + 0.25, TOP - BH - 0.08], dsh, { delay: 0.45 });
+  title(0, 'eigene Schnittstelle', [AXL + 0.7, 1.05], { size: 0.22 }, { delay: 0.5 });
+  sub(0, 'z. B. EKI (XML über TCP) oder Feldbus: Daten zerlegen, senden, wieder zusammensetzen – auf beiden Seiten', [AXL + 0.7, 0.7], { maxWidth: LW - 1.8 }, { delay: 0.55 });
+  box(0, [LX, LOW], LW, BH, {}, { delay: 0.6, dur: 0.6 });
+  title(0, 'Robotersteuerung', [LX + 0.25, LOW - 0.18], {}, { delay: 0.7 });
+  sub(0, 'eigenes Programm in KRL, der Sprache des Herstellers', [LX + 0.25, LOW - 0.58], {}, { delay: 0.75 });
+  api.text(0, 'zwei Programme · zwei Sprachen · ein Protokoll dazwischen', { font: 'sansMedium', size: 0.2, hex: T.inkSoft }, [LX, -1.85], { delay: 0.9 });
+
+  // rechts: ein Python-Programm, die Steuerung bekommt nur Ziele
+  const RX = 0.6, RW = 6.8;
+  api.text(0, 'BEI UNS', HEAD, [RX, 2.62], { delay: 0.3 });
+  box(0, [RX, TOP], RW, 2.3, { hex: MODULE_COLOR.M2, width: 1.8 }, { delay: 0.4, dur: 0.7 });
+  title(0, 'Ein Python-Programm', [RX + 0.25, TOP - 0.15], { font: 'title', size: 0.3 }, { delay: 0.5 });
+  const chips = [
+    ['Kameras', 'OpenCV · M1', MODULE_COLOR.M1],
+    ['Prüfung', 'EasyOCR · M3', MODULE_COLOR.M3],
+    ['KI-Greifen', 'PyTorch · M4', MODULE_COLOR.M4],
+    ['Bedienung', 'PySide6 · GUI', T.ink],
+    ['Ablauf', 'Orchestrator', T.ink],
+    ['Roboter', 'NeuraPy · M2', MODULE_COLOR.M2],
+  ];
+  const CW = 2.0, CH = 0.64;
+  chips.forEach(([t, s, hex], i) => {
+    const x = RX + 0.25 + (i % 3) * (CW + 0.15);
+    const y = TOP - 0.7 - Math.floor(i / 3) * (CH + 0.14);
+    const d = { delay: 0.6 + i * 0.08 };
+    box(0, [x, y], CW, CH, { hex, width: 1.2 }, d);
+    api.text(0, t, { font: 'sansMedium', size: 0.2, hex, anchorY: 'top' }, [x + 0.15, y - 0.08], d);
+    api.text(0, s, { font: 'mono', size: 0.13, hex: T.inkSoft, anchorY: 'top' }, [x + 0.15, y - 0.38], d);
+  });
+  const AXR = RX + 0.9;
+  arrow(api, 0, [AXR, TOP - 2.3 - 0.05], [AXR, LOW + 0.05], { width: 1.6 }, { delay: 1.1 });
+  sub(0, 'NeuraPy schickt nur Ziele: JSON über TCP', [AXR + 0.35, -0.08], { size: 0.19 }, { delay: 1.15 });
+  box(0, [RX, LOW], RW, BH, {}, { delay: 1.2, dur: 0.6 });
+  title(0, 'Neura-Steuerung', [RX + 0.25, LOW - 0.18], {}, { delay: 1.3 });
+  sub(0, 'Bahn, Regelung, Sicherheit – kein eigenes Programm auf der Steuerung', [RX + 0.25, LOW - 0.58], {}, { delay: 1.35 });
+  api.text(0, 'eine Sprache · ein Programm · Daten als Python-Objekte', { font: 'sansMedium', size: 0.2, hex: MODULE_COLOR.M2 }, [RX, -1.85], { delay: 1.5 });
+
+  // Schritt 1: echter Ausschnitt aus dem Ablauf, austauschbarer Roboter, Grenze Echtzeit
+  api.line(1, [[LX, -2.2], [-X0 - 0.7, -2.2]], { width: 0.8, hex: T.inkFaint }, { delay: 0 });
+  const code = [
+    ['pose   = self.detector.detect()', '# M1: ObjectPose', MODULE_COLOR.M1],
+    ['self.grasper.pick(pose)', '# M2 oder M4', MODULE_COLOR.M2],
+    ['result = self.inspector.inspect()', '# M3: InspectionResult', MODULE_COLOR.M3],
+    ['self.robot.place(robot_target(cfg, bin_name))', '# M2', MODULE_COLOR.M2],
+  ];
+  api.text(1, 'ORCHESTRATOR/STATE_MACHINE.PY (GEKÜRZT)', HEAD, [LX, -2.45], { delay: 0.05 });
+  code.forEach(([c, k, hex], i) => {
+    const y = -2.72 - i * 0.28;
+    api.text(1, c, { font: 'mono', size: 0.16, anchorY: 'top' }, [LX, y], { delay: 0.1 + i * 0.12 });
+    api.text(1, k, { font: 'mono', size: 0.15, hex, anchorY: 'top' }, [LX + 4.75, y], { delay: 0.15 + i * 0.12 });
+  });
+  api.row(1, '+', 'Roboter austauschbar', 'hinter der Schnittstelle RobotController: MockRobot, NeuraRobot – ein anderer Hersteller wäre eine neue Klasse', -2.4, { x: RX + 0.25, width: RW - 0.9, size: 0.24, delay: 0.5 });
+  api.text(1, 'Grenze: keine Echtzeit in Python. Es schickt Ziele, Bahn und Regelung bleiben auf der Steuerung – wo Sollwerte im Takt kommen müssen, zeigt sich die Grenze (M4, Anhang A.9).', { font: 'sans', size: 0.17, hex: T.inkSoft, anchorY: 'top', maxWidth: 10.8, lineHeight: 1.3 }, [LX, -3.95], { delay: 0.8 });
+}
+
+// ---------------------------------------------------------------- 4.4 Inverse Kinematik
+// LARA aus der URDF (kit/lara.js) in der Seitenansicht, Vorpose über der Prüfung. Beide Gelenkstellungen
+// rechnet die numerische IK beim Laden aus (Startwert Home bzw. Ellbogen unten).
+// Zahl aller Lösungen (16 innerhalb der URDF-Gelenkgrenzen) offline mit derselben Kette und 300 Zufallsstarts gezählt.
+function sheet44(api) {
+  const cfg = api.ctx.data.config;
+  const rc = cfg.robot;
+  const P = rc.poses;
+  const D = Math.PI / 180;
+  const tool = (rc.tool_tcp_mm?.[2] ?? 197.5) / 1000;
+  const calc = new Lara(api.ctx.lara, { tool });
+  const qHome = calc.ik(poseMatrix(P.home), [0, 0, 90 * D, 0, 90 * D, 90 * D], { iterations: 120 });
+  const pre = [P.inspection[0], P.inspection[1], P.inspection[2] + rc.approach_height_mm, ...P.inspection.slice(3)];
+  const target = poseMatrix(pre);
+  const qA = calc.ik(target, qHome, { iterations: 150 });
+  const qB = calc.ik(target, [qA[0], qA[1] + 85 * D, -qA[2], qA[3], qA[4] + 75 * D, qA[5]], { iterations: 150 });
+  const tcpOf = (q) => new THREE.Vector3().setFromMatrixPosition(calc.fk(q));
+  const pT = new THREE.Vector3().setFromMatrixPosition(target);
+  const okB = tcpOf(qB).distanceTo(pT) < 1e-4 && Math.abs(qB[2] - qA[2]) > 20 * D;
+  const wrapD = (r, i) => { let d = r / D; if (i < 5) d = ((d + 180) % 360 + 360) % 360 - 180; return Math.round(d); };
+  const qStr = (q) => `[${q.map(wrapD).join('  ')}]°`;
+
+  // Bühne: Basis unten links, Arm-Ebene parallel zum Papier (um −q1 gedreht), Roboter-z → Papier-y
+  const SC = 6.0, BX = X0 + 1.0, BY = -3.75;
+  const holder = new THREE.Group();
+  holder.position.set(BX, BY, 0.4);
+  holder.rotation.x = -Math.PI / 2;
+  holder.scale.setScalar(SC);
+  const inner = new THREE.Group();
+  inner.rotation.z = -qA[0];
+  holder.add(inner);
+  api.scene.add(holder);
+  const gripperOn = (lara) => {
+    const g = new THREE.Group();
+    const adapter = solid(new THREE.CylinderGeometry(0.032, 0.032, 0.028, 32), '#B9BDC1');
+    adapter.rotation.x = Math.PI / 2;
+    adapter.position.z = 0.014;
+    const housing = solid(new THREE.BoxGeometry(0.09, 0.06, 0.1), '#C9CCCF');
+    housing.position.z = 0.078;
+    const jaws = [-1, 1].map((s) => {
+      const j = solid(new THREE.BoxGeometry(0.012, 0.03, 0.07), '#6B6F73');
+      j.position.set(s * 0.025, 0, 0.163);
+      return j;
+    });
+    g.add(adapter, housing, ...jaws);
+    lara.flange.add(g);
+    return g;
+  };
+  const armA = new Lara(api.ctx.lara, { tool });
+  armA.setJoints(qA);
+  const gA = gripperOn(armA);
+  inner.add(armA.object);
+  const armB = new Lara(api.ctx.lara, { tool });
+  armB.setJoints(okB ? qB : qA);
+  const gB = gripperOn(armB);
+  inner.add(armB.object);
+  const meshesOf = (arm, g) => { const ms = [...arm.meshes]; g.traverse((o) => o.material && ms.push(o)); return ms; };
+  const msA = meshesOf(armA, gA);
+  const msB = meshesOf(armB, gB);
+  msA.forEach((m) => { m.material = m.material.clone(); m.material.transparent = true; });
+  msB.forEach((m) => {
+    m.material = m.material.clone();
+    m.material.color = color(T.paper);
+    m.material.transparent = true;
+    m.castShadow = false;
+  });
+  const show = (ms, v, max = 1) => ms.forEach((m) => { m.material.opacity = v * max; m.visible = v > 0.05; });
+  api.add(0, (v) => show(msA, v), { delay: 0.2, dur: 0.8 });
+  api.add(1, (v) => show(msB, okB ? v : 0, 0.35), { delay: 0.1, dur: 0.8 });
+
+  // TCP-Kreuz an der Zielpose (Papierkoordinaten aus der Bühnen-Matrix)
+  holder.updateMatrixWorld(true);
+  const tcpW = pT.clone().applyMatrix4(inner.matrixWorld);
+  const TX = tcpW.x, TY = tcpW.y;
+  api.line(0, Array.from({ length: 33 }, (_, i) => [TX + 0.22 * Math.cos((i / 32) * 2 * Math.PI), TY + 0.22 * Math.sin((i / 32) * 2 * Math.PI), 0.9]), { width: 1.8, hex: MODULE_COLOR.M2 }, { delay: 0.9 });
+  api.line(0, [[TX - 0.38, TY, 0.9], [TX + 0.38, TY, 0.9]], { width: 1.2, hex: MODULE_COLOR.M2 }, { delay: 0.95 });
+  api.line(0, [[TX, TY - 0.38, 0.9], [TX, TY + 0.38, 0.9]], { width: 1.2, hex: MODULE_COLOR.M2 }, { delay: 0.95 });
+  api.text(0, 'Zielpose: 80 mm über der Prüfung', { font: 'sansMedium', size: 0.2, hex: MODULE_COLOR.M2, anchorY: 'middle' }, [TX + 0.5, TY - 0.05], { delay: 1.0 });
+
+  // Gelenkwinkel oben links
+  const LY = 2.45;
+  api.text(0, 'LÖSUNG A', { font: 'mono', size: 0.14, hex: T.ink, letterSpacing: 0.08 }, [X0 + 0.7, LY], { delay: 1.0 });
+  api.text(0, qStr(qA), { font: 'monoMedium', size: 0.17 }, [X0 + 2.1, LY], { delay: 1.05 });
+  const bTexts = [];
+  if (okB) {
+    bTexts.push(
+      api.text(1, 'LÖSUNG B', { font: 'mono', size: 0.14, hex: T.inkSoft, letterSpacing: 0.08 }, [X0 + 0.7, LY - 0.35], { delay: 0.5 }),
+      api.text(1, qStr(qB), { font: 'monoMedium', size: 0.17, hex: T.inkSoft }, [X0 + 2.1, LY - 0.35], { delay: 0.55 }),
+      api.text(1, 'derselbe TCP, Ellbogen oben bzw. unten', { font: 'sans', size: 0.17, hex: T.inkSoft }, [X0 + 0.7, LY - 0.7], { delay: 0.6 }),
+    );
+  }
+
+  // rechts: vorwärts gegen rückwärts, wozu
+  const RX = 1.3, RW = 6.0;
+  const fw = [
+    api.text(0, 'VORWÄRTS', { font: 'mono', size: 0.15, hex: T.inkSoft, letterSpacing: 0.08 }, [RX, 2.5], { delay: 0.3 }),
+    api.text(0, 'Gelenkwinkel q1 … q6  →  Pose', { font: 'title', size: 0.34, anchorY: 'top' }, [RX, 2.25], { delay: 0.35 }),
+    api.text(0, 'eindeutig: sechs Drehungen hintereinander multipliziert', { font: 'sans', size: 0.2, hex: T.inkSoft, anchorY: 'top', maxWidth: RW }, [RX, 1.75], { delay: 0.4 }),
+    api.text(0, 'RÜCKWÄRTS – INVERSE KINEMATIK', { font: 'mono', size: 0.15, hex: MODULE_COLOR.M2, letterSpacing: 0.08 }, [RX, 1.05], { delay: 0.6 }),
+    api.text(0, 'Pose  →  Gelenkwinkel q1 … q6', { font: 'title', size: 0.34, hex: MODULE_COLOR.M2, anchorY: 'top' }, [RX, 0.8], { delay: 0.65 }),
+    api.text(0, 'nichtlinear: mehrere, genau eine oder keine Lösung', { font: 'sans', size: 0.2, hex: T.inkSoft, anchorY: 'top', maxWidth: RW }, [RX, 0.3], { delay: 0.7 }),
+  ];
+  const why = [
+    api.text(0, 'WOZU', { font: 'mono', size: 0.15, hex: T.inkSoft, letterSpacing: 0.08 }, [RX, -0.45], { delay: 0.9 }),
+    api.text(0, 'M1 sagt, wo das Teil liegt: x, y, z und rz. Die sechs Motoren kennen nur Winkel. Die IK übersetzt jede Greif-, Prüf- und Ablagepose in Gelenkwinkel – ohne sie keine Fahrt.', { font: 'sans', size: 0.23, anchorY: 'top', maxWidth: RW, lineHeight: 1.35 }, [RX, -0.7], { delay: 0.95 }),
+    api.text(0, 'Wie beim eigenen Arm: man denkt an die Hand an der Tasse, nicht an Ellbogen 80°.', { font: 'sans', size: 0.2, hex: T.inkSoft, anchorY: 'top', maxWidth: RW }, [RX, -2.0], { delay: 1.1 }),
+  ];
+  api.fade(1, why, { delay: 0, dur: 0.4 });
+  const many = [
+    api.text(1, '16', { font: 'title', size: 0.9, hex: MODULE_COLOR.M2, anchorY: 'top' }, [RX, -0.4], { delay: 0.7 }),
+    api.text(1, 'Gelenkstellungen für diese eine Pose', { font: 'sansMedium', size: 0.26, anchorY: 'top', maxWidth: RW - 1.3 }, [RX + 1.25, -0.5], { delay: 0.75 }),
+    api.text(1, '2 Schulter × 2 Ellbogen × 2 Handgelenk × 2 Umdrehungen von Achse 6 (±360°) – aus der URDF nachgerechnet', { font: 'sans', size: 0.19, hex: T.inkSoft, anchorY: 'top', maxWidth: RW - 1.3, lineHeight: 1.3 }, [RX + 1.25, -0.9], { delay: 0.8 }),
+    api.text(1, 'Welche wird gefahren?', { font: 'sansMedium', size: 0.24, anchorY: 'top' }, [RX, -2.0], { delay: 1.0 }),
+  ];
+
+  // Schritt 2: so rechnet der Löser. Ein dritter Arm startet in Home und tastet sich Iteration für Iteration
+  // an die Zielpose heran (dieselbe Rechnung wie oben, nur Schritt für Schritt mitgeschrieben).
+  api.fade(2, [...fw, ...many, ...bTexts], { delay: 0, dur: 0.4 });
+  const its = [qHome.slice()];
+  const qT = new THREE.Quaternion().setFromRotationMatrix(target);
+  const errOf = (q) => {
+    const M = calc.fk(q);
+    return [new THREE.Vector3().setFromMatrixPosition(M).distanceTo(pT) * 1000, new THREE.Quaternion().setFromRotationMatrix(M).angleTo(qT) / D];
+  };
+  for (let k = 0; k < 14; k++) {
+    its.push(calc.ik(target, its[its.length - 1], { iterations: 1 }));
+    const [dp, da] = errOf(its[its.length - 1]);
+    if (dp < 0.05 && da < 0.05) break;
+  }
+  const errs = its.map(errOf);
+  const armC = new Lara(api.ctx.lara, { tool });
+  armC.setJoints(qHome);
+  const gC = gripperOn(armC);
+  inner.add(armC.object);
+  const msC = meshesOf(armC, gC);
+  msC.forEach((m) => { m.material = m.material.clone(); m.material.transparent = true; m.visible = false; });
+  const solverLabel = api.text(2, 'LÖSER', { font: 'mono', size: 0.14, hex: MODULE_COLOR.M2, letterSpacing: 0.08 }, [X0 + 0.7, LY - 0.35], { delay: 0.5 });
+  const solverQ = api.text(2, qStr(qHome), { font: 'monoMedium', size: 0.17, hex: MODULE_COLOR.M2 }, [X0 + 2.1, LY - 0.35], { delay: 0.5 });
+  const solverErr = api.text(2, '', { font: 'sans', size: 0.17, hex: T.inkSoft }, [X0 + 0.7, LY - 0.7], { delay: 0.5 });
+  const steps2 = [
+    api.text(2, 'NUMERISCH – SO RECHNET DER LÖSER', { font: 'mono', size: 0.15, hex: MODULE_COLOR.M2, letterSpacing: 0.08 }, [RX, 2.55], { delay: 0.2 }),
+  ];
+  [
+    ['Startwert wählen', 'die Gelenke von jetzt – hier Home'],
+    ['Vorwärts rechnen', 'wo steht der TCP damit? Abstand zur Zielpose = Fehler e'],
+    ['Jacobi-Matrix J', 'wie weit wandert der TCP, wenn sich jedes Gelenk ein wenig dreht'],
+    ['Kleiner Schritt gegen den Fehler', 'Gelenke um dq verstellen, dann wieder ab 2 – bis e praktisch null ist'],
+  ].forEach(([t, b], i) => {
+    const r = api.row(2, i + 1, t, b, 2.1 - i * 0.98, { x: RX, width: RW, size: 0.26, delay: 0.3 + i * 0.15 });
+    steps2.push(r.b, r.t, r.d);
+  });
+  steps2.push(
+    api.text(2, 'dq = J^T (J J^T + 10^-4 I)^-1 e', { font: 'monoMedium', size: 0.22, anchorY: 'top' }, [RX + 0.55, -1.95], { delay: 1.0 }),
+    api.text(2, 'Warum in Schritten? J gilt nur für kleine Bewegungen – nach jedem Schritt neu rechnen.', { font: 'sans', size: 0.19, hex: T.inkSoft, anchorY: 'top', maxWidth: RW - 0.55, lineHeight: 1.3 }, [RX + 0.55, -2.4], { delay: 1.1 }),
+  );
+
+  // Schritt 3: wie wir sie nutzen
+  api.fade(3, [...steps2, solverLabel, solverQ, solverErr], { delay: 0, dur: 0.4 });
+  const rows = [
+    ['Startwert = Gelenke jetzt', 'compute_inverse_kinematics(Ziel, aktuelle Gelenke): der Löser landet bei der Stellung in der Nähe – kein Umklappen unterwegs'],
+    ['PTP: move_joint(q)', 'große Wege in Gelenkkoordinaten; bei LIN rechnet die Steuerung die IK auf jedem Bahnpunkt selbst'],
+    ['Keine Lösung, keine Fahrt', 'außer Reichweite, an einer Gelenkgrenze, nahe einer Singularität: die Steuerung lehnt ab (siehe 4.8)'],
+  ];
+  rows.forEach(([t, b], i) => api.row(3, i + 1, t, b, 2.45 - i * 1.5, { x: RX, width: RW, size: 0.27, delay: 0.3 + i * 0.15 }));
+
+  const ss = (x) => x * x * (3 - 2 * x);
+  let lastErr = '';
+  return {
+    update(S) {
+      const s2 = S.s2 ?? 0, s3 = S.s3 ?? 0;
+      // Lösung A wird zur Zielmarke, solange der Löser rechnet; B verschwindet
+      const dimA = 1 - 0.7 * clamp01(s2 * 4) * (1 - s3);
+      msA.forEach((m) => { m.material.opacity *= dimA; });
+      msB.forEach((m) => { m.material.opacity *= 1 - clamp01(s2 * 4); m.visible = m.material.opacity > 0.02; });
+      const kC = clamp01(s2 * 6) * (1 - clamp01(s3 * 3));
+      msC.forEach((m) => { m.material.opacity = kC; m.visible = kC > 0.02; });
+      if (s2 <= 0) return;
+      const u = 1 - Math.sqrt(1 - Math.min(1, s2)); // power1.out zurückrechnen → gleichmäßig in der Zeit
+      const f = clamp01((u - 0.25) / 0.68) * (its.length - 1);
+      const i = Math.min(its.length - 2, Math.floor(f));
+      const fr = ss(clamp01((f - i) / 0.6));
+      const q = its[i].map((v, k) => v + (its[i + 1][k] - v) * fr);
+      armC.setJoints(q);
+      const n = f >= its.length - 1 ? its.length - 1 : i + (fr >= 1 ? 1 : 0);
+      const [dp, da] = errs[n];
+      const str = `Iteration ${n}   Abstand ${fmt(dp, dp < 10 ? 1 : 0)} mm   Drehung ${fmt(da, 1)}°`;
+      if (str !== lastErr) {
+        solverErr.text = str;
+        solverQ.text = qStr(its[n]);
+        lastErr = str;
+      }
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 4.7 Roboter ohne Roboter (Simulator, VM, Labor + GUI-Tab M2)
 function sheet47(api) {
   const cfg = api.ctx.data.config;
   // links: echter Screenshot des Tabs „M2 Roboter“, mit dem Simulator verbunden (tools/gui_shot.py)
@@ -97,7 +366,24 @@ function sheet47(api) {
   };
   const RX = 3.1;
   const W = 3.9;
-  // Schritt 0: was man damit tut – verbinden, joggen, Checkliste abarbeiten, Posen teachen
+  // Schritt 0: drei Gegenstellen, derselbe Client
+  const targets = [
+    ['SIM', T.inkSoft, 'fake_neura_server', 'spricht das JSON-Protokoll der Steuerung, rechnet keine Kinematik – merkt sich nur die Zielpose'],
+    ['VM', MODULE_COLOR.M2, 'Neura-VM', 'offizielle Simulation des Herstellers: echte Kinematik und IK, nur ohne Arm'],
+    ['ECHT', T.good, 'LARA im Labor', 'erst wenn Simulator und VM sauber durchlaufen'],
+  ];
+  const first = [];
+  targets.forEach(([label, hex, t, b], i) => {
+    const y = 2.2 - i * 1.45;
+    const d = { delay: 0.4 + i * 0.25 };
+    first.push(api.stamp(0, label, [RX + 0.6, y - 0.2], { size: 0.22, rot: -0.04, hex }, d));
+    first.push(api.text(0, t, { font: 'sansMedium', size: 0.24, anchorY: 'top' }, [RX + 1.5, y], d));
+    first.push(api.text(0, b, { font: 'sans', size: 0.18, hex: T.inkSoft, anchorY: 'top', maxWidth: W - 1.4, lineHeight: 1.3 }, [RX + 1.5, y - 0.35], d));
+    if (i) first.push(api.text(0, '↓', { font: 'title', size: 0.3, hex: T.inkSoft, anchorX: 'center' }, [RX + 0.6, y + 0.5], d));
+  });
+  first.push(api.text(0, 'Derselbe unveränderte NeuraPy-Client – nur ein anderer Host.', { font: 'sansMedium', size: 0.2, anchorY: 'top', maxWidth: W + 0.3, lineHeight: 1.3 }, [RX - 0.05, -2.25], { delay: 1.3 }));
+  // Schritt 1: was man damit tut – verbinden, joggen, Checkliste abarbeiten, Posen teachen
+  api.fade(1, first, { delay: 0, dur: 0.4 });
   const rows = [
     ['Verbinden', 'Simulator, Neura-VM oder echter Roboter – Status, Freigabe und TCP-Pose live', [-0.03, 0.15]],
     ['Joggen', 'kleine Schritte in x, y, z und rz im Basis-KS, langsam; die Pose wird danach nachgemessen', [-0.03, 0.66]],
@@ -106,13 +392,13 @@ function sheet47(api) {
   ];
   const pins = [];
   const shown = rows.map(([t, b, uv], i) => {
-    pins.push(pin(0, i + 1, at(...uv), MODULE_COLOR.M2, { delay: 0.6 + i * 0.15 }));
-    return api.row(0, i + 1, t, b, 2.3 - i * 1.3, { x: RX, width: W, size: 0.28, delay: 0.5 + i * 0.15 });
+    pins.push(pin(1, i + 1, at(...uv), MODULE_COLOR.M2, { delay: 0.6 + i * 0.15 }));
+    return api.row(1, i + 1, t, b, 2.3 - i * 1.3, { x: RX, width: W, size: 0.28, delay: 0.5 + i * 0.15 });
   });
-  // Schritt 1: Vorsicht eingebaut – die ersten Nummern weichen
-  api.fade(1, shown.flatMap((r) => [r.t, r.d]), { delay: 0, dur: 0.4 });
+  // Schritt 2: Vorsicht eingebaut – die ersten Nummern weichen
+  api.fade(2, shown.flatMap((r) => [r.t, r.d]), { delay: 0, dur: 0.4 });
   const balloons = [...pins, ...shown.map((r) => r.b)];
-  api.add(1, (v) => balloons.forEach((b) => (b.appear = Math.min(b.appear, 1 - v))), { delay: 0, dur: 0.4 });
+  api.add(2, (v) => balloons.forEach((b) => (b.appear = Math.min(b.appear, 1 - v))), { delay: 0, dur: 0.4 });
   const safety = [
     ['STOPP in Software', 'eigener Thread, ersetzt nicht den Not-Halt; weiter erst nach „Freigeben“', [-0.03, 0.56]],
     ['Rückfrage vor jeder Fahrt', 'am echten Roboter; „ohne Rückfrage“ gilt nur fürs Joggen und fällt beim Trennen zurück', [-0.03, 0.81]],
@@ -120,18 +406,10 @@ function sheet47(api) {
   ];
   safety.forEach(([t, b, uv], i) => {
     const d = { delay: 0.4 + i * 0.15 };
-    pin(1, i + 5, at(...uv), T.signal, d);
-    api.row(1, i + 5, t, b, 2.3 - i * 1.3, { x: RX, width: W, size: 0.28, ...d });
+    pin(2, i + 5, at(...uv), T.signal, d);
+    api.row(2, i + 5, t, b, 2.3 - i * 1.3, { x: RX, width: W, size: 0.28, ...d });
   });
-  // Reihenfolge der Gegenstellen: erst ohne Arm, zuletzt im Labor
-  const targets = [['SIM', T.inkSoft], ['VM', MODULE_COLOR.M2], ['ECHT', T.good]];
-  targets.forEach(([label, hex], i) => {
-    const d = { delay: 0.9 + i * 0.2 };
-    api.stamp(1, label, [RX + 0.75 + i * 1.55, -1.75], { size: 0.22, rot: -0.04, hex }, d);
-    if (i) api.text(1, '›', { font: 'title', size: 0.3, hex: T.inkSoft, anchorX: 'center', anchorY: 'middle' }, [RX + i * 1.55 - 0.03, -1.75], d);
-  });
-  api.text(1, 'Erst im Simulator, dann in der Neura-VM, dann im Labor – derselbe Client, nur ein anderer Host.', { font: 'sans', size: 0.19, hex: T.inkSoft, anchorY: 'top', maxWidth: W + 0.3, lineHeight: 1.3 }, [RX - 0.05, -2.35], { delay: 1.4 });
-  api.text(1, 'Alle Schritte auch per Kommandozeile: robot_check', { font: 'mono', size: 0.14, hex: T.inkSoft, anchorY: 'top', maxWidth: W + 0.3 }, [RX - 0.05, -3.2], { delay: 1.5 });
+  api.text(2, 'Alle Schritte auch per Kommandozeile: robot_check', { font: 'mono', size: 0.14, hex: T.inkSoft, anchorY: 'top', maxWidth: W + 0.3 }, [RX - 0.05, -2.3], { delay: 1.0 });
 }
 
 // ---------------------------------------------------------------- 6.7 Rauschtrichter (Seitenansicht, echte Episoden der Anlage)
@@ -1303,7 +1581,11 @@ export function sheetScenes(storyboard) {
     sheetScene(e('1.5'), 2, sheet15),
     sheetScene(e('1.6'), 4, sheet16),
     sheetScene(e('2.4'), 1, sheet24),
-    sheetScene(e('4.6'), 2, sheet47),
+    sheetScene(e('4.2'), 2, sheet42, { durations: [2.4, 1.8] }),
+    sheetScene(e('4.4'), 4, sheet44, { durations: [2.0, 1.8, 6.0, 1.8] }),
+    // 4.7 näher heran, damit der GUI-Screenshot nicht klein und weich wirkt (Standard: pz 19.5, ganzes Blatt mit Rand).
+    // Ausschnitt = Inhalt von 4.7 inkl. Überschrift; kleiner pz = näher.
+    sheetScene(e('4.7'), 3, sheet47, { cams: Array(3).fill({ lx: 0, ly: 0.3, lz: 0, px: 0, py: 0.29, pz: 16, fov: 30 }) }),
     sheetScene(e('6.2'), 2, sheetIL),
     sheetScene(e('6.4'), 3, sheetObs),
     sheetScene(e('6.7'), 2, sheetFunnel),
