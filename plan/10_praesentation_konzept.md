@@ -5,7 +5,8 @@
 
 > **Wiedereinstieg** (Aufgaben: [06_offen.md](06_offen.md) Abschnitt 9, Verlauf: [07_erledigt.md](07_erledigt.md))
 >
-> - **Korrekturen Akt 4 (29.11., Joshua):** keine Datumsangaben auf den Folien; 4.3 rz-Herleitung gekürzt (Details auf 4.8); 4.4 „Startwert wählen“ statt „raten“, Notiz unter der Formel ersetzt durch „Warum in Schritten?“; 4.6 Label „Software-Grenzen [mm]“ höher, näher gezoomt, STOPP-Text raus (Folge des Fehlers statt dessen); 4.7 näher gezoomt; 4.8 „Armstellung“ im Stempel, Bauteil an den Zifferblättern; Verweis in 4.2 auf A.9 statt 6.6 (Akt 6 neu nummeriert).
+> - **4.8 gestrichen (29.11., Joshua):** „Am Aufbau (M2)“ wieder raus – der gedrehte Griff war von Anfang an so geplant, kein Befund vom Aufbau. Akt 4 endet mit 4.7, danach 5.1. Verweise in 4.3/4.4 angepasst, in 7.2 zeigen die M2-Zeilen wieder auf „–“.
+> - **Korrekturen Akt 4 (29.11., Joshua):** keine Datumsangaben auf den Folien; 4.3 rz-Herleitung auf zwei Zeilen gekürzt; 4.4 „Startwert wählen“ statt „raten“, Notiz unter der Formel ersetzt durch „Warum in Schritten?“; 4.6 Label „Software-Grenzen [mm]“ höher, näher gezoomt, STOPP-Text raus (Folge des Fehlers statt dessen); 4.7 näher gezoomt; Verweis in 4.2 auf A.9 statt 6.6 (Akt 6 neu nummeriert).
 > - **Umbau Akt 4 (28.11., Joshua):** 4.2 „Ein Programm statt zwei“ (Python statt Herstellersprache) und 4.4 „Inverse Kinematik“ neu, 4.7 = Simulator + Einrichten, 4.8 „Am Aufbau (M2)“ mit Achse 6 und Ablegen wieder drin. Bitte im Team durchsehen.
 > - **Stand:** 44 von 45 Szenen gebaut, offen ist nur 7.2 (Messwerte). Akt 6 (M4) ist ein Entwurf aus
 >   Jeremys Doku, den er prüft.
@@ -105,7 +106,6 @@ Jeder Akt = ein Sprecher, die Zelle ist die gemeinsame Bühne (Rückfahrt in die
 - 4.5 ★ **Die Greifsequenz**: ab der Vorpose schnell bis 20 mm → langsam → Greifer zu → LIN hoch; Geschwindigkeitsprofil als Maßband (0,10 → 0,03 m/s).
 - 4.6 Sicherheit: Arbeitsraum-Quader „Software-Grenzen [mm]“ wie ein Endschalter (Pose außerhalb → Rotstift, Befehl wird nicht gesendet). Der STOPP-Knopf steht auf 4.7.
 - 4.7 Roboter ohne Roboter (Blatt, 3 Klicks): GUI-Screenshot „M2 Roboter“; SIM (fake_neura_server) › VM › ECHT mit demselben Client; Klick: Verbinden, Joggen, Checkliste, Posen teachen; Klick: Vorsicht eingebaut. Der Schattenroboter in der Zelle hat seit 28.11. keine Szene mehr (Code in `cell.js` bleibt).
-- 4.8 Am Aufbau (Blatt, 3 Klicks, Am Aufbau → Lösung): Greifwinkel 90° + 23° (06.10.), Fase/Seriennummer zeigen von der Seitenkamera weg; Ablagen drehen hieße Achse 6 bei 178° / 189° / 204° (Zifferblätter, aus der URDF) → keine IK-Lösung; Klick: Teil um 180° gedreht greifen (−67°), Achse 6 nahe 0; Klick: Teil fiel auf die Prüfstation → `place_height_mm` 8 → 1.
 
 **Akt 5 – M3 Sichtprüfung (Niklas Tollmann)**
 - 5.1 Bauteil auf der Prüfposition, Seitenkamera, **Blitz** → echtes Seitenbild (`test_img_*.jpg`).
@@ -250,7 +250,7 @@ Greifgenauigkeit vorher/nachher transparent, Stand und Ausblick. Zahlen aus `cod
 > |---|---|---|---|---|
 > | 2 | 2.1 | 2.2–2.4 | 2.5 Das alte Bild (Kamerapuffer) | 2.5 Schritt 2 |
 > | 3 M1 | 3.1 | 3.2–3.5 | 3.6 Parallaxe, 3.7 Probleme im Arbeitsraum, 3.8 Belichtung | Schritt 2 in 3.6–3.8 (Bilanz M1) |
-> | 4 M2 | 4.1 | 4.2–4.7 (28.11.: 4.2 Python, 4.4 IK neu; Simulator und Einrichten in 4.7 zusammengelegt) | 4.8 Am Aufbau (28.11. wieder aufgenommen) | 4.8 Schritte 2–3 |
+> | 4 M2 | 4.1 | 4.2–4.7 (28.11.: 4.2 Python, 4.4 IK neu; Simulator und Einrichten in 4.7 zusammengelegt) | – (4.8 am 27.11. und erneut am 29.11. gestrichen) | – |
 > | 5 M3 | 5.1 | 5.2–5.6 | 5.7 Die echte Kamera, 5.8 Loch zu klein | 5.9 Kreis-Fit |
 > | 6 M4 | 6.1, 6.2 | 6.3–6.8 | 6.9–6.12 | 6.10/6.11 Schritt 2, 6.13–6.15 |
 >
@@ -258,7 +258,7 @@ Greifgenauigkeit vorher/nachher transparent, Stand und Ausblick. Zahlen aus `cod
 > Fälle als Tabelle), 7.3 Bilanz 26.11., 7.4 Mögliche Verbesserungen (Sauggreifer u. a.), 7.5 Ausblick, 7.6 Finale („Noch Fragen?“ bleibt).
 > Die alten Labortagsblätter liegen im Anhang (A.5 06.10. ohne den Vergleich Skizze ↔ geteacht, A.6 12.11.,
 > A.7 Messwerte 12.11., A.8 26.11.). Die neuen Blätter stehen in `src/worlds/aufbau.js`.
-> Kleine Fehler sind je Modul auf einem Blatt zusammengefasst (3.8, 4.8, 5.7); 4.8 wurde am 27.11. gestrichen und am 28.11. (Joshua) überarbeitet wieder aufgenommen.
+> Kleine Fehler sind je Modul auf einem Blatt zusammengefasst (3.8, 5.7); 4.8 ist gestrichen (27.11., erneut 29.11.).
 
 > **Stand 26.11. (vor dem Umbau, überholt):** Akt 7 hatte acht Szenen, maßgeblich ist `src/storyboard.js`: 7.1 Labortag 06.10., 7.2 Labortag 12.11., 7.3 Messwerte 12.11., **7.4 Labortag 26.11.** (Dauerbetrieb, GUI-Screenshot, Fehlerfälle → neue Prüfungen), **7.5 Lochmessung gelöst** (Fit-Vergleich, alle Prüfbilder mit Ellipse/Kreis nachgerechnet), 7.6 Was noch fehlt, 7.7 Ausblick, 7.8 Finale. Die Liste darunter ist der ältere Entwurf.
 

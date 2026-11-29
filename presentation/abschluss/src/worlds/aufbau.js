@@ -1,12 +1,10 @@
-// Blätter für das Muster „Aufgabe → Idee → Am Aufbau → Lösung“ (Konzept 26.11.): 1.7, 2.5, 3.7, 3.8, 4.8, 5.7,
+// Blätter für das Muster „Aufgabe → Idee → Am Aufbau → Lösung“ (Konzept 26.11.): 1.7, 2.5, 3.7, 3.8, 5.7,
 // 5.8, 7.1, 7.2, 7.3. Inhalte aus plan/07_erledigt.md (06.10., 12.11.), thesis Kap. 10 (26.11.) und data.json
 // (lab, lab2, lab3). Rotstift = was am Aufbau schiefging, Grün = was daraus wurde.
 import * as THREE from 'three';
 import { T, MODULE_COLOR, color } from '../theme.js';
 import { PhotoCard, text, v3 } from '../kit/ink.js';
 import { sheetScene, SHEET_W, clamp01 } from '../kit/sheet.js';
-import { setPts } from '../kit/geom.js';
-import { Lara, poseMatrix } from '../kit/lara.js';
 
 const X0 = -SHEET_W / 2 + 0.6;
 const fmt = (v, d = 1) => Number(v).toFixed(d).replace('.', ',');
@@ -302,110 +300,6 @@ function sheet38(api) {
   api.stamp(1, 'KEINE FALSCHE POSE', [3.4, -3.05], { size: 0.32, rot: -0.03, hex: T.good, sub: 'kein Teil daneben gegriffen' }, { delay: 0.8 });
 }
 
-// ---------------------------------------------------------------- 4.8 Am Aufbau (M2)
-// 06.10.: Greifer 23° verdreht montiert → Offset 90° + 23°. 12.11.: Fase/Seriennummer zeigten von der Seitenkamera
-// weg; die Ablagen um 180° zu drehen hätte Achse 6 über die Kehrtwende gebracht (keine IK-Lösung bzw. umgeklappt),
-// also −180° im Offset (−67°). Achse 6 je Station rechnet kit/lara.js aus der URDF nach (Startwert Home, wie die Steuerung
-// vom aktuellen Gelenkzustand aus). Dann: Teil fiel hörbar auf die Prüfstation → place_height_mm 8 → 1.
-function sheet48(api) {
-  const rc = api.ctx.data.config.robot;
-  const P = rc.poses;
-  const D = Math.PI / 180;
-  const M2C = MODULE_COLOR.M2;
-  const wrap = (a) => ((a + 180) % 360 + 360) % 360 - 180;
-  const calc = new Lara(api.ctx.lara, { tool: (rc.tool_tcp_mm?.[2] ?? 197.5) / 1000 });
-  const qHome = calc.ik(poseMatrix(P.home), [0, 0, 90 * D, 0, 90 * D, 90 * D], { iterations: 120 });
-  const q6 = (pose) => (calc.ik(poseMatrix(pose), qHome, { iterations: 150 })[5] - qHome[5]) / D;
-  const stations = [['inspection', 'Prüfung'], ['bin_good', 'Ablage GUT'], ['bin_bad', 'Ablage SCHLECHT']].map(([k, name]) => {
-    const p = P[k];
-    return { name, rz: p[5], now: q6(p), turned: q6([...p.slice(0, 5), wrap(p[5] + 180)]) };
-  });
-  const OFF = rc.gripper_angle_offset_deg;
-
-  // ---------- links: Greifwinkel an der Prüfstation (Draufsicht) ----------
-  const CX = X0 + 2.6, CY = 1.35, K = 0.032; // mm → Papier
-  api.text(0, 'AN DER PRÜFSTATION, VON OBEN', MONO, [X0 + 0.7, 2.55], { delay: 0.05 });
-  // Fase an der Ecke +x/−y; „flip“ dreht das Teil um 180° (Fase und Etikett auf die andere Langseite)
-  const outline = (flip) => [[-30, -20], [21, -20], [30, -11], [30, 20], [-30, 20]].map(([x, y]) => (flip ? [-x, -y] : [x, y])).map(([x, y]) => [CX + x * K, CY + y * K]);
-  const labelSide = (flip) => [[-24, -16], [12, -16]].map(([x, y]) => (flip ? [-x, -y] : [x, y])).map(([x, y]) => [CX + x * K, CY + y * K]);
-  const before = [
-    api.line(0, outline(true), { closed: true, width: 2.4, hex: T.part }, { delay: 0.2, dur: 0.7 }),
-    api.line(0, labelSide(true), { width: 4, hex: T.part }, { delay: 0.5 }),
-  ];
-  // Backen: quer zur langen Seite (liegen an den Langseiten an), gleich in beiden Lagen
-  [-1, 1].forEach((s) => api.line(0, [[CX - 0.55, CY + s * (20 + 4) * K], [CX + 0.55, CY + s * (20 + 4) * K]], { width: 6, hex: M2C }, { delay: 0.6 }));
-  // Seitenkamera unter dem Teil, schaut nach oben
-  const KY = CY - 1.45;
-  api.line(0, [[CX - 0.3, KY - 0.22], [CX + 0.3, KY - 0.22], [CX + 0.3, KY + 0.1], [CX - 0.3, KY + 0.1]], { closed: true, width: 1.6 }, { delay: 0.7 });
-  api.line(0, [[CX - 0.15, KY + 0.1], [CX - 0.25, KY + 0.32], [CX + 0.25, KY + 0.32], [CX + 0.15, KY + 0.1]], { width: 1.6 }, { delay: 0.75 });
-  api.text(0, 'Seitenkamera M3', { font: 'sans', size: 0.17, hex: T.inkSoft, anchorY: 'middle' }, [CX + 0.5, KY - 0.05], { delay: 0.8 });
-  const badNote = api.text(0, 'Fase und Seriennummer zeigen weg', { font: 'sansMedium', size: 0.2, hex: T.signal, anchorX: 'center' }, [CX, KY - 0.6], { delay: 0.9 });
-  const after = [
-    api.line(1, outline(false), { closed: true, width: 2.4, hex: T.part }, { delay: 0.3, dur: 0.7 }),
-    api.line(1, labelSide(false), { width: 4, hex: T.part }, { delay: 0.6 }),
-  ];
-  api.text(1, 'zeigen zur Kamera', { font: 'sansMedium', size: 0.2, hex: T.good, anchorX: 'center' }, [CX, KY - 0.6], { delay: 0.8 });
-
-  // Offset als Rechnung
-  const FX = X0 + 0.7, FY = -1.2, LH = 0.34;
-  const fline = (step, i, a, b, hex, d) => {
-    api.text(step, a, { font: 'monoMedium', size: 0.2, hex, anchorX: 'right' }, [FX + 1.05, FY - i * LH], { delay: d });
-    api.text(step, b, { font: 'sans', size: 0.19, hex: i < 2 ? T.inkSoft : hex }, [FX + 1.3, FY - i * LH], { delay: d + 0.05 });
-  };
-  fline(0, 0, '90°', 'Backen quer zur langen Seite', T.ink, 0.9);
-  fline(0, 1, '+ 23°', 'Greifer verdreht montiert', T.ink, 1.0);
-  const sum113 = [
-    api.text(0, `= ${fmt(OFF + 180, 0)}°`, { font: 'monoMedium', size: 0.2, hex: T.signal, anchorX: 'right' }, [FX + 1.05, FY - 2 * LH], { delay: 1.1 }),
-    api.text(0, 'erster Ansatz', { font: 'sans', size: 0.19, hex: T.signal }, [FX + 1.3, FY - 2 * LH], { delay: 1.15 }),
-  ];
-  api.fade(1, [...before, badNote, ...sum113], { delay: 0, dur: 0.4 });
-  fline(1, 2, '− 180°', 'Teil gedreht greifen', T.good, 0.3);
-  fline(1, 3, `= ${fmt(OFF, 0)}°`, 'gripper_angle_offset_deg', T.good, 0.45);
-
-  // ---------- rechts: Achse 6 je Station ----------
-  const RX = -0.6;
-  api.text(0, 'IDEE: DIE ABLAGEN UM 180° DREHEN  (rz −157° → 23°)', { ...MONO, hex: T.signal }, [RX, 2.55], { delay: 0.3 });
-  const R = 0.78, DY = 0.75;
-  const tip = (cx, a, r = R * 0.86) => v3(cx + r * Math.sin(a * D), DY + r * Math.cos(a * D), 0.01);
-  const badT = [], goodT = [];
-  stations.forEach((st, i) => {
-    const cx = RX + 1.15 + i * 2.65;
-    const d = 0.4 + i * 0.2;
-    api.text(0, st.name, { font: 'sansMedium', size: 0.22, anchorX: 'center' }, [cx, DY + R + 0.4], { delay: d });
-    api.line(0, circ(cx, DY, R, 48), { closed: true, width: 1.6 }, { delay: d, dur: 0.6 });
-    api.line(0, [[cx, DY + R - 0.12], [cx, DY + R]], { width: 1.6 }, { delay: d + 0.2 });
-    api.text(0, '0°', { font: 'mono', size: 0.13, hex: T.inkSoft, anchorX: 'center' }, [cx, DY + R - 0.26], { delay: d + 0.2 });
-    // Kehrtwende ±180°: roter Bogen unten am Zifferblatt
-    api.line(0, Array.from({ length: 13 }, (_, k) => { const a = (160 + (40 * k) / 12) * D; return [cx + (R + 0.07) * Math.sin(a), DY + (R + 0.07) * Math.cos(a)]; }), { width: 5, hex: T.signal }, { delay: d + 0.25 });
-    if (i === 0) api.text(0, '±180°', { font: 'mono', size: 0.13, hex: T.signal, anchorX: 'right' }, [cx - R * 0.45, DY - R - 0.02], { delay: d + 0.3 });
-    // Zeiger: Zustand „gedreht“, schwenkt in Schritt 1 auf den heutigen Wert
-    const needle = api.line(0, [v3(cx, DY, 0.01), tip(cx, st.turned)], { width: 3, hex: T.signal }, { delay: d + 0.4 });
-    api.add(1, (v) => {
-      const k = v * v * (3 - 2 * v);
-      setPts(needle, [v3(cx, DY, 0.01), tip(cx, st.turned + (st.now - st.turned) * k)]);
-      needle.object.material.color.set(color(T.signal).lerp(color(T.good), k));
-    }, { delay: 0.2, dur: 1.0 });
-    // Bauteil links neben dem Zifferblatt: so läge es an der Station (Fase und Etikett zur Seitenkamera, unten) –
-    // dieselbe Lage mit gedrehter Ablage (Schritt 0) wie mit gedrehtem Griff (Schritt 1), nur Achse 6 unterscheidet sich
-    const IK = 0.012, IX = cx - R - 0.44; // näher am eigenen Zifferblatt als am Nachbarn
-    api.line(0, outline(false).map(([x, y]) => [IX + (x - CX) * (IK / K), DY + (y - CY) * (IK / K)]), { closed: true, width: 1.8, hex: T.part }, { delay: d + 0.45 });
-    api.line(0, labelSide(false).map(([x, y]) => [IX + (x - CX) * (IK / K), DY + (y - CY) * (IK / K)]), { width: 3, hex: T.part }, { delay: d + 0.5 });
-    badT.push(api.text(0, `${fmt(st.turned, 0)}°`, { font: 'title', size: 0.3, hex: T.signal, anchorX: 'center', anchorY: 'top' }, [cx, DY - R - 0.15], { delay: d + 0.5 }));
-    goodT.push(api.text(1, `${fmt(st.now, 0)}°`, { font: 'title', size: 0.3, hex: T.good, anchorX: 'center', anchorY: 'top' }, [cx, DY - R - 0.15], { delay: 0.9 }));
-  });
-  api.text(0, 'Achse 6 relativ zu Home, aus der URDF nachgerechnet · roter Bogen: Kehrtwende bei ±180°', { font: 'sans', size: 0.16, hex: T.inkSoft, anchorX: 'center' }, [RX + 3.8, DY - R - 0.75], { delay: 1.0 });
-  const st1 = api.stamp(0, 'KEINE IK-LÖSUNG', [RX + 3.8, -1.55], { size: 0.32, rot: -0.04, sub: 'keine Lösung zu den Ablagen oder eine umgeklappte Armstellung' }, { delay: 1.3 });
-  api.fade(1, [st1, ...badT], { delay: 0, dur: 0.4 });
-  api.stamp(1, 'TEIL DREHEN, NICHT DIE ABLAGE', [RX + 3.8, -1.55], { size: 0.3, rot: -0.04, hex: T.good, sub: `Stationen bleiben bei rz ${fmt(stations[0].rz, 0)}°, Achse 6 nahe 0°` }, { delay: 1.1 });
-
-  // ---------- Schritt 2: sanft ablegen ----------
-  const BY = -2.75;
-  api.line(2, [[X0 + 0.7, BY + 0.25], [-X0 - 0.7, BY + 0.25]], { width: 0.8, hex: T.inkFaint }, { delay: 0 });
-  note(api, 2, [X0 + 0.7, BY], 'Das Teil fiel hörbar auf die Prüfstation', 'Die Posen sind mit aufsitzendem Teil geteacht – der Greifer öffnete trotzdem 8 mm darüber.', { hex: T.signal, width: 6.4, size: 0.24, delay: 0.2 });
-  arrow(api, 2, [-0.6, BY - 0.35], [0.1, BY - 0.35], { width: 1.6 }, { delay: 0.6 });
-  note(api, 2, [0.5, BY], `Greifer öffnet ${fmt(rc.place_height_mm ?? 1, 0)} mm über der Ablagepose`, 'neuer Parameter place_height_mm: 8 → 1 mm', { hex: T.good, width: 6.8, size: 0.24, delay: 0.7 });
-}
-
 // ---------------------------------------------------------------- 5.7 Die echte Kamera
 function sheet57(api) {
   const W = 4.5, XS = X0 + 0.7, GAP = 0.5;
@@ -534,8 +428,8 @@ function sheet72t(api) {
     ['M1', 'Teil weiß übersteuert', 'Belichtungsautomatik auf dunkler Platte', 'Belichtung fest eingestellt', '3.8'],
     ['M1', 'Mitte bis 8 mm zu weit außen', 'Parallaxe der Oberseite, Objektiv unkalibriert', 'Lineare Korrektur: höchstens 2 mm', '3.6'],
     ['M1', 'Hand, verdeckter Marker, Teil kopfüber', 'Ein Mensch legt im Dauerbetrieb nach', 'Ruhe-, Form- und Fasenprüfung', '3.7'],
-    ['M2', 'Keine IK-Lösung zu den Ablagen', 'Achse 6 bei 178°', 'Teil um 180° gedreht greifen', '4.8'],
-    ['M2', 'Teil fällt auf die Prüfstation', 'Posen mit aufsitzendem Teil geteacht', 'Greifer öffnet 1 mm darüber', '4.8'],
+    ['M2', 'Keine IK-Lösung zu den Ablagen', 'Achse 6 bei 178°', 'Teil um 180° gedreht greifen', '–'],
+    ['M2', 'Teil fällt auf die Prüfstation', 'Posen mit aufsitzendem Teil geteacht', 'Greifer öffnet 1 mm darüber', '–'],
     ['M3', 'Unscharf, Loch 6,7 statt 9,5 mm', 'Autofokus; Maske am Bildrand geschlossen', 'Fokus fest; Rand vor dem Schließen auffüllen', '5.7'],
     ['M3', 'Loch knapp zu klein', 'Spiegelung in der Bohrung', 'Kreis-Fit ohne die inneren Punkte', '5.9'],
     ['M4', 'Arm zittert', '60 Sollwerte je Sekunde werden zur Treppe', 'servo_j mit Override 0,5', '6.8'],
@@ -594,7 +488,6 @@ export function aufbauScenes(storyboard) {
     sheetScene(e('2.5'), 2, sheet25, { durations: [3.6, 2.6] }),
     sheetScene(e('3.7'), 2, sheet37, { durations: [2.4, 1.8] }),
     sheetScene(e('3.8'), 2, sheet38),
-    sheetScene(e('4.8'), 3, sheet48, { durations: [2.6, 2.0, 1.6] }),
     sheetScene(e('5.7'), 2, sheet57, { durations: [2.0, 1.8] }),
     sheetScene(e('5.8'), 2, sheet58),
     sheetScene(e('7.1'), 3, sheet71t),

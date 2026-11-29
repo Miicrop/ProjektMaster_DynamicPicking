@@ -313,7 +313,7 @@ function sheet44(api) {
   const rows = [
     ['Startwert = Gelenke jetzt', 'compute_inverse_kinematics(Ziel, aktuelle Gelenke): der Löser landet bei der Stellung in der Nähe – kein Umklappen unterwegs'],
     ['PTP: move_joint(q)', 'große Wege in Gelenkkoordinaten; bei LIN rechnet die Steuerung die IK auf jedem Bahnpunkt selbst'],
-    ['Keine Lösung, keine Fahrt', 'außer Reichweite, an einer Gelenkgrenze, nahe einer Singularität: die Steuerung lehnt ab (siehe 4.8)'],
+    ['Keine Lösung, keine Fahrt', 'außer Reichweite, an einer Gelenkgrenze, nahe einer Singularität: die Steuerung lehnt ab'],
   ];
   rows.forEach(([t, b], i) => api.row(3, i + 1, t, b, 2.45 - i * 1.5, { x: RX, width: RW, size: 0.27, delay: 0.3 + i * 0.15 }));
 
