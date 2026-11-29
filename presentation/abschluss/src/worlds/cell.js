@@ -728,9 +728,10 @@ export function createCell(ctx) {
       `z    Tisch ${f1(TZ)} + Greifhöhe ${f1(gPB[2] - TZ, 0)} = ${f1(gPB[2])} mm`,
       `rx   ${f1(P.home[3], 0)}°   ry ${f1(P.home[4], 0)}°   wie Home: Werkzeug nach unten`,
       [`rz   ${f1(P.home[5], 0)}° + ${f1(thB)}° ${OFF < 0 ? '-' : '+'} ${f1(Math.abs(OFF), 0)}°${rzWrap ? ` ${rzWrap < 0 ? '-' : '+'} ${Math.abs(rzWrap)}°` : ''} = ${f1(gPB[5])}°`, 'monoMedium', M2C],
-      // bewusst knapp: die Herleitung des Versatzes (90° + 23° − 180°) erzählt 4.8
-      [`     Home + Bauteilwinkel + Versatz (woher: 4.8)${rzWrap ? ', auf ±180° gebracht' : ''}`, 'mono', T.inkSoft],
-      ['     Greifer dreht mit dem Teil', 'mono', T.inkSoft],
+      // bewusst knapp: zwei Zeilen statt der ganzen Herleitung
+      ['     Home + Bauteilwinkel + Versatz', 'mono', T.inkSoft],
+      [`     Versatz ${f1(OFF, 0)}° = 90° quer + 23° Montage - 180°`, 'mono', T.inkSoft],
+      ...(rzWrap ? [[`     ${rzWrap < 0 ? '-' : '+'} ${Math.abs(rzWrap)}°: zurück in den Bereich ±180°`, 'mono', T.inkSoft]] : []),
     ]],
     [3, 'Für die Steuerung', 'to_neura()', M2C, 0, [
       `m, rad  [${gPB.slice(0, 3).map((v) => f1(v / 1000, 3)).join('  ')}  ${gPB.slice(3).map((v) => f1(v * DEG, 2)).join('  ')}]`,
