@@ -34,6 +34,7 @@ const DEFAULTS = {
   act6: 0, // ab 6.5: Schattenroboter aus 4.5 weg
   m6: 0, m6drift: 0, m6noise: 0, // 6.6 Noise Injection
   m10: 0, // 6.10 DAgger
+  cards6off: 0, // Akt-6-Karten links zu Beginn von 7.5 schnell weg
   m4back: 0, // Rückfahrt zu Beginn von 7.5
   game: 0, game1: 0, game2: 0, unboard: 0, // 7.5 (unboard: Rückbau zu Beginn von 7.6)
   cycle2: 0, outro: 0, finale: 0, // 7.6
@@ -1525,6 +1526,7 @@ export function createCell(ctx) {
 
     // Akt 6: Teil C, Wegpunkte, Rauschbahnen, Übergabe (alles weg mit dem Spielfeld)
     const k6 = 1 - S.game;
+    const k6card = (1 - S.cards6off) * k6; // Karten links (6.6, 6.10) gehen zu Beginn von 7.5 sofort, nicht erst mit dem Spielfeld
     const kC = clamp01(S.m4 * 2) * k6;
     partC.visible = kC > 0.001;
     if (S.m10 > 0) partPose(partC.matrix, tcpNow, S.m10 * CELL.DAG, evDag, relC, [], restC);
@@ -1551,7 +1553,7 @@ export function createCell(ctx) {
     chainTexts.forEach((t, i) => (t.opacity = clamp01(S.m4chain * 3 - 0.4 - i * 0.12) * k62 * (1 - S.m6)));
 
     // 6.6 Noise Injection
-    const k66 = S.m6 * k6 * (S.m10 > 0 ? 0 : 1);
+    const k66 = S.m6 * k6card * (S.m10 > 0 ? 0 : 1);
     ghost6.object.visible = k66 > 0.5;
     const tr = noisyT;
     const gtr = ghostNoisy;
@@ -1600,7 +1602,7 @@ export function createCell(ctx) {
     slT.opacity = k66;
 
     // 6.10 DAgger
-    const k10 = (S.m10 > 0 ? 1 : 0) * k6;
+    const k10 = (S.m10 > 0 ? 1 : 0) * k6card;
     const t10 = S.m10 * CELL.DAG;
     dagIdeal.progress = k10;
     dagIdeal.opacity = 0.7;
@@ -1966,6 +1968,7 @@ export const CELL_SCENES = [
     id: '7.5', world: 'cell',
     steps: [
       (tl, S) => {
+        tl.to(S, { cards6off: 1, duration: 0.3, ease: 'power1.out' }, 0);
         tl.to(S, { m4back: 1, duration: CELL.M4BACK, ease: 'none' }, 0);
         to(tl, S, { game: 1, duration: 2.4, ease: 'power1.inOut' }, 0.2);
       },
