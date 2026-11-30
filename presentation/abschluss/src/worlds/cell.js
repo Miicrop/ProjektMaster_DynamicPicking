@@ -1,7 +1,7 @@
 // Die Roboterzelle: Aufstellungsplan (1.1) → 3D-Zelle (1.2) → Bauteil (1.3) → ein Zyklus (1.4) →
 // LARA im Detail (Akt 4: 4.1 Gelenke, 4.3 Bauteil → Greifpose, 4.5 Greifsequenz, 4.6 Grenzen; der Schattenroboter hat
 // keine eigene Szene mehr, 4.7 ist ein Blatt) → M4: Demonstrationen per Planer (6.5)
-// → Ausblick (7.5) → Finale (7.6). Alle Lagen aus system.yaml (über data.json), LARA aus der URDF.
+// → Ausblick (7.1) → Finale (7.2). Alle Lagen aus system.yaml (über data.json), LARA aus der URDF.
 // Roboter-Basis-KS = Papier-KS: x rechts, y oben, z aus dem Papier; 1 m = 10 Papiereinheiten.
 // Bewegungen wie am echten Roboter: PTP in Gelenkkoordinaten, Anfahren/Abheben linear (IK je Bild,
 // immer vom Startwert des Abschnitts aus → Sprünge und Rückwärtsschritte bleiben exakt).
@@ -35,15 +35,18 @@ const DEFAULTS = {
   act6: 0, // ab 6.5: Schattenroboter aus 4.5 weg
   m6: 0, m6drift: 0, m6noise: 0, // 6.6 Noise Injection
   m10: 0, // 6.10 DAgger
-  cards6off: 0, // Akt-6-Karten links zu Beginn von 7.5 schnell weg
-  m4back: 0, // Rückfahrt zu Beginn von 7.5
-  game: 0, game1: 0, game2: 0, unboard: 0, // 7.5 (unboard: Rückbau zu Beginn von 7.6)
-  cycle2: 0, outro: 0, finale: 0, // 7.6
+  cards6off: 0, // Akt-6-Karten links zu Beginn von 7.1 schnell weg
+  m4back: 0, // Rückfahrt zu Beginn von 7.1
+  game: 0, game1: 0, game2: 0, // 7.1
+  bfin: 0, // 7.2 Finale: LARA hebt das Spielfeld an und zeigt die Rückseite
+  unboard: 0, cycle2: 0, outro: 0, finale: 0, // 7.3 (ausgeblendet): altes Finale mit dem Schild
 };
 
-// 7.6 Finale: Schild „Noch Fragen?“ steht im Halter rechts der Platte (aus Zuschauersicht), Schrift zur Seite. LARA
+// 7.3 (ausgeblendet) Finale alt: Schild „Noch Fragen?“ steht im Halter rechts der Platte (aus Zuschauersicht), Schrift zur Seite. LARA
 // holt es, hebt es heraus und dreht es in einer Bewegung zur Zuschauerkamera (Kollisionsprüfung unten). Lagen in mm im Roboter-Basis-KS (Bühnenbild, nicht aus system.yaml); Handgelenk erreicht max. 0,80 m ab Schulter (z 0,22 m).
 const SIGN = { stand: [660, -160], show: [380, -470, 330], audience: [420, -1700, 1250] };
+// 7.2 Finale: Spielfeldmitte vor der Zuschauerkamera (mm, Basis-KS), Rückseite „Noch Fragen?“ zum Publikum
+const BOARD = { show: [400, -500, 430], audience: [430, -1750, 1150] };
 
 export function createCell(ctx) {
   const { data } = ctx;
@@ -96,6 +99,7 @@ export function createCell(ctx) {
   const shortDir = new THREE.Vector3(-Math.sin(shotA.robot.theta * DEG), Math.cos(shotA.robot.theta * DEG), 0);
   const jawAxis = shortDir.clone().applyMatrix4(new THREE.Matrix4().extractRotation(gA).transpose());
   const gRot = Math.atan2(jawAxis.y, jawAxis.x);
+  const jawL0 = new THREE.Vector3(Math.cos(gRot), Math.sin(gRot), 0); // Backenachse im TCP-KS
   const gBody = new THREE.Group();
   gBody.rotation.z = gRot;
   gripper.add(gBody);
@@ -207,7 +211,7 @@ export function createCell(ctx) {
     return g;
   }
   const partA = makePart();
-  // Schild „Noch Fragen?“ mit Griffblock und Halter (7.6)
+  // Schild „Noch Fragen?“ mit Griffblock und Halter (7.3, ausgeblendet)
   const sign = new THREE.Group();
   sign.matrixAutoUpdate = false;
   {
@@ -331,80 +335,6 @@ export function createCell(ctx) {
   ];
   const sim = plan(simSteps, demo.q1);
   CELL.TS = sim.total;
-
-  // ---------- 7.6 Schild ----------
-  const SG = { w: 0.28, h: 0.12, t: 0.005, grip: 0.025 };
-  const jawL = new THREE.Vector3(Math.cos(gRot), Math.sin(gRot), 0); // Backenachse im TCP-KS
-  // Schild-KS: x Breite, z oben, Schrift zeigt nach -y. Gegriffen am Block oben, quer durch die Backen;
-  // das Schild hängt entlang +z des TCP, Oberkante 5 mm unter dem TCP.
-  const signRel = new THREE.Matrix4()
-    .makeBasis(new THREE.Vector3().crossVectors(jawL, v3(0, 0, -1)), jawL, v3(0, 0, -1))
-    .setPosition(0, 0, 0.005 + SG.h / 2);
-  const signRelInv = signRel.clone().invert();
-  /** Schildlage: Mitte c [mm], Schrift zeigt in Richtung `face`. */
-  const signM = ([x, y, z], face) => {
-    const Y = face.clone().normalize().negate();
-    const Z = v3(0, 0, 1).addScaledVector(Y, -Y.z).normalize();
-    return new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z).setPosition(x / 1000, y / 1000, z / 1000);
-  };
-  const poseOf = (m) => {
-    const p = new THREE.Vector3().setFromMatrixPosition(m).multiplyScalar(1000);
-    const e = new THREE.Euler().setFromRotationMatrix(m, 'ZYX');
-    return [p.x, p.y, p.z, e.x / DEG, e.y / DEG, e.z / DEG];
-  };
-  const standC = [...SIGN.stand, TZ + 10 + SG.h * 500];
-  // Schrift im Halter zeigt nach +x (für das Publikum seitlich), vor der Kamera zum Publikum
-  const toShow = new THREE.Vector3(...SIGN.audience).sub(new THREE.Vector3(...SIGN.show));
-  const signRest = signM(standC, v3(1, 0, 0));
-  const showM = signM(SIGN.show, toShow);
-  const gS = poseOf(signRest.clone().multiply(signRelInv));
-  const finSteps = [
-    { kind: 'ptp', b: up(gS, AH), dur: 1.8 },
-    ...down(gS, null, 1),
-    { kind: 'lin', a: gS, b: up(gS, 100), dur: 0.9 },
-    { kind: 'ptp', b: poseOf(showM.clone().multiply(signRelInv)), dur: 2.2 },
-    { kind: 'wait', dur: 0.5 },
-  ];
-  const fin = plan(finSteps, cyc2.q1);
-  const evFin = events(fin);
-  CELL.FIN = fin.total;
-  // Kontrolle: jede Zielpose muss erreicht werden (sonst Warnung in der Konsole, tools/shoot.mjs meldet sie)
-  for (const [name, pl] of [['cyc1', cyc1], ['demo', demo], ['cyc2', cyc2], ['fin', fin]]) {
-    pl.segs.forEach((sg, i) => {
-      if (!sg.b) return;
-      const d = new THREE.Vector3().setFromMatrixPosition(lara.fk(sg.q1)).distanceTo(new THREE.Vector3().setFromMatrixPosition(tcp(sg.b)));
-      if (d > 0.001) console.warn(`IK ${name}[${i}]: ${(d * 1000).toFixed(1)} mm Restfehler`);
-    });
-  }
-  // Kontrolle Finale: Schildfläche gegen Armsegmente (Kapseln r = 70 mm) und Tisch, entlang der ganzen Bahn
-  {
-    const LINK_R = 0.07;
-    const liftEnd = fin.segs[fin.segs.length - 3].t0 + fin.segs[fin.segs.length - 3].dur;
-    const grid = [];
-    for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) for (const w of [-0.5, 0, 0.5]) grid.push(v3(u * SG.w, 0, w * SG.h));
-    const seg = new THREE.Line3();
-    const cp = new THREE.Vector3();
-    const tcpM = new THREE.Matrix4();
-    let worst = { d: Infinity };
-    for (let t = evFin[0].t; t <= fin.total; t += 0.05) {
-      const { q } = fin.at(t);
-      const sm = lara.fk(q, tcpM).multiply(signRel);
-      const pts = grid.map((g) => g.clone().applyMatrix4(sm));
-      const jp = lara.jointPoints(q);
-      for (let k = 1; k < jp.length; k++) {
-        seg.set(jp[k - 1], jp[k]);
-        for (const p of pts) {
-          const d = seg.closestPointToPoint(p, true, cp).distanceTo(p) - LINK_R;
-          if (d < worst.d) worst = { d, t, k };
-        }
-      }
-      if (t > liftEnd) {
-        const zMin = Math.min(...pts.map((p) => p.z)) - TZ / 1000;
-        if (zMin < 0.01) console.warn(`Finale: Schild ${(zMin * 1000).toFixed(0)} mm über dem Tisch bei t = ${t.toFixed(2)} s`);
-      }
-    }
-    if (worst.d < 0.02) console.warn(`Finale: Schild ${(worst.d * 1000).toFixed(0)} mm am Armsegment ${worst.k} bei t = ${worst.t.toFixed(2)} s`);
-  }
 
   // Bauteil relativ zum TCP beim Greifen (bleibt während des Tragens fest)
   const relOf = (g, shot) => new THREE.Matrix4().copy(tcp(g)).invert().multiply(tablePose(shot));
@@ -629,7 +559,7 @@ export function createCell(ctx) {
   dimNote.add(dimText);
   dimNote.position.copy(W(shotA.robot.x, shotA.robot.y, -60));
 
-  // ---------- Zustandsanzeige (1.4, 7.6) ----------
+  // ---------- Zustandsanzeige (1.4, 7.2) ----------
   const stateG = bb(new THREE.Group());
   const stateKey = text('ZUSTAND', { font: 'mono', size: 0.16, hex: T.inkSoft, anchorX: 'left', anchorY: 'bottom', letterSpacing: 0.08, opacity: 0 });
   const stateVal = text('IDLE', { font: 'title', size: 0.5, anchorX: 'left', anchorY: 'top', opacity: 0 });
@@ -997,7 +927,7 @@ export function createCell(ctx) {
     g.position.copy(camera.position).addScaledVector(camFwd, dist).addScaledVector(camRight, side * visH).addScaledVector(camUp, up * visH);
   }
 
-  // ---------- 7.5 Ausblick: „Mensch ärgere Dich nicht“ auf dem Arbeitsraum ----------
+  // ---------- 7.1 Ausblick: „Mensch ärgere Dich nicht“ auf dem Arbeitsraum ----------
   // Spielfeld 11 × 11 Felder à 30 mm liegt genau im Arbeitsraum (330 mm), Lagen in Arbeitsraum-mm → Basis-KS.
   // Spielfarben aus den Modulfarben (kein Rot/Grün/Lila); LARA spielt Ocker (M2), ihr Haus liegt gut in Reichweite.
   const GF = 30;
@@ -1053,11 +983,40 @@ export function createCell(ctx) {
     tx.anisotropy = 8;
     return tx;
   })();
-  const gameBoard = new THREE.Mesh(new THREE.PlaneGeometry(WSW / 1000, WSH / 1000), new THREE.MeshBasicMaterial({ map: gameTex, transparent: true, opacity: 0 }));
+  // Spielfeld als dünne Platte (2 mm), Rückseite „Noch Fragen?“, Griffblock an der Kante zum Publikum (wächst in 7.2).
+  // Platten-KS: x entlang der Griffkante, y von der Griffkante zur Mitte, z = Spielseite.
+  const GB = { t: 2, inset: 24, kw: 40, kd: 16, kh: 40 };
   const [gbx, gby] = ws2r(WSW / 2, WSH / 2);
-  gameBoard.position.set(gbx / 1000, gby / 1000, (TZ + 0.8) / 1000);
-  gameBoard.rotation.z = rot;
+  const gbY = v3(-Math.sin(rot), Math.cos(rot), 0); // Griffkante = Kante −y des Arbeitsraums (zum Publikum)
+  const gbZ = v3(0, 0, 1);
+  const boardRest = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(gbY, gbZ), gbY, gbZ).setPosition(gbx / 1000, gby / 1000, (TZ + 0.2 + GB.t / 2) / 1000);
+  const gameBoard = new THREE.Group();
+  gameBoard.matrixAutoUpdate = false;
   gameBoard.visible = false;
+  const gbMats = [];
+  const fade = (m) => {
+    m.transparent = true;
+    m.opacity = 0;
+    gbMats.push(m);
+    return m;
+  };
+  const gbBody = solid(new THREE.BoxGeometry(WSW / 1000, WSH / 1000, GB.t / 1000), '#E6DAC0');
+  fade(gbBody.material);
+  const gbTop = new THREE.Mesh(new THREE.PlaneGeometry(WSW / 1000, WSH / 1000), fade(new THREE.MeshBasicMaterial({ map: gameTex })));
+  gbTop.position.z = GB.t / 2000 + 0.0002;
+  // Rückseite unbeleuchtet wie das Schild, damit sie auch im Gegenlicht papierhell bleibt
+  const gbBack = new THREE.Mesh(new THREE.PlaneGeometry(WSW / 1000 - 0.004, WSH / 1000 - 0.004), fade(new THREE.MeshBasicMaterial({ color: color('#F7F5F0') })));
+  gbBack.rotation.x = Math.PI;
+  gbBack.position.z = -GB.t / 2000 - 0.0002;
+  const backText = text('Noch\nFragen?', { font: 'title', size: 0.068, hex: T.ink, anchorX: 'center', anchorY: 'middle', align: 'center', lineHeight: 1.05, opacity: 0 });
+  backText.rotation.x = Math.PI;
+  backText.position.set(0, 0.012, -GB.t / 2000 - 0.0006);
+  const backLine = text('Danke fürs Zuhören', { font: 'mono', size: 0.014, hex: T.inkSoft, anchorX: 'center', anchorY: 'middle', opacity: 0 });
+  backLine.rotation.x = Math.PI;
+  backLine.position.set(0, 0.112, -GB.t / 2000 - 0.0006); // +y = nach unten (Griffkante oben)
+  const gbKnob = solid(new THREE.BoxGeometry(GB.kw / 1000, GB.kd / 1000, GB.kh / 1000), '#6B6F73');
+  const knobY = -(WSH / 2 - GB.inset) / 1000;
+  gameBoard.add(gbBody, gbTop, gbBack, backText, backLine, gbKnob);
   cell.add(gameBoard);
 
   // Figuren (Drehkörper): Fuß, Körper, Kopf; Ursprung am Fuß, Höhe 38 mm
@@ -1153,6 +1112,149 @@ export function createCell(ctx) {
   ];
   const kickAt = g2b / game2.total; // Anteil von game2, ab dem Blau wieder im Haus steht
 
+  // ---------- 7.3 Schild (ausgeblendet) ----------
+  const SG = { w: 0.28, h: 0.12, t: 0.005, grip: 0.025 };
+  const jawL = new THREE.Vector3(Math.cos(gRot), Math.sin(gRot), 0); // Backenachse im TCP-KS
+  // Schild-KS: x Breite, z oben, Schrift zeigt nach -y. Gegriffen am Block oben, quer durch die Backen;
+  // das Schild hängt entlang +z des TCP, Oberkante 5 mm unter dem TCP.
+  const signRel = new THREE.Matrix4()
+    .makeBasis(new THREE.Vector3().crossVectors(jawL, v3(0, 0, -1)), jawL, v3(0, 0, -1))
+    .setPosition(0, 0, 0.005 + SG.h / 2);
+  const signRelInv = signRel.clone().invert();
+  /** Schildlage: Mitte c [mm], Schrift zeigt in Richtung `face`. */
+  const signM = ([x, y, z], face) => {
+    const Y = face.clone().normalize().negate();
+    const Z = v3(0, 0, 1).addScaledVector(Y, -Y.z).normalize();
+    return new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z).setPosition(x / 1000, y / 1000, z / 1000);
+  };
+  const poseOf = (m) => {
+    const p = new THREE.Vector3().setFromMatrixPosition(m).multiplyScalar(1000);
+    const e = new THREE.Euler().setFromRotationMatrix(m, 'ZYX');
+    return [p.x, p.y, p.z, e.x / DEG, e.y / DEG, e.z / DEG];
+  };
+  const standC = [...SIGN.stand, TZ + 10 + SG.h * 500];
+  // Schrift im Halter zeigt nach +x (für das Publikum seitlich), vor der Kamera zum Publikum
+  const toShow = new THREE.Vector3(...SIGN.audience).sub(new THREE.Vector3(...SIGN.show));
+  const signRest = signM(standC, v3(1, 0, 0));
+  const showM = signM(SIGN.show, toShow);
+  const gS = poseOf(signRest.clone().multiply(signRelInv));
+  const finSteps = [
+    { kind: 'ptp', b: up(gS, AH), dur: 1.8 },
+    ...down(gS, null, 1),
+    { kind: 'lin', a: gS, b: up(gS, 100), dur: 0.9 },
+    { kind: 'ptp', b: poseOf(showM.clone().multiply(signRelInv)), dur: 2.2 },
+    { kind: 'wait', dur: 0.5 },
+  ];
+  const fin = plan(finSteps, game2.q1); // ohne Schlechtfall: direkt nach dem Spiel
+  const evFin = events(fin);
+  CELL.FIN = fin.total;
+  // Kontrolle: jede Zielpose muss erreicht werden (sonst Warnung in der Konsole, tools/shoot.mjs meldet sie)
+  for (const [name, pl] of [['cyc1', cyc1], ['demo', demo], ['cyc2', cyc2], ['fin', fin]]) {
+    pl.segs.forEach((sg, i) => {
+      if (!sg.b) return;
+      const d = new THREE.Vector3().setFromMatrixPosition(lara.fk(sg.q1)).distanceTo(new THREE.Vector3().setFromMatrixPosition(tcp(sg.b)));
+      if (d > 0.001) console.warn(`IK ${name}[${i}]: ${(d * 1000).toFixed(1)} mm Restfehler`);
+    });
+  }
+  // Kontrolle Finale: Schildfläche gegen Armsegmente (Kapseln r = 70 mm) und Tisch, entlang der ganzen Bahn
+  {
+    const LINK_R = 0.07;
+    const liftEnd = fin.segs[fin.segs.length - 3].t0 + fin.segs[fin.segs.length - 3].dur;
+    const grid = [];
+    for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) for (const w of [-0.5, 0, 0.5]) grid.push(v3(u * SG.w, 0, w * SG.h));
+    const seg = new THREE.Line3();
+    const cp = new THREE.Vector3();
+    const tcpM = new THREE.Matrix4();
+    let worst = { d: Infinity };
+    for (let t = evFin[0].t; t <= fin.total; t += 0.05) {
+      const { q } = fin.at(t);
+      const sm = lara.fk(q, tcpM).multiply(signRel);
+      const pts = grid.map((g) => g.clone().applyMatrix4(sm));
+      const jp = lara.jointPoints(q);
+      for (let k = 1; k < jp.length; k++) {
+        seg.set(jp[k - 1], jp[k]);
+        for (const p of pts) {
+          const d = seg.closestPointToPoint(p, true, cp).distanceTo(p) - LINK_R;
+          if (d < worst.d) worst = { d, t, k };
+        }
+      }
+      if (t > liftEnd) {
+        const zMin = Math.min(...pts.map((p) => p.z)) - TZ / 1000;
+        if (zMin < 0.01) console.warn(`Finale: Schild ${(zMin * 1000).toFixed(0)} mm über dem Tisch bei t = ${t.toFixed(2)} s`);
+      }
+    }
+    if (worst.d < 0.02) console.warn(`Finale: Schild ${(worst.d * 1000).toFixed(0)} mm am Armsegment ${worst.k} bei t = ${worst.t.toFixed(2)} s`);
+  }
+
+  // ---------- 7.2 Finale: Spielfeld anheben und zeigen ----------
+  // Figuren und Würfel verschwinden, der Griffblock wächst; LARA greift ihn von oben (Backen entlang der Griffkante),
+  // hebt das Feld waagrecht ab und dreht es in einer Bewegung zur Zuschauerkamera: es hängt am Griff, die Rückseite
+  // „Noch Fragen?“ zeigt zum Publikum, LARA steht dahinter.
+  const knobTop = new THREE.Vector3(0, knobY, GB.t / 2000 + GB.kh / 1000).applyMatrix4(boardRest).multiplyScalar(1000);
+  const edgeX = new THREE.Vector3().setFromMatrixColumn(boardRest, 0);
+  let rzK = P.home[5];
+  {
+    let best = Infinity;
+    for (let a = -180; a < 180; a += 0.25) {
+      const jw = jawL0.clone().applyMatrix4(new THREE.Matrix4().extractRotation(poseMatrix([0, 0, 0, P.home[3], P.home[4], a])));
+      const cost = (1 - Math.abs(jw.dot(edgeX))) * 1000 + Math.abs(wrap(a - P.home[5]));
+      if (cost < best) [best, rzK] = [cost, a];
+    }
+  }
+  const gK = [knobTop.x, knobTop.y, knobTop.z - 5, P.home[3], P.home[4], rzK];
+  const boardRel = new THREE.Matrix4().copy(tcp(gK)).invert().multiply(boardRest);
+  // senkrecht gehalten (nicht zur Kamera gekippt): von oben sieht man über die Kante auf den Greifer
+  const bFace = new THREE.Vector3(...BOARD.audience).sub(new THREE.Vector3(...BOARD.show)).setZ(0).normalize();
+  const bZ = bFace.clone().negate();
+  const bY = v3(0, 0, -1).addScaledVector(bZ, bZ.z).normalize(); // in der Platte nach unten: Griffkante oben
+  const boardShow = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(bY, bZ), bY, bZ).setPosition(...BOARD.show.map((v) => v / 1000));
+  const BCLEAR = 1.0; // Figuren weg, Griff da
+  const bfinPl = plan([
+    { kind: 'wait', dur: BCLEAR },
+    { kind: 'ptp', b: up(gK, AH), dur: 1.5 },
+    ...down(gK, null, 1),
+    { kind: 'lin', a: gK, b: up(gK, 320), dur: 1.3 },
+    { kind: 'ptp', b: poseOf(boardShow.clone().multiply(new THREE.Matrix4().copy(boardRel).invert())), dur: 2.6 },
+    { kind: 'wait', dur: 0.4 },
+  ], game2.q1);
+  const evBoard = events(bfinPl);
+  CELL.BFIN = bfinPl.total;
+  CELL.BSHOW = bfinPl.segs[bfinPl.segs.length - 2].t0; // Beginn der Drehung zum Publikum
+  bfinPl.segs.forEach((sg, i) => {
+    if (!sg.b) return;
+    const d = new THREE.Vector3().setFromMatrixPosition(lara.fk(sg.q1)).distanceTo(new THREE.Vector3().setFromMatrixPosition(tcp(sg.b)));
+    if (d > 0.001) console.warn(`IK bfin[${i}]: ${(d * 1000).toFixed(1)} mm Restfehler`);
+  });
+  // Kontrolle: Platte gegen Armsegmente (Kapseln r = 70 mm) und Tisch, ab dem Abheben
+  {
+    const LINK_R = 0.07;
+    const liftSeg = bfinPl.segs[bfinPl.segs.length - 3];
+    const grid = [];
+    for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) for (const w of [-0.5, -0.25, 0, 0.25, 0.5]) grid.push(v3((u * WSW) / 1000, (w * WSH) / 1000, 0));
+    const seg = new THREE.Line3();
+    const cp = new THREE.Vector3();
+    const tcpM = new THREE.Matrix4();
+    let worst = { d: Infinity };
+    let low = { z: Infinity };
+    for (let t = liftSeg.t0 + liftSeg.dur * 0.3; t <= bfinPl.total; t += 0.05) {
+      const { q } = bfinPl.at(t);
+      const bm = lara.fk(q, tcpM).multiply(boardRel);
+      const pts = grid.map((g) => g.clone().applyMatrix4(bm));
+      const jp = lara.jointPoints(q);
+      for (let k = 1; k < jp.length - 1; k++) {
+        seg.set(jp[k - 1], jp[k]);
+        for (const p of pts) {
+          const d = seg.closestPointToPoint(p, true, cp).distanceTo(p) - LINK_R;
+          if (d < worst.d) worst = { d, t, k };
+        }
+      }
+      const zMin = Math.min(...pts.map((p) => p.z)) - TZ / 1000;
+      if (zMin < low.z) low = { z: zMin, t };
+    }
+    if (low.z < 0.01) console.warn(`Finale: Spielfeld ${(low.z * 1000).toFixed(0)} mm über dem Tisch bei t = ${low.t.toFixed(2)} s`);
+    if (worst.d < 0.02) console.warn(`Finale: Spielfeld ${(worst.d * 1000).toFixed(0)} mm am Armsegment ${worst.k} bei t = ${worst.t.toFixed(2)} s`);
+  }
+
   // Karte links: worum es geht
   const LW = 4.7;
   const lookG = bb(new THREE.Group());
@@ -1190,7 +1292,7 @@ export function createCell(ctx) {
   // Teil C liegt an PICK aus der Punktedatei der Anlage (data.m4, TCP im Basis-KS). 6.5: LARA fährt zur Startpose,
   // dann die Sollbahn des Planers wie pick_bis_griff (ANFLUG 150 mm, PRE_PICK 50 mm über PICK, Endanflug, greifen,
   // zurück auf PRE_PICK) ohne Rauschen; danach legt sie das Teil zurück wie put_back. Die Rückfahrt über Teil B läuft
-  // zu Beginn von 7.5. Alles blendet mit dem Spielfeld (7.5) aus.
+  // zu Beginn von 7.1. Alles blendet mit dem Spielfeld (7.1) aus.
   const m4 = data.m4;
   const M4P = m4.points;
   const partC = makePart();
@@ -1296,7 +1398,7 @@ export function createCell(ctx) {
   CELL.DAG = dagPol.total + dagExp.total;
   const tTake = dagPol.total; // Übernahme
   const tExp = dagPol.total + 1.2; // Experte fährt
-  // 7.5 beginnt über Teil B (Ende von 4.6): die Rückfahrt läuft mit dem Aufbau des Spielfelds
+  // 7.1 beginnt über Teil B (Ende von 4.6): die Rückfahrt läuft mit dem Aufbau des Spielfelds
   const m4Back = plan([{ kind: 'ptp', b: up(gPB, AH), seed: demo.q1, dur: 1.8 }], dagExp.q1);
   CELL.M4BACK = m4Back.total;
   {
@@ -1451,8 +1553,7 @@ export function createCell(ctx) {
   const qCur = { q: qHome, grip: 0 };
   function robotAt() {
     if (S.finale > 0) return fin.at(S.finale * fin.total);
-    if (S.cycle2 > 0) return cyc2.at(S.cycle2 * cyc2.total);
-    if (S.unboard > 0) return back.at(S.unboard * back.total);
+    if (S.bfin > 0) return bfinPl.at(S.bfin * bfinPl.total);
     if (S.game2 > 0) return game2.at(S.game2 * game2.total);
     if (S.game1 > 0) return game1.at(S.game1 * game1.total);
     if (S.m4back > 0) return m4Back.at(S.m4back * m4Back.total);
@@ -1496,7 +1597,7 @@ export function createCell(ctx) {
       l.opacity = 1 - 0.75 * S.extrude;
     });
     planTexts.forEach((t) => (t.opacity = clamp01(S.plan * 2 - 1) * (1 - S.extrude)));
-    const free45 = 1 - S.ghost * (1 - clamp01(S.cycle2 * 20)); // 4.5 braucht den Platz des Schriftfelds
+    const free45 = 1 - S.ghost * (1 - clamp01(Math.max(S.cycle2, S.bfin, S.finale) * 20)); // 4.5 braucht den Platz des Schriftfelds
     const ti = clamp01(S.title * 1.5) * (1 - S.outro) * free45;
     title.opacity = ti;
     sub.opacity = clamp01(S.title * 1.5 - 0.3) * (1 - S.outro) * free45;
@@ -1528,15 +1629,15 @@ export function createCell(ctx) {
     const restB = tablePose(shotB);
     if (S.cycle2 > 0) partPose(partB.matrix, tcpNow, S.cycle2 * cyc2.total, [{ t: -1, grip: 1 }, ...ev2], relB, [fixB, binB], restB);
     else partPose(partB.matrix, tcpNow, S.demo > 0 ? S.demo * demo.total : -1, evDemo, relB, [], restB);
-    // Akt 6 / 7.5: Teil B verschwindet aus dem Greifer (M4 bzw. Spielfeld), zu Beginn von 7.6 wächst es zurück
-    const kB = clamp01(1 - Math.max(S.m4, S.game) + S.unboard);
+    // Akt 6 / 7.1: Teil B verschwindet aus dem Greifer (M4 bzw. Spielfeld) und kommt nicht zurück
+    const kB = clamp01(1 - Math.max(S.m4, S.game));
     if (kB < 1) partB.matrix.multiply(new THREE.Matrix4().makeScale(Math.max(kB, 0.001), Math.max(kB, 0.001), Math.max(kB, 0.001)));
     partB.matrixWorldNeedsUpdate = true;
     partB.visible = S.partB > 0 && kB > 0.001;
 
     // Akt 6: Teil C, Wegpunkte, Rauschbahnen, Übergabe (alles weg mit dem Spielfeld)
     const k6 = 1 - S.game;
-    const k6card = (1 - S.cards6off) * k6; // Karten links (6.6, 6.10) gehen zu Beginn von 7.5 sofort, nicht erst mit dem Spielfeld
+    const k6card = (1 - S.cards6off) * k6; // Karten links (6.6, 6.10) gehen zu Beginn von 7.1 sofort, nicht erst mit dem Spielfeld
     const kC = clamp01(S.m4 * 2) * k6;
     partC.visible = kC > 0.001;
     if (S.m10 > 0) partPose(partC.matrix, tcpNow, S.m10 * CELL.DAG, evDag, relC, [], restC);
@@ -1630,11 +1731,21 @@ export function createCell(ctx) {
       t.opacity = k10 * (line === 0 || line === phase ? 1 : line < phase ? 0.55 : 0.3);
     });
 
-    // 7.5 Spielfeld, Figuren, Würfel
+    // 7.1 Spielfeld, Figuren, Würfel
     const kG = S.game * (1 - S.unboard);
+    const tBf = S.bfin * bfinPl.total;
+    const kClear = 1 - clamp01(tBf / (BCLEAR * 0.7)); // 7.2: Figuren, Würfel und Karte gehen
+    const kKnob = clamp01((tBf - BCLEAR * 0.3) / (BCLEAR * 0.7));
     gameBoard.visible = kG > 0.001;
-    gameBoard.material.opacity = clamp01(kG * 2);
-    gameBoard.scale.setScalar(0.85 + 0.15 * clamp01(kG * 1.5));
+    gbMats.forEach((m) => (m.opacity = clamp01(kG * 2)));
+    backText.opacity = backLine.opacity = clamp01(kG * 2);
+    partPose(gameBoard.matrix, tcpNow, S.bfin > 0 ? tBf : -1, evBoard, boardRel, [], boardRest);
+    const sG = 0.85 + 0.15 * clamp01(kG * 1.5);
+    if (sG < 1) gameBoard.matrix.multiply(new THREE.Matrix4().makeScale(sG, sG, 1));
+    gameBoard.matrixWorldNeedsUpdate = true;
+    gbKnob.visible = kKnob > 0;
+    gbKnob.scale.z = Math.max(0.001, kKnob);
+    gbKnob.position.set(0, knobY, GB.t / 2000 + (GB.kh / 2000) * kKnob);
     const tGame = { game1: S.game1 > 0 ? S.game1 * game1.total : -1, game2: S.game2 > 0 ? S.game2 * game2.total : -1 };
     pawns.forEach((pw, i) => {
       let m = pw.rest;
@@ -1642,13 +1753,13 @@ export function createCell(ctx) {
         if (mv.pw !== pw || tGame[mv.pl] < mv.t0) continue;
         m = tGame[mv.pl] < mv.t1 ? tcpNow.clone().multiply(mv.rel) : pawnAt(mv.to);
       }
-      const kp = clamp01(kG * 2.5 - 0.5 - i * 0.04);
+      const kp = clamp01(kG * 2.5 - 0.5 - i * 0.04) * clamp01(kClear * 1.6 - (i % 4) * 0.12);
       pw.m.visible = kp > 0.001;
       pw.m.matrix.copy(m).multiply(new THREE.Matrix4().makeScale(1, 1, Math.max(kp, 0.001)));
       pw.m.matrixWorldNeedsUpdate = true;
     });
     die.visible = kG > 0.001;
-    die.scale.setScalar(Math.max(clamp01(kG * 2 - 0.6), 0.001));
+    die.scale.setScalar(Math.max(clamp01(kG * 2 - 0.6) * kClear, 0.001));
     const roll = S.game2 > 0 ? tGame.game2 : S.game1 > 0 ? tGame.game1 : -1;
     const tumble = roll >= 0 ? 1 - clamp01(roll / 0.9) : 0;
     die.rotation.set(tumble * 4 * Math.PI, tumble * 3 * Math.PI, 0);
@@ -1663,14 +1774,14 @@ export function createCell(ctx) {
       sayT.text = say;
       sayLast = say;
     }
-    const ov = clamp01(S.game * 3) * (1 - S.unboard);
+    const ov = clamp01(S.game * 3) * (1 - S.unboard) * kClear;
     lookG.visible = ov > 0.001;
     if (lookG.visible) screenCard(lookG, LH, 0.46, -0.87 + (0.46 * LW) / LH / 2);
     lookPlate.material.opacity = ov;
     lookFrame.progress = ov;
-    lookTexts.forEach((t, i) => (t.opacity = clamp01(S.game * 3 - 0.4 - i * 0.12) * (1 - S.unboard)));
-    sayT.opacity = roll >= 0 ? clamp01(roll * 2 - 0.8) * (1 - S.unboard) : 0;
-    // 7.6: Schild wächst mit dem ersten Takt aus dem Halter, dann greift LARA es und hält es in die Kamera
+    lookTexts.forEach((t, i) => (t.opacity = clamp01(S.game * 3 - 0.4 - i * 0.12) * (1 - S.unboard) * kClear));
+    sayT.opacity = roll >= 0 ? clamp01(roll * 2 - 0.8) * (1 - S.unboard) * kClear : 0;
+    // 7.3 (ausgeblendet): Schild wächst mit dem ersten Takt aus dem Halter, dann greift LARA es und hält es in die Kamera
     const grow = clamp01(S.finale / 0.05);
     sign.visible = signStand.visible = grow > 0;
     partPose(sign.matrix, tcpNow, S.finale > 0 ? S.finale * fin.total : -1, evFin, signRel, [], signRest);
@@ -1699,7 +1810,7 @@ export function createCell(ctx) {
     const bad = S.cycle2 > 0 && S.cycle2 * cyc2.total > ev2[ev2.length - 1].t ? 1 : 0;
     binCount[0].text = good ? 'GUT 1' : 'GUT 0';
     binCount[1].text = bad ? 'SCHLECHT 1' : 'SCHLECHT 0';
-    const present = clamp01(S.finale * 10); // Finale: Zähler aus dem Bild
+    const present = clamp01(Math.max(S.finale, S.bfin) * 10); // Finale: Zähler aus dem Bild
     binCount.forEach((t) => (t.opacity = (clamp01(S.cycle1 * 6) * (1 - clamp01(S.joints * 4)) + clamp01(S.cycle2 * 6)) * (1 - present)));
 
     // 4.1
@@ -1771,7 +1882,7 @@ export function createCell(ctx) {
     angTexts.forEach((t, i) => (t.opacity = clamp01(S.angle * 2 - 1 - i * 0.2) * (1 - S.limits)));
     formula.opacity = clamp01(S.angle * 2 - 1.2) * (1 - S.limits);
 
-    // 4.6 Sicherheit (blendet mit der nächsten Zellszene 6.2 bzw. 7.5/7.6 aus; der Schattenroboter hat keine eigene Szene mehr)
+    // 4.6 Sicherheit (blendet mit der nächsten Zellszene 6.2 bzw. 7.1/7.2 aus; der Schattenroboter hat keine eigene Szene mehr)
     const k44 = 1 - Math.max(S.cycle2, S.ghost, S.m4, S.game, S.act6);
     limitLines.forEach((l) => (l.progress = S.limits * k44));
     limitText.opacity = clamp01(S.limits * 2 - 1) * k44;
@@ -1779,7 +1890,7 @@ export function createCell(ctx) {
     outText.opacity = clamp01(S.outside * 2 - 0.6) * k44;
     outNote.opacity = clamp01(S.outside * 2 - 1) * k44;
 
-    // 4.5: Schatten springt beim Aufruf ans Ziel des Abschnitts; mit 7.6 wieder weg
+    // 4.5: Schatten springt beim Aufruf ans Ziel des Abschnitts; mit 7.2 wieder weg
     const k45 = S.ghost * (1 - clamp01(S.cycle2 * 20)) * (1 - Math.max(S.m4, S.game)) * (1 - S.act6);
     ghost.object.visible = k45 > 0.5;
     if (ghost.object.visible) {
@@ -1811,7 +1922,7 @@ export function createCell(ctx) {
 }
 
 // Zeiten des Bewegungsplans (beim Anlegen der Welt gesetzt, für Blitze und Tween-Dauer)
-export const CELL = { T1: 18, T2: 14, TD: 6, TP: 2.4, TS: 7, FIN: 10, G1: 8, G2: 16, BACK: 1.6, REC: 14, POL: 8.5, HAND: 5, M4BACK: 1.8, flash1: [], flash2: [] };
+export const CELL = { T1: 18, T2: 14, TD: 6, TP: 2.4, TS: 7, FIN: 10, G1: 8, G2: 16, BACK: 1.6, REC: 14, POL: 8.5, HAND: 5, M4BACK: 1.8, BFIN: 10, BSHOW: 6, flash1: [], flash2: [] };
 
 // ---------- Kameras ----------
 const cam = (lx, ly, lz, px, py, pz, fov = 30) => ({ lx, ly, lz, px, py, pz, fov });
@@ -1852,6 +1963,11 @@ const C = {
 
   m4top: cam(2.9, -1.5, 0.8, 1.9, -14.5, 16.5), // steiler: Teil C auf der Prüfung nicht hinter dem Arm
 
+  boardAudience: (() => {
+    const [cx, cy, cz] = BOARD.show;
+    const [ax, ay, az] = BOARD.audience;
+    return cam(cx / 100 - 0.3, cy / 100 + 2.4, cz / 100 - 0.9, ax / 100, ay / 100, az / 100, 30); // Spielfeld vorn, Zelle dahinter
+  })(),
   audience: (() => {
     const [cx, cy, cz] = SIGN.show;
     const [ax, ay, az] = SIGN.audience;
@@ -1969,7 +2085,7 @@ export const CELL_SCENES = [
     cams: [C.m6],
   },
   {
-    id: '7.5', world: 'cell',
+    id: '7.1', world: 'cell',
     steps: [
       (tl, S) => {
         tl.to(S, { cards6off: 1, duration: 0.3, ease: 'power1.out' }, 0);
@@ -1982,20 +2098,26 @@ export const CELL_SCENES = [
     cams: [C.game, C.game, C.game],
   },
   {
-    id: '7.6', world: 'cell',
+    id: '7.2', world: 'cell',
     steps: [
-      (tl, S, ctx) => {
-        // Rückbau aus dem Ausblick (7.5): Spielfeld weg, Teil B zurück in den Greifer, dann der Schlechtfall
-        tl.to(S, { unboard: 1, duration: CELL.BACK, ease: 'none' }, 0.2);
-        const t0 = 0.5 + CELL.BACK;
-        tl.to(S, { cycle2: 1, duration: CELL.T2, ease: 'none' }, t0);
-        CELL.flash2.forEach((f) => flashAt(tl, ctx, t0 + f * CELL.T2));
-      },
       (tl, S) => {
-        to(tl, S, { outro: 1, duration: 1.4, ease: 'power2.out' }, 0);
-        tl.to(S, { finale: 1, duration: CELL.FIN, ease: 'none' }, 1.2); // erst wenn die Kamera steht
+        tl.to(S, { bfin: 1, duration: CELL.BFIN, ease: 'none' }, 0.2);
+        to(tl, S, { outro: 1, duration: 1.4, ease: 'power2.out' }, 0.2 + CELL.BSHOW);
       },
     ],
-    cams: [C.cell, C.audience],
+    cams: [{ get seq() { return [[C.game, 0], [C.boardAudience, 0.2 + CELL.BSHOW - 0.6]]; } }], // Zeit erst nach dem Anlegen der Welt bekannt
+  },
+  {
+    // ausgeblendet: altes Finale mit dem Schild (ohne Schlechtfall), falls 7.2 nicht gefällt
+    id: '7.3', world: 'cell',
+    steps: [
+      (tl, S) => {
+        tl.set(S, { bfin: 0, outro: 0 }, 0); // läuft im Ablauf nach 7.2: dessen Endzustand zurücknehmen
+        to(tl, S, { unboard: 1, duration: 1.0, ease: 'power1.inOut' }, 0.2);
+        to(tl, S, { outro: 1, duration: 1.4, ease: 'power2.out' }, 0.4);
+        tl.to(S, { finale: 1, duration: CELL.FIN, ease: 'none' }, 1.4);
+      },
+    ],
+    cams: [C.audience],
   },
 ];
