@@ -300,7 +300,7 @@ function sheet44(api) {
     ['Startwert wählen', 'die Gelenke von jetzt – hier Home'],
     ['Vorwärts rechnen', 'wo steht der TCP damit? Abstand zur Zielpose = Fehler e'],
     ['Jacobi-Matrix J', 'wie weit wandert der TCP, wenn sich jedes Gelenk ein wenig dreht'],
-    ['Kleiner Schritt gegen den Fehler', 'Gelenke um dq verstellen, dann wieder ab 2 – bis e praktisch null ist'],
+    ['Kleiner Schritt gegen den Fehler', 'Gelenke ein Stück verstellen, dann wieder ab 2 – bis e praktisch null ist'],
   ].forEach(([t, b], i) => {
     const r = api.row(2, i + 1, t, b, 2.1 - i * 0.98, { x: RX, width: RW, size: 0.26, delay: 0.3 + i * 0.15 });
     steps2.push(r.b, r.t, r.d);
