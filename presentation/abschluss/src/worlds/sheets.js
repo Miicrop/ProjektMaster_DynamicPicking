@@ -1,4 +1,4 @@
-// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.17, 7.4, A.1–A.9.
+// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.17, A.1–A.9.
 // Die Blätter zum Muster „Aufgabe → Idee → Am Aufbau → Lösung“ stehen in aufbau.js.
 // Inhalte aus thesis/blueprint.md, thesis 02b_vorprojekt.tex, plan/06_offen.md, plan/07_erledigt.md, der M4-Doku und
 // data.json (config, Zwischenbilder, GUI-Screenshot, Zykluslog, Labortag, Tests, M4-Messwerte).
@@ -40,9 +40,10 @@ function sheet16(api) {
   rows.forEach(([t, b], i) => api.row(0, i + 1, t, b, 2.55 - i * 1.5, { width: 7.4, size: 0.3, delay: 0.15 + i * 0.12 }));
   api.text(0, 'Vorprojekt: KI-basierte Roboterbahnen in Process Simulate', { font: 'mono', size: 0.16, hex: T.inkSoft }, [X0 + 0.7, -3.75], { delay: 0.5 });
   const figs = api.ctx.data.figures.grob;
-  const pick = ['tool_spheres_anzeige', 'monitoring_space', 'collision_set_anzeige'].map((n) => figs.find((f) => f.name === n)).filter(Boolean);
+  const pick = ['tool_spheres_anzeige', 'monitoring_space_anzeige', 'collision_set_anzeige'].map((n) => figs.find((f) => f.name === n)).filter(Boolean);
   pick.forEach((f, i) => {
-    const card = new PhotoCard(f.url, { width: 3.6, aspect: f.h / f.w });
+    // gleiche Höhe wie ein Querformat 3,6 breit (fast quadratische Bilder sonst zu hoch)
+    const card = new PhotoCard(f.url, { width: Math.min(3.6, 2.7 * (f.w / f.h)), aspect: f.h / f.w });
     card.object.position.set(4.3 + (i - 1) * 0.9, 1.0 - i * 1.55, 0.05 + i * 0.05);
     card.object.rotation.z = (i - 1) * -0.05;
     card.opacity = 0;
@@ -1029,7 +1030,6 @@ function sheetOutlook(api) {
       api.text(0, b, { font: 'sans', size: 0.18, hex: T.inkSoft, anchorY: 'top', maxWidth: CW - 0.3, lineHeight: 1.3 }, [x, y - 0.38], { delay: 0.35 + c * 0.3 + i * 0.1 });
     });
   });
-  api.text(0, 'Weiter in Akt 7: Mögliche Verbesserungen (7.4)', { font: 'mono', size: 0.14, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 1.2 });
 }
 
 // ---------------------------------------------------------------- 6.3 Diffusion Policy erklärt
@@ -1526,26 +1526,6 @@ function sheet75(api) {
   api.text(1, 'grau: Teil kopfüber, Rückseite geprüft · gleiche Kontur, nur das Verfahren unterscheidet sich', { font: 'mono', size: 0.12, hex: T.inkSoft }, [CX0 - 0.6, CY0 - 0.42], { delay: 1.2 });
 }
 
-// ---------------------------------------------------------------- 7.4 Mögliche Verbesserungen
-function sheet74(api) {
-  const aufbau = [
-    ['Sauggreifer', 'fasst das Teil von oben, unabhängig vom Winkel – kein knappes Backenspiel am 40 mm breiten Teil'],
-    ['Prüfvorrichtung mit Anschlag', 'das Teil liegt formschlüssig und immer gleich vor der Seitenkamera'],
-    ['Licht abschirmen', 'Einhausung und eigene Beleuchtung an der Prüfstation statt Ausgleich im Algorithmus'],
-  ];
-  const software = [
-    ['Kalibrierte Kamera', 'intrinsische Kalibrierung und Entzerrung auf Bauteilhöhe statt empirischer Korrektur'],
-    ['M4 mit Daten der Anlage', 'Policy mit Aufnahmen vom echten Aufbau trainieren statt nur in der Simulation'],
-    ['Echte Fehlerteile', 'gezielt gefertigte Teile ohne Kerbe, mit falschem Loch, ohne Etikett; wechselndes Licht'],
-  ];
-  const col = (step, items, x, n0, label) => {
-    api.stamp(step, label, [x + 1.2, 2.4], { size: 0.26, rot: -0.04, hex: T.ink }, { delay: 0.05 });
-    items.forEach(([ti, b], i) => api.row(step, n0 + i, ti, b, 1.65 - i * 1.4, { x, width: 6.0, size: 0.28, delay: 0.15 + i * 0.12 }));
-  };
-  col(0, aufbau, X0 + 0.7, 1, 'AUFBAU');
-  col(1, software, 0.9, aufbau.length + 1, 'SOFTWARE & TEST');
-}
-
 // ---------------------------------------------------------------- A.1 Konfiguration
 function sheetA1(api) {
   const cfg = api.ctx.data.config;
@@ -1637,7 +1617,6 @@ export function sheetScenes(storyboard) {
     sheetScene(e('A.9'), 2, sheetTiming),
     sheetScene(e('3.6'), 2, sheet36),
     sheetScene(e('5.9'), 2, sheet75),
-    sheetScene(e('7.4'), 2, sheet74),
     sheetScene(e('A.1'), 2, sheetA1),
     sheetScene(e('A.2'), 1, stepsSheet('steps_m1', 5, 2.7)),
     sheetScene(e('A.3'), 1, stepsSheet('steps_m3', 5, 2.7)),

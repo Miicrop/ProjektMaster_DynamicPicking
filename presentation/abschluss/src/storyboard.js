@@ -9,7 +9,7 @@ export const ACTS = {
   4: 'M2 Robotersteuerung',
   5: 'M3 Sichtprüfung',
   6: 'M4 Behavior Cloning',
-  7: 'Ergebnis & Ausblick',
+  7: 'Ausblick',
   A: 'Anhang',
 };
 
@@ -30,7 +30,7 @@ export const SPEAKER = {
 export const PHASES = [['aufgabe', 'Aufgabe'], ['idee', 'Idee'], ['aufbau', 'Am Aufbau'], ['loesung', 'Lösung']];
 
 // Ausgeblendet: bleiben im Storyboard und lassen sich über die Übersicht anspringen, die Navigation überspringt sie.
-export const HIDDEN = new Set(['6.8', '6.9', '6.16']);
+export const HIDDEN = new Set(['6.8', '6.9', '6.16', '7.3']);
 
 const s = (id, title, statement, visual, data = '', phase = null) => {
   const act = id.split('.')[0];
@@ -50,7 +50,6 @@ export const STORYBOARD = [
   s('2.2', 'Schnittstellen', 'Die Module kennen sich nicht – sie tauschen nur Datenkarten.', 'ObjectPose (x, y, z, Winkel, Konfidenz) und InspectionResult (Seriennummer, Ø, Kerbe, gut/schlecht, Gründe) fliegen als Karten zwischen den Modulblöcken.', 'common/interfaces.py', 'idee'),
   s('2.3', 'Von Tag 1 an lauffähig', 'Jedes Modul hat Mock, Wiedergabe und echte Hardware hinter derselben Schnittstelle.', 'Jeder Block hat drei Stecker (mock / replay / real), bei M2 sind sim und vm gemeinsam markiert. Ein Schalter klappt um, der Ablauf läuft weiter. Testzähler zählt hoch.', 'orchestrator/factory.py, 105 Tests', 'idee'),
   s('2.4', 'Bedienung & Logbuch', 'Eine GUI für Einzeltests und Ablauf, jeder Zyklus landet im Logbuch.', 'Echter Screenshot der GUI nach drei Zyklen (tools/gui_shot.py) mit vier Positionsnummern: Zustandskette, Bild nach jedem Schritt, NOT-STOPP, Logbuch.', 'gui/, logs/cycles_*.csv', 'idee'),
-  s('2.5', 'Das alte Bild', 'Nach einer Pause sah M3 die leere Prüfstation – die Kamera lieferte das älteste Bild aus ihrem Puffer.', 'Kamera links schiebt Bilder in einen Puffer (Stapel mit Uhrzeiten). get_image() zieht das unterste: die leere Vorrichtung von vor der Pause, Stempel ALTES BILD. Klick: der Puffer wird vor jeder Aufnahme geleert, das frische Bild zeigt das Teil; Stempel PUFFER LEEREN.', 'plan/07_erledigt.md 12.11., common/camera.py', ['aufbau', 'loesung']),
 
   s('3.1', 'Blick von der Stange', 'Die Kamera hängt schräg seitlich an einer Stange – sie sieht den Rahmen verzerrt.', 'Kamera an der Stange schräg über dem Rahmen, Sichtkegel zeichnet sich, Blitz → das echte Foto liegt verzerrt auf dem Blatt.', 'm1_vision_topdown/tests/data/PXL_20261005_*.jpg', 'aufgabe'),
   s('3.2', 'Das Bild klappt gerade', 'Vier ArUco-Marker genügen, um das Bild zu entzerren.', 'Hero: Marker werden umkreist, die vier Ecken wandern ins Rechteck 330 × 330 mm, das Foto entzerrt sich live (echte Homographie).', 'TopDownPipeline: Ecken, Homographie', 'idee'),
@@ -99,12 +98,9 @@ export const STORYBOARD = [
   s('6.16', 'Wo greift die Policy gut?', 'Nah am Roboter greifen fast alle Modelle, in der unteren Tischhälfte deutlich seltener.', 'Tisch von oben: alle 237 Vergleichsfahrten 24.–26.11. aller Modelle, je Lage zusammengefasst (Kreisgröße = Zahl der Fahrten, Farbe/Prozent = Anteil mit Spiel), Trainingslagen 19.11. grau. Klick: Regler wählt die Drehklasse.', 'Berichte/2026-11-26_Vergleich_DAgger/fahrten.csv, data_vm/2026-11-19', ['loesung', 'loesung']),
   s('6.17', 'Stand, offen, weiter', 'Der Ansatz funktioniert – offen sind die Einbindung in den Gesamtablauf und die Genauigkeit auf den letzten Millimetern.', 'Drei Spalten: Stand (Ansatz funktioniert und generalisiert auf neue Lagen, Pipeline läuft, mit Endabstieg 86 %), Offen (M4 im Gesamtablauf, Genauigkeit unten/anderer Greifer, Ablauf robuster: Roboter bleibt hin und wieder im Fehler stehen und muss zurückgesetzt werden), Weiter (Greifer, Aktionen in TCP-Koordinaten statt Gelenkwinkeln, RTC/Licht-Augmentierung, Imitation Learning am IKR) → 7.4.', 'plan/06_offen.md, Jeremys Doku Kap. 11–12', 'loesung'),
 
-  s('7.1', 'Drei Labortage', 'Vom ersten Ablauf mit Testbildern zum Dauerbetrieb mit Kameras und Greifer.', 'Eine Zeitachse zeichnet sich: 06.10. (erster Ablauf, ohne Kameras und Greifer), 12.11. (erster Zyklus mit Kameras), 26.11. (Dauerbetrieb). An jedem Tag ein Foto und eine Kennzahl, die nacheinander erscheinen.', 'plan/07_erledigt.md, logs/cycles_20261112.csv, logs/cycles_20261126.csv'),
-  s('7.2', 'Was der Aufbau uns gelehrt hat', 'Zehn Fehler, die erst am echten Aufbau auftauchten – und wie jeder gelöst wurde.', 'Tabelle je Modul: Problem in Rotstift, Klick: Ursache und Lösung füllen sich Zeile für Zeile; Verweis auf die Szene.', 'Szenen 2.5, 3.6–3.8, 5.7–5.9, 6.8, 6.14, 6.15'),
-  s('7.3', 'Bilanz 26.11.', 'Dauerbetrieb: 25 Zyklen am Stück, kein Teil falsch sortiert.', 'Kennzahlen des Tages neben dem GUI-Screenshot mit GUTTEIL; Stempel KEIN TEIL FALSCH SORTIERT.', 'logs/cycles_20261126.csv, Screenshot GUI'),
-  s('7.4', 'Mögliche Verbesserungen', 'Sauggreifer, Prüfvorrichtung mit Anschlag, abgeschirmtes Licht, kalibrierte Kamera, M4 mit Daten der Anlage, echte Fehlerteile.', 'Zwei Spalten mit Stempel: Aufbau (Schritt 1), Software & Test (Schritt 2).', 'plan/06_offen.md'),
-  s('7.5', 'Ausblick', 'Pflegerobotik: „Mensch ärgere Dich nicht“ mit Senioren gibt es schon mit einfacherer Kinematik – mit denselben ArUco-Markern könnten LARA und unsere Bausteine das übernehmen.', 'In der Zelle: der Arbeitsraum wird zum Spielfeld (11 × 11 Felder à 30 mm = 330 mm), Figuren wachsen heraus, Karte links mit Idee und Bausteinen M1–M3. Klick: Würfel 6 → LARA setzt ihre Figur aufs Startfeld. Klick: Würfel 3 → LARA wirft Blau zurück ins Haus und zieht. Beim Übergang zu 7.6 verschwindet das Spielfeld, Teil B wächst zurück in den Greifer.', 'Bühnenbild in cell.js (Spielfeld, Figuren, Würfel); Bewegungen PTP + LIN wie im Zyklus'),
-  s('7.6', 'Finale', 'Erkennen, Greifen, Prüfen, Sortieren – automatisch.', 'Zweites Teil läuft durch und landet in SCHLECHT. Dann holt LARA in einer Bewegung das Schild rechts aus dem Halter, dreht es zur Zuschauerkamera und hält es leicht geneigt hin: „Noch Fragen?“; die Zelle bleibt im Bild.', 'Bühnenbild: SIGN in cell.js'),
+  s('7.1', 'Ausblick', 'Pflegerobotik: „Mensch ärgere Dich nicht“ mit Senioren gibt es schon mit einfacherer Kinematik – mit denselben ArUco-Markern könnten LARA und unsere Bausteine das übernehmen.', 'In der Zelle: der Arbeitsraum wird zum Spielfeld (11 × 11 Felder à 30 mm = 330 mm), Figuren wachsen heraus, Karte links mit Idee und Bausteinen M1–M3. Klick: Würfel 6 → LARA setzt ihre Figur aufs Startfeld. Klick: Würfel 3 → LARA wirft Blau zurück ins Haus und zieht. Beim Übergang zu 7.6 verschwindet das Spielfeld, Teil B wächst zurück in den Greifer.', 'Bühnenbild in cell.js (Spielfeld, Figuren, Würfel); Bewegungen PTP + LIN wie im Zyklus'),
+  s('7.2', 'Finale', 'Noch Fragen? – LARA hebt das Spielfeld an und zeigt dem Publikum die Rückseite.', 'Figuren und Würfel verschwinden, an der Kante zum Publikum wächst ein Griff. LARA greift ihn, hebt das Feld waagrecht ab und dreht es in einer Bewegung zur Zuschauerkamera; auf der Rückseite steht „Noch Fragen?“. Danke und Namen links.', 'Bühnenbild: BOARD in cell.js'),
+  s('7.3', 'Finale (alt, ausgeblendet)', 'Erkennen, Greifen, Prüfen, Sortieren – automatisch.', 'Das Spielfeld verschwindet, dann holt LARA in einer Bewegung das Schild rechts aus dem Halter, dreht es zur Zuschauerkamera und hält es leicht geneigt hin: „Noch Fragen?“; die Zelle bleibt im Bild.', 'Bühnenbild: SIGN in cell.js'),
 
   s('A.1', 'Konfiguration', 'Posen, Grenzen und Kalibrierwerte aus system.yaml.', 'Tabelle.', 'config/system.yaml'),
   s('A.2', 'Zwischenbilder M1', 'Alle Schritte der Top-down-Verarbeitung.', 'Bildreihe m1_01 … m1_10.', 'overview/img/m1'),
