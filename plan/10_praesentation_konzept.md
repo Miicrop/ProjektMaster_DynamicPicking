@@ -236,6 +236,13 @@ Greifgenauigkeit vorher/nachher transparent, Stand und Ausblick. Zahlen aus `cod
 - **Runde 16 (29.11.):** 6.15 ausgeblendet (Lagenabhängigkeit als Satz in 6.14). 6.14 ohne OFFEN, Text unten: Endabstieg nur
   Zwischenlösung, Ansatz passt besser zu Greifern mit mehr Spiel. 6.16: Stand = Ansatz funktioniert/generalisiert, Offen nur
   Gesamtablauf und Genauigkeit unten. 6.7 Punkt 5: Korrekturen unten müssen nachträglich ergänzt werden, z. B. mit DAgger.
+- **Runde 17 (30.11.):** Neue Vergleiche G2c (579 Demos) gegen G2b (540 + 40 DAgger) vom 30.11. Szene 6.11 = DAgger ohne
+  Glättung (vergleiche/2026-11-30_12-36-44, 10 Lagen, Stopp 17 mm: G2c 3/9, G2b 4/10, KAUM UNTERSCHIED); neue 6.13 =
+  DAgger mit Glättung 0,5 (vergleiche/2026-11-30_11-12-30, 50 Lagen: G2c 30/50, G2b 33/50). Alte 6.13–6.16 jetzt 6.14–6.17
+  (6.16 Heatmap weiter ausgeblendet). 6.15 Genauigkeit Stufe für Stufe: ohne Glättung G2b+G2c 37 % (7/19; mehr ungeglättete Fahrten gibt es nicht) → Glättung 60 % → DAgger 66 % → Endabstieg
+  kurz vor dem Objekt 76 % / ab 20 mm 86 % (nachgerechnet aus TCP-Bahnen, `export_v30`). Ehrlich vermerkt: auf denselben
+  10 Lagen bringt die Glättung keine Griffe mehr (3 von 10), nur keine Ausreißer. Kameradaten in 6.3/6.4 einheitlich nur VEN-161, 1440 × 1080 (Objektiv der Kamera oben nicht dokumentiert,
+  Kalibrierung schätzt f ≈ 1337 px ≈ 4,6 mm). 6.17 Offen: Ablauf robuster (Roboter bleibt im Fehler stehen, Reset nötig).
 - Mit 15 Szenen zu lang: Kürzungskandidaten 6.3+6.4, 6.8 in 6.13, 6.10+6.11 → etwa 12.
 - Die Szene „Zwei Python-Welten“ ist verworfen (01.11.), weil sie für die Zuschauer keine Rolle spielt.
 

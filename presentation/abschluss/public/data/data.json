@@ -23074,6 +23074,140 @@
      "w": 1224,
      "h": 612
     }
+   },
+   "v30": {
+    "g1": {
+     "source": "vergleiche/2026-11-30_12-36-44",
+     "lagen": 10,
+     "G2b": {
+      "runs": 10,
+      "success": 4,
+      "ok": 0,
+      "warn": 4,
+      "xy_median_mm": 5.0,
+      "xy_p90_mm": 23.4,
+      "quer_median_mm": 4.1,
+      "stop_ok": 4,
+      "heights": {
+       "20": [
+        1,
+        1
+       ],
+       "30": [
+        9,
+        5
+       ]
+      },
+      "figure": {
+       "url": "img/m4/v30_g1_g2b.png",
+       "w": 1224,
+       "h": 612
+      }
+     },
+     "G2c": {
+      "runs": 9,
+      "success": 3,
+      "ok": 0,
+      "warn": 3,
+      "xy_median_mm": 7.1,
+      "xy_p90_mm": 74.3,
+      "quer_median_mm": 4.5,
+      "stop_ok": 1,
+      "heights": {
+       "30": [
+        8,
+        2
+       ],
+       "20": [
+        3,
+        1
+       ]
+      },
+      "figure": {
+       "url": "img/m4/v30_g1_g2c.png",
+       "w": 1224,
+       "h": 612
+      }
+     }
+    },
+    "g05": {
+     "source": "vergleiche/2026-11-30_11-12-30",
+     "lagen": 50,
+     "G2b": {
+      "runs": 50,
+      "success": 33,
+      "ok": 25,
+      "warn": 8,
+      "xy_median_mm": 2.5,
+      "xy_p90_mm": 6.1,
+      "quer_median_mm": 1.7,
+      "stop_ok": 38,
+      "heights": {
+       "5": [
+        37,
+        31
+       ],
+       "10": [
+        50,
+        42
+       ],
+       "15": [
+        50,
+        44
+       ],
+       "20": [
+        50,
+        43
+       ],
+       "30": [
+        50,
+        42
+       ]
+      },
+      "figure": {
+       "url": "img/m4/v30_g05_g2b.png",
+       "w": 1224,
+       "h": 612
+      }
+     },
+     "G2c": {
+      "runs": 50,
+      "success": 30,
+      "ok": 23,
+      "warn": 7,
+      "xy_median_mm": 3.2,
+      "xy_p90_mm": 5.7,
+      "quer_median_mm": 1.7,
+      "stop_ok": 34,
+      "heights": {
+       "5": [
+        39,
+        27
+       ],
+       "10": [
+        50,
+        37
+       ],
+       "15": [
+        50,
+        37
+       ],
+       "20": [
+        50,
+        40
+       ],
+       "30": [
+        50,
+        40
+       ]
+      },
+      "figure": {
+       "url": "img/m4/v30_g05_g2c.png",
+       "w": 1224,
+       "h": 612
+      }
+     }
+    }
    }
   },
   "timing": {

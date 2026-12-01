@@ -597,8 +597,9 @@ def plot_g2b_versatz(model="G2b_", name="G2b", out_name="g2b_versatz_hoehe.png",
         n = min(len(dz), len(xy))
         dz, xy = dz[:n], xy[:n]
         m = dz <= 120
-        ax.plot(dz[m], xy[m], color="#9A5A2E", lw=1.4, alpha=0.75, solid_capstyle="round")
-        ax.plot(dz[m][-1], xy[m][-1], "o", ms=4.5, color="#9A5A2E", mec="white", mew=1.0)
+        many = len(runs) > 20
+        ax.plot(dz[m], xy[m], color="#9A5A2E", lw=0.9 if many else 1.4, alpha=0.5 if many else 0.75, solid_capstyle="round")
+        ax.plot(dz[m][-1], xy[m][-1], "o", ms=3.5 if many else 4.5, color="#9A5A2E", mec="white", mew=1.0)
     ax.axhline(2.45, color="#D64933", lw=1.0, ls="--")
     ax.text(119, 3.1, "2,45 mm (Spiel der Backen je Seite)", color="#D64933", fontsize=8, ha="left")
     ax.axvspan(0, 30, color="#E6E1D6", alpha=0.6, lw=0)
@@ -616,6 +617,76 @@ def plot_g2b_versatz(model="G2b_", name="G2b", out_name="g2b_versatz_hoehe.png",
     img = cv2.imread(str(out))
     print(f"  M4: Versatz über der Höhe für {name} aus {len(runs)} Fahrten")
     return {"url": f"img/m4/{out_name}", "w": img.shape[1], "h": img.shape[0]}
+
+
+# Vergleiche vom 30.11.: G2b (G2 + 40 DAgger-Fahrten, 580 Episoden) gegen G2c (579 Demos ohne DAgger, gleich groß)
+M4_V30 = {"g1": "vergleiche/2026-11-30_12-36-44", "g05": "vergleiche/2026-11-30_11-12-30"}
+
+
+def export_v30() -> dict:
+    """6.11 / 6.13 / 6.14: G2b gegen G2c am 30.11. – Glättung 1 (10 Lagen, Stopp ~17 mm über der Oberkante) und
+    Glättung 0,5 (50 Lagen, Stopp 1 mm über der Oberkante + Nachlauf). Bewertung wie in vergleich.csv (Vorhersage der
+    Policy bis zum Griff, geometrische Griffprüfung). Dazu: was wäre, wenn ab Höhe h über der Oberkante senkrecht
+    abgestiegen würde (xy und Drehung von dort, wie Berichte/2026-11-26_Vergleich_DAgger/skripte/hoehen_g2b.py)."""
+    import csv
+    import statistics as st
+    from types import SimpleNamespace
+    sys.path.insert(0, str(M4_DIR))
+    from bc import config as bcc, known_pose
+    from bc.table import yaw_deg
+    top = bcc.PROBE_OBJECT_TOP_ABOVE_PICK_M * 1e3
+    good = (known_pose.GRASP_OK, known_pose.GRASP_WARN)
+
+    def at_height(tcp, z):
+        below = np.flatnonzero(tcp[:, 2] <= z)
+        if not len(below) or below[0] == 0:
+            return None
+        i = below[0]
+        a, b = tcp[i - 1], tcp[i]
+        w = (a[2] - z) / max(a[2] - b[2], 1e-9)
+        q = a + w * (b - a)
+        q[3:] = b[3:] if w > 0.5 else a[3:]
+        return q
+
+    out = {}
+    for key, rel in M4_V30.items():
+        root = M4_DIR / rel
+        rows = list(csv.DictReader(open(root / "vergleich.csv", encoding="utf-8"), delimiter=";"))
+        res = {"source": rel, "lagen": len({r["lage"] for r in rows})}
+        for short in ("G2b", "G2c"):
+            rr = [r for r in rows if r["modell"].startswith(short + "_")]
+            xy = sorted(float(r["xy_mm"]) for r in rr if r["xy_mm"])
+            files = [root / r["ordner"] / "rollout_000.npz" for r in rr]
+            heights = {}
+            stop_ok = 0
+            for f in files:
+                z = np.load(f, allow_pickle=True)
+                pick = np.asarray(z["lage_pick"], dtype=float)
+                known = SimpleNamespace(pick=pick, table=None, pick_yaw_deg=yaw_deg(pick, None))
+                tcp = np.asarray(z["tcp"], dtype=float)
+                g = np.flatnonzero(np.asarray(z["gripper_cmd"]) > 0.5)
+                tcp = tcp[: int(g[0]) + 1] if len(g) else tcp
+                p = tcp[-1].copy()
+                p[2] = pick[2]
+                stop_ok += known_pose.grasp_check(p, known)["stufe"] in good
+                for h in (5, 10, 15, 20, 30):
+                    q = at_height(tcp, pick[2] + 1e-3 * (top + h))
+                    if q is None:
+                        continue
+                    q[2] = pick[2]
+                    e = heights.setdefault(str(h), [0, 0])
+                    e[0] += 1
+                    e[1] += known_pose.grasp_check(q, known)["stufe"] in good
+            res[short] = {"runs": len(rr), "success": sum(r["erfolg"] == "True" for r in rr),
+                          "ok": sum(r["bewertung"] == "erfolg" for r in rr), "warn": sum(r["bewertung"] == "warnung" for r in rr),
+                          "xy_median_mm": round(st.median(xy), 1), "xy_p90_mm": round(float(np.percentile(xy, 90)), 1),
+                          "quer_median_mm": round(st.median(abs(float(r["quer_mm"])) for r in rr if r["quer_mm"]), 1),
+                          "stop_ok": stop_ok, "heights": heights,
+                          "figure": plot_g2b_versatz(name=short, out_name=f"v30_{key}_{short.lower()}.png", files=files,
+                                                     note=("ohne Glättung" if key == "g1" else "Glättung 0,5") + ", 30.11.")}
+            print(f"  M4 30.11. {key} {short}: {res[short]['success']}/{res[short]['runs']}, Höhen {heights}")
+        out[key] = res
+    return out
 
 
 def export_m4() -> dict:
@@ -727,6 +798,7 @@ def export_m4() -> dict:
             if a.get("glaettung") == 1.0 and a.get("probegriff") == "objekt":
                 g2_aus += sorted(d.glob("rollout_*.npz"))
     plant["g2_aus"] = {"figure": plot_g2b_versatz(name="G2", out_name="g2_aus_versatz_hoehe.png", files=g2_aus, note="ohne Glättung, 23.11.")}
+    plant["v30"] = export_v30()
     smooth = export_smooth()
     grasps = export_grasps()
     heat = export_heat()

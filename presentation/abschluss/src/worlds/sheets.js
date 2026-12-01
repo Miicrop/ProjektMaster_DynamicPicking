@@ -1,4 +1,4 @@
-// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.16, 7.4, A.1–A.9.
+// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.17, 7.4, A.1–A.9.
 // Die Blätter zum Muster „Aufgabe → Idee → Am Aufbau → Lösung“ stehen in aufbau.js.
 // Inhalte aus thesis/blueprint.md, thesis 02b_vorprojekt.tex, plan/06_offen.md, plan/07_erledigt.md, der M4-Doku und
 // data.json (config, Zwischenbilder, GUI-Screenshot, Zykluslog, Labortag, Tests, M4-Messwerte).
@@ -550,6 +550,12 @@ function sheetIL(api) {
 // Die Kästchen aus 6.3 stehen beim Betreten an derselben Stelle und wandern dann um die echten Daten eines Takts
 // (Schritt 0). Schritt 1: Netz und Aktionsblock. Schritt 2: wie der Block gefahren wird (8 nutzbar, alle 2 Takte neu,
 // überlappende Blöcke gemittelt, Tiefpass).
+// Kameras: Thesis Tab. 4.x / 8.x (Daheng VEN-161-61U3C, Sony IMX296, Global Shutter); das Netz sieht 240 × 320
+const CAM_SPEC = {
+  scene: 'Daheng VEN-161 · 1440 × 1080',
+  wrist: 'Daheng VEN-161 · 1440 × 1080',
+};
+
 function sheetObs(api) {
   const m4 = api.ctx.data.m4;
   const o = m4.side.obs;
@@ -596,6 +602,7 @@ function sheetObs(api) {
     pcd.opacity = 0;
     api.add(0, pcd, { delay: 0.9 + i * 0.1, dur: 1.1 }); // blendet ein, während der Rahmen ankommt
     api.text(0, `${name} · ${pc.image[0]} × ${pc.image[1]}`, lab, [IX - IW / 2 - 0.07, IY[i] + IH / 2 + 0.15], { delay: 1.1 + i * 0.1, dur: 0.9 });
+    api.text(0, CAM_SPEC[k], { font: 'mono', size: 0.13, hex: T.inkSoft, anchorY: 'top', maxWidth: IW + 0.6 }, [IX - IW / 2 - 0.07, IY[i] - IH / 2 - 0.14], { delay: 1.3 + i * 0.1, dur: 0.9 });
   });
   const names = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'x', 'y', 'z', 'qw', 'qx', 'qy', 'qz', 'Greifer'];
   const units = ['rad', 'rad', 'rad', 'rad', 'rad', 'rad', 'm', 'm', 'm', '', '', '', '', ''];
@@ -672,11 +679,12 @@ function sheetObs(api) {
   api.text(2, `Beispiel: Episode ${o.episode.replace('ep_', '')} vom 19.11., Takt ${o.takt}, TCP ${fmt(o.h_mm, 0)} mm über PICK · Bilder wie aufgenommen (Rotstich)`, { font: 'mono', size: 0.14, hex: T.inkSoft, anchorY: 'top' }, [X0 + 0.7, -3.85], d(2.0));
 }
 
-// ---------------------------------------------------------------- 6.11 Nach DAgger an der Anlage (vorher C2, nachher vorläufig G2b)
-function sheetAfterDagger(api) {
-  const p = api.ctx.data.m4.plant;
-  const g = p.g2b;
-  const g2 = p.g2;
+// ---------------------------------------------------------------- 6.11 / 6.13 G2c gegen G2b am 30.11.
+// G2c: 579 Demonstrationen, ohne DAgger. G2b: 580 Episoden, davon 40 DAgger-Fahrten (23.11.) – gleich groß, also
+// wirklich vergleichbar. Links/rechts: waagrechter Versatz über der Höhe aus den Rohdaten, darunter die Kennzahlen.
+const pct = (a, n) => `${Math.round((100 * a) / n)} %`;
+
+function sheetPair(api, v, opt) {
   const PW = 6.9;
   const LX = X0 + 0.6 + PW / 2;
   const GX = LX + PW + 0.5;
@@ -687,21 +695,48 @@ function sheetAfterDagger(api) {
     c.opacity = 0;
     return api.add(0, c, timing);
   };
-  photo(g2.figure, LX, { delay: 0.1, dur: 0.6 });
-  photo(g.figure, GX, { delay: 0.5, dur: 0.6 });
-  const fh = (PW * g.figure.h) / g.figure.w;
+  photo(v.G2c.figure, LX, { delay: 0.1, dur: 0.6 });
+  photo(v.G2b.figure, GX, { delay: 0.5, dur: 0.6 });
+  const fh = (PW * v.G2b.figure.h) / v.G2b.figure.w;
   const yb = fy - fh / 2 - 0.25;
-  const block = (x, title, big, lines, hex, k) => {
+  const block = (x, title, m, lines, hex, k) => {
     api.text(0, title, { font: 'monoMedium', size: 0.16, hex: T.inkSoft, anchorY: 'top' }, [x, yb], { delay: k });
-    api.text(0, big, { font: 'title', size: 0.42, hex, anchorY: 'top' }, [x, yb - 0.32], { delay: k + 0.1 });
+    api.text(0, pct(m.success, m.runs), { font: 'title', size: 0.42, hex, anchorY: 'top' }, [x, yb - 0.32], { delay: k + 0.1 });
+    api.text(0, `Griffe mit Spiel (${m.success} von ${m.runs})`, { font: 'monoMedium', size: 0.15, hex, anchorY: 'top' }, [x + 1.55, yb - 0.45], { delay: k + 0.15 });
     api.text(0, lines, { font: 'sans', size: 0.17, hex: T.inkSoft, anchorY: 'top', maxWidth: PW - 0.2, lineHeight: 1.3 }, [x, yb - 0.9], { delay: k + 0.2 });
   };
-  block(LX - PW / 2, 'OHNE DAGGER · G2 · 26.11. · GLÄTTUNG 0,5', `${fmt(g2.xy_median_mm)} mm`,
-    `waagrecht im Median daneben (p90 ${fmt(g2.xy_p90_mm)} mm), ${Math.round((100 * g2.success) / g2.runs)} % Griffe mit Spiel (${g2.success} von ${g2.runs}).`, T.signal, 0.3);
-  block(GX - PW / 2, 'MIT DAGGER · G2b · 26.11. · GLÄTTUNG 0,5', `${fmt(g.xy_median_mm)} mm`,
-    `waagrecht im Median daneben (p90 ${fmt(g.xy_p90_mm)} mm), ${Math.round((100 * g.success) / g.runs)} % Griffe mit Spiel (${g.success} von ${g.runs}).`, T.good, 0.7);
-  api.text(0, 'Gleicher Tag, dieselben 15 Lagen, dieselbe Glättung – G2b ist G2 plus 40 DAgger-Fahrten vom 23.11.', { font: 'sans', size: 0.21, hex: T.ink, anchorY: 'top', maxWidth: 14.4 }, [X0 + 0.7, -3.25], { delay: 1.0 });
-  api.text(0, 'Quelle: vergleiche/2026-11-26_12-06-00 (Rohdaten), Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md §1', { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 1.1 });
+  block(LX - PW / 2, `OHNE DAGGER · G2c · 579 DEMOS · ${opt.tag}`, v.G2c, opt.left, opt.hex[0], 0.3);
+  block(GX - PW / 2, `MIT DAGGER · G2b · 540 DEMOS + 40 DAGGER · ${opt.tag}`, v.G2b, opt.right, opt.hex[1], 0.7);
+  api.text(0, opt.bottom, { font: 'sans', size: 0.2, hex: T.ink, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, -3.2], { delay: 1.0 });
+  api.text(0, `Quelle: ${v.source} (vergleich.csv, rollout_000.npz) · Bewertung: geometrische Griffprüfung, Erfolg oder Warnung`, { font: 'mono', size: 0.13, hex: T.inkSoft }, [X0 + 0.7, -3.95], { delay: 1.1 });
+  if (opt.stamp) api.stamp(0, opt.stamp, [5.3, 3.5], { size: 0.24, rot: -0.04, hex: opt.stampHex ?? T.signal }, { delay: 1.3 });
+}
+
+// 6.11: beide ohne Glättung – die Erwartung „DAgger macht genauer“ trifft kaum zu
+function sheetAfterDagger(api) {
+  const v = api.ctx.data.m4.plant.v30.g1;
+  sheetPair(api, v, {
+    tag: 'OHNE GLÄTTUNG',
+    left: `waagrecht im Median ${fmt(v.G2c.xy_median_mm)} mm daneben, einzelne Fahrten springen weit weg (p90 ${fmt(v.G2c.xy_p90_mm, 0)} mm); quer zu den Backen im Median ${fmt(v.G2c.quer_median_mm)} mm.`,
+    right: `waagrecht im Median ${fmt(v.G2b.xy_median_mm)} mm daneben (p90 ${fmt(v.G2b.xy_p90_mm, 0)} mm); quer im Median ${fmt(v.G2b.quer_median_mm)} mm – kaum genauer, genauso ruckig.`,
+    bottom: `30.11., dieselben ${v.lagen} Lagen, je 1 Fahrt. Stopp mit Abstand (17 mm über der Oberkante), bewertet wird die Vorhersage der Policy bis zum Griff. Weitere Fahrten folgen.`,
+    hex: [T.signal, T.signal],
+    stamp: 'KAUM UNTERSCHIED',
+  });
+}
+
+// 6.13: beide mit Glättung 0,5 auf 50 Lagen
+function sheetDaggerSmooth(api) {
+  const v = api.ctx.data.m4.plant.v30.g05;
+  sheetPair(api, v, {
+    tag: 'GLÄTTUNG 0,5',
+    left: `waagrecht im Median ${fmt(v.G2c.xy_median_mm)} mm daneben (p90 ${fmt(v.G2c.xy_p90_mm)} mm), quer zu den Backen ${fmt(v.G2c.quer_median_mm)} mm – kein Pendeln mehr.`,
+    right: `waagrecht im Median ${fmt(v.G2b.xy_median_mm)} mm daneben (p90 ${fmt(v.G2b.xy_p90_mm)} mm), quer ${fmt(v.G2b.quer_median_mm)} mm. Je Lage: 9-mal greift nur G2b, 6-mal nur G2c, 24-mal beide.`,
+    bottom: `30.11., dieselben ${v.lagen} Lagen, je 1 Fahrt, Stopp 1 mm über der Oberkante. Mit Glättung greifen beide deutlich öfter; DAgger bringt noch ${v.G2b.success - v.G2c.success} Griffe mehr – bei 50 Fahrten liegen ±7 Prozentpunkte im Rauschen.`,
+    hex: [T.waypoint, T.good],
+    stamp: 'DAGGER: +6 PUNKTE',
+    stampHex: T.good,
+  });
 }
 
 // ---------------------------------------------------------------- 6.12 Pendeln: dieselbe Policy (G2) mit und ohne Glättung
@@ -742,7 +777,7 @@ function sheetSmooth(api) {
   api.text(0, 'Quelle: Jeremys Abbildung Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glaettung.png (Anlage, 23.11.; ohne Glättung: G2/G3/G4 am Vormittag)', { ...lab }, [X0 + 0.7, -3.95], { delay: 0.8 });
 }
 
-// ---------------------------------------------------------------- 6.13 Die letzten Millimeter: echte Griffe G2b mit bekannter Lage
+// ---------------------------------------------------------------- 6.14 Die letzten Millimeter: echte Griffe G2b mit bekannter Lage
 function sheetLastMm(api) {
   const gs = api.ctx.data.m4.grasps;
   const HMAX = 60; // Ausschnitt: die letzten 60 mm über PICK
@@ -810,46 +845,45 @@ function sheetLastMm(api) {
   api.text(0, '2,45 je Seite', { font: 'monoMedium', size: 0.13, hex: T.signal, anchorX: 'right', anchorY: 'middle' }, [BX - (44.8 / 2) * s - 0.75, BY + 0.32], d(1.5));
 }
 
-// ---------------------------------------------------------------- 6.14 Greifgenauigkeit vorher → nachher
+// ---------------------------------------------------------------- 6.15 Greifgenauigkeit: was jede Stufe gebracht hat (30.11.)
 function sheetAccuracy(api) {
+  const v = api.ctx.data.m4.plant.v30;
+  const c1 = { success: v.g1.G2c.success + v.g1.G2b.success, runs: v.g1.G2c.runs + v.g1.G2b.runs };
+  const c = v.g05.G2c;
+  const g = v.g05.G2b;
+  const h20 = g.heights['20'];
   const lab = { font: 'mono', size: 0.14, hex: T.inkSoft };
-  const W = 6.0;
-  // items: [Name, streng 0..1, mit Warnung 0..1 | null, Text, Farbe, Notiz]
-  const bars = (step, x0, title, sub, items, k) => {
-    api.text(step, title, { font: 'sansMedium', size: 0.3, anchorY: 'top' }, [x0, 2.55], { delay: k });
-    api.text(step, sub, { ...lab, anchorY: 'top', maxWidth: W + 0.6 }, [x0, 2.12], { delay: k + 0.1 });
-    items.forEach(([name, v, vw, txt, hex, note], i) => {
-      const y = 1.2 - i * 1.15;
-      const kk = k + 0.2 + i * 0.15;
-      api.text(step, name, { font: 'monoMedium', size: 0.16, anchorY: 'bottom' }, [x0, y + 0.27], { delay: kk });
-      if (vw) {
-        const lw = api.line(step, [[x0, y], [x0 + W * vw, y]], { width: 14, hex }, { delay: kk + 0.1, dur: 0.6 });
-        lw.opacity = 0.35;
-      }
-      api.line(step, [[x0, y], [x0 + W * v, y]], { width: 14, hex }, { delay: kk + 0.1, dur: 0.6 });
-      api.text(step, txt, { font: 'monoMedium', size: 0.16, hex, anchorX: 'left', anchorY: 'middle' }, [x0 + W * (vw ?? v) + 0.12, y], { delay: kk + 0.4 });
-      if (note) api.text(step, note, { ...lab, size: 0.13, anchorY: 'top' }, [x0, y - 0.26], { delay: kk + 0.4 });
-    });
-  };
-  bars(0, X0 + 0.7, 'DAgger', 'Griffe mit Spiel (streng), 15 Lagen, je 1 Fahrt, 26.11.', [
-    ['G2 · ohne DAgger', 4 / 15, null, '27 % (4 von 15) · quer 2,3 mm', T.signal],
-    ['G2b · DAgger, Übernahme hoch (23.11.)', 10 / 15, null, '67 % (10 von 15) · quer 0,8 mm', T.good, 'in keiner Lage schlechter als G2'],
-    ['G2b-D · DAgger, Übernahme spät (25.11.)', 7 / 15, null, '47 % (7 von 15) · quer 1,8 mm', MODULE_COLOR.M4, 'kein Gewinn: späte Korrekturen lehren Nachsetzen'],
-  ], 0.1);
-  bars(1, 0.6, 'Geplanter Endabstieg', 'G2b, dieselben 15 Fahrten vom 26.11. (wie links), streng', [
-    ['Policy bis zum Griff', 10 / 15, null, '67 % (10 von 15)', T.signal, 'unten springt die Policy (6.13)'],
-    ['Policy bis 12 mm, dann senkrecht', 13 / 15, null, '87 % (13 von 15)', T.good, 'Umschalthöhe 10–15 mm: 73–87 %'],
-  ], 0.1);
-  api.text(1, 'Über alle Vergleichstage 24.–26.11. (53 Fahrten): 49 % → 73 % streng, 86 % mit Warnung – am 25.11. lief G2b deutlich schlechter.',
-    { font: 'mono', size: 0.13, hex: T.inkSoft, anchorY: 'top', maxWidth: 6.6 }, [0.6, -0.95], { delay: 1.0 });
+  const W = 5.2;
+  const x0 = X0 + 0.7;
+  const NX = 0.6;
+  api.text(0, 'GRIFFE MIT SPIEL (ERFOLG ODER WARNUNG) · ANLAGE 30.11. · JE LAGE 1 FAHRT', { ...lab, anchorY: 'top', letterSpacing: 0.06 }, [x0, 2.4], { delay: 0.2 });
+  // [Schritt, Name, Anteil, Text, Farbe, Erklärung rechts]
+  const rows = [
+    [0, 'Ohne Glättung · G2b und G2c', c1.success / c1.runs, `${pct(c1.success, c1.runs)} (${c1.success} von ${c1.runs})`, T.signal,
+      `beide Modelle zusammen (G2c ${v.g1.G2c.success} von ${v.g1.G2c.runs}, G2b ${v.g1.G2b.success} von ${v.g1.G2b.runs}), ${v.g1.lagen} Lagen; einzelne Fahrten springen weit weg (p90 G2c ${fmt(v.g1.G2c.xy_p90_mm, 0)} mm)`],
+    [0, '+ Glättung 0,5 · G2c', c.success / c.runs, `${pct(c.success, c.runs)} (${c.success} von ${c.runs})`, T.waypoint,
+      `kein Pendeln, keine Ausreißer mehr (p90 ${fmt(c.xy_p90_mm)} mm). Auf denselben 10 Lagen wie oben aber nur 5 von 20 (G2c 3, G2b 2) – die 10 sind schwer, der Sprung kommt auch von den Lagen`],
+    [0, '+ DAgger · G2b', g.success / g.runs, `${pct(g.success, g.runs)} (${g.success} von ${g.runs})`, MODULE_COLOR.M4,
+      `${g.success - c.success} Griffe mehr auf denselben 50 Lagen, waagrecht ${fmt(c.xy_median_mm)} mm auf ${fmt(g.xy_median_mm)} mm (Median); ±7 Punkte Rauschen`],
+    [1, '+ Endabstieg kurz vor dem Objekt', g.stop_ok / g.runs, `${pct(g.stop_ok, g.runs)} (${g.stop_ok} von ${g.runs})`, T.good,
+      'G2b fährt bis zum Stopp (~4 mm über der Oberkante), dann senkrecht auf PICK – Lage und Drehung der Policy bleiben'],
+    [1, '+ Endabstieg ab 20 mm über dem Objekt', h20[1] / h20[0], `${pct(h20[1], h20[0])} (${h20[1]} von ${h20[0]})`, T.good,
+      `noch besser: auf den letzten Millimetern wird die Policy wieder ungenauer (6.14). G2c ab 20 mm: ${pct(c.heights['20'][1], c.heights['20'][0])}`],
+  ];
+  rows.forEach(([step, name, val, txt, hex, note], i) => {
+    const y = 1.3 - i * 0.92;
+    const k = step === 0 ? 0.3 + i * 0.2 : 0.2 + (i - 3) * 0.3;
+    api.text(step, name, { font: 'monoMedium', size: 0.16, anchorY: 'bottom' }, [x0, y + 0.2], { delay: k });
+    api.line(step, [[x0, y], [x0 + W * val, y]], { width: 14, hex }, { delay: k + 0.1, dur: 0.6 });
+    api.text(step, txt, { font: 'monoMedium', size: 0.16, hex, anchorX: 'left', anchorY: 'middle' }, [x0 + W * val + 0.12, y], { delay: k + 0.4 });
+    api.text(step, note, { font: 'sans', size: 0.16, hex: T.inkSoft, anchorY: 'middle', maxWidth: 6.6, lineHeight: 1.25 }, [NX, y + 0.07], { delay: k + 0.5 });
+  });
   api.text(1, 'Der geplante Endabstieg ist nur eine Zwischenlösung. Langfristig passt der Ansatz besser zu Greifern mit mehr Spiel, bei denen sich Korrekturen leichter teachen lassen – etwa ein Sauggreifer oder Backen mit mehr Hub.',
-    { font: 'sans', size: 0.2, hex: T.ink, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, -2.2], { delay: 1.0 });
-  api.text(1, 'Die Genauigkeit hängt auch von der Lage ab: nah am Roboter und nah an Trainingslagen greift die Policy sicherer als am Rand. Bei 15 Fahrten liegen ±3 Erfolge (±20 %) im Rauschen.',
-    { font: 'sans', size: 0.18, hex: T.inkSoft, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [X0 + 0.7, -3.0], { delay: 1.2 });
-  api.text(1, 'Quelle: Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md §1, §3, §4, §12 (hoehen_g2b.csv)', { ...lab, size: 0.13 }, [X0 + 0.7, -3.95], { delay: 1.1 });
+    { font: 'sans', size: 0.19, hex: T.ink, anchorY: 'top', maxWidth: 14.4, lineHeight: 1.3 }, [x0, -2.95], { delay: 1.0 });
+  api.text(1, `Quelle: ${v.g1.source}, ${v.g05.source}; Endabstieg nachgerechnet aus den TCP-Bahnen (wie hoehen_g2b.py)`, { ...lab, size: 0.13 }, [x0, -3.95], { delay: 1.1 });
 }
 
-// ---------------------------------------------------------------- 6.15 Wo greift die Policy gut? (Lagen, Drehung per Regler)
+// ---------------------------------------------------------------- 6.16 Wo greift die Policy gut? (Lagen, Drehung per Regler)
 function sheetHeat(api) {
   const h = api.ctx.data.m4.heat;
   const runs = h.runs;
@@ -964,17 +998,18 @@ function sheetHeat(api) {
   };
 }
 
-// ---------------------------------------------------------------- 6.16 Stand, offen, weiter
+// ---------------------------------------------------------------- 6.17 Stand, offen, weiter
 function sheetOutlook(api) {
   const cols = [
     ['STAND', T.good, [
       ['Der Ansatz funktioniert', 'die Policy greift an der Anlage und überträgt das Gelernte auf neue Lagen'],
       ['Die Pipeline läuft', 'Aufnahme mit Noise Injection, Training, DAgger, Ausführung mit Glättung'],
-      ['Mit Endabstieg 87 %', 'G2b, 15 Lagen am 26.11.; bis zum Griff allein 67 %'],
+      ['Mit Endabstieg 86 %', 'G2b, 50 Lagen am 30.11.; bis zum Griff allein 66 %'],
     ]],
     ['OFFEN', T.signal, [
       ['M4 im Gesamtablauf', 'M4 greift, M2 legt ab – in der VM getestet, an der Anlage noch nicht'],
       ['Genauigkeit unten verbessern', 'Korrekturen auf den letzten Millimetern, anderer Greifer'],
+      ['Ablauf robuster machen', 'der Roboter bleibt hin und wieder in einem Fehler stehen und muss zurückgesetzt werden'],
     ]],
     ['WEITER', MODULE_COLOR.M4, [
       ['Greifer', 'mehr Hub oder Sauggreifer statt 2,45 mm Spiel'],
@@ -1019,8 +1054,8 @@ function sheetDiffusion(api) {
   const IW = 3.3;
   api.text(0, `EINGANG · LETZTE ${pc.n_obs} TAKTE`, { font: 'mono', size: 0.14, hex: T.inkSoft, letterSpacing: 0.06 }, [IX, 2.5]);
   const inputs = [
-    ['Kamera oben', `Bild ${pc.image[0]} × ${pc.image[1]}`, MODULE_COLOR.M1],
-    ['Handgelenkkamera', `3,6 mm, F8, ${pc.image[0]} × ${pc.image[1]}`, MODULE_COLOR.M4],
+    ['Kamera oben', `Daheng VEN-161, 1440 × 1080\nNetz ${pc.image[0]} × ${pc.image[1]}`, MODULE_COLOR.M1],
+    ['Handgelenkkamera', `Daheng VEN-161, 1440 × 1080\nNetz ${pc.image[0]} × ${pc.image[1]}`, MODULE_COLOR.M4],
     ['Zustand', '14 Werte: 6 Gelenke, TCP, Greifer', T.inkSoft],
   ];
   inputs.forEach(([t, s, hex], i) => box(0, IX, 2.2 - i * 1.15, IW, 0.95, t, s, hex, { delay: 0.1 + i * 0.12 }));
@@ -1593,10 +1628,11 @@ export function sheetScenes(storyboard) {
     sheetScene(e('6.9'), 2, sheetSim),
     sheetScene(e('6.11'), 1, sheetAfterDagger),
     sheetScene(e('6.12'), 2, sheetSmooth),
-    sheetScene(e('6.13'), 1, sheetLastMm),
-    sheetScene(e('6.14'), 2, sheetAccuracy),
-    { ...sheetScene(e('6.15'), 2, sheetHeat), scrub: { 2: 'rot' }, scrubLabel: 'ziehen: Drehklasse wählen' },
-    sheetScene(e('6.16'), 1, sheetOutlook),
+    sheetScene(e('6.13'), 1, sheetDaggerSmooth),
+    sheetScene(e('6.14'), 1, sheetLastMm),
+    sheetScene(e('6.15'), 2, sheetAccuracy),
+    { ...sheetScene(e('6.16'), 2, sheetHeat), scrub: { 2: 'rot' }, scrubLabel: 'ziehen: Drehklasse wählen' },
+    sheetScene(e('6.17'), 1, sheetOutlook),
     sheetScene(e('6.8'), 2, sheetJitter),
     sheetScene(e('A.9'), 2, sheetTiming),
     sheetScene(e('3.6'), 2, sheet36),
