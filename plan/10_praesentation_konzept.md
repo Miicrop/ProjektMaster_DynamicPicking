@@ -19,7 +19,7 @@
 >   - `arch.js`: Akt 2 und 6.1.
 >   - `vision.js`: Akt 3.
 >   - `inspect.js`: Akt 5, mit Detailblättern unter dem Foto.
->   - `sheets.js`: 1.5, 1.6, 2.4, 4.7, 6.4, 6.7, 6.9, 6.10, 7.1, 7.3 und der Anhang (Takt & Sicherheit jetzt A.9).
+>   - `sheets.js`: 1.6, 2.4, 4.7, 6.4, 6.7, 6.9, 6.10, 7.1, 7.3 und der Anhang (Takt & Sicherheit jetzt A.9).
 > - **Daten:** `build_data.py` exportiert Config, M1/M3-Ergebnisse auf den Testbildern, Zwischenbilder
 >   (`m3.trace`, `m3.notches`), `robot_check` gegen den Simulator (`m2.check`) und die Posen vom
 >   Labortag aus Commit 1f5cdc1 (`data.lab`). Der GUI-Screenshot entsteht mit `tools/gui_shot.py`
@@ -84,7 +84,7 @@ Jeder Akt = ein Sprecher, die Zelle ist die gemeinsame Bühne (Rückfahrt in die
 - 1.2 Die Zelle: Plan extrudiert zu 3D, Positionsnummern ①–⑧ (LARA, Greifer, Kamera oben M1 (Daheng, zugleich Szene für M4), Seitenkamera M3 (USB), Handgelenkkamera M4 (Daheng, Fisheye), Rahmen + ArUco, Prüfposition, Ablagen GUT/SCHLECHT).
 - 1.3 Das Bauteil: lila Quader mit Fase dreht sich, Hinweislinien auf Fase, Etikett 69420, Loch, Kerbe.
 - 1.4 ★ **Ein Zyklus**: der komplette Ablauf einmal im Zeitraffer (Zustandsnamen erscheinen als Stempel IDLE → DETECT → … → SORT).
-- 1.5 Erfolgskriterium + Abgrenzung (ein Teil, kein Greiferdesign, flach liegend mit 2D-Pose).
+- ~~1.5 Erfolgskriterium + Abgrenzung~~ (gestrichen 01.12.).
 - 1.6 (k) Vorprojekt GROB in einem Blatt mit Bildern aus `thesis/figures/grob/` (freigegeben 21.10.).
 
 **Akt 2 – Architektur & Integration (Niklas)**
@@ -297,12 +297,12 @@ Ort: `presentation/abschluss/` in diesem Repo (Ordner `presentation/` ist leer).
    - kopiert die Zwischenbilder aus `overview/img/m1|m3` bzw. erzeugt sie neu → `public/img/`;
    - liest `code/logs/cycles_*.csv` (und später Messreihen) für Akt 7.
 5. **Welten** (`src/worlds/`), in dieser Reihenfolge, weil 1 die Bühne für alle liefert:
-   - `cell.js` – Aufstellungsplan + 3D-Zelle + Bauteil + Zyklus (1.1–1.5, 7.5, Rückfahrten); Layout aus `data.json`.
+   - `cell.js` – Aufstellungsplan + 3D-Zelle + Bauteil + Zyklus (1.1–1.4, 7.5, Rückfahrten); Layout aus `data.json`.
    - `robot.js` – stilisierter LARA mit einfacher analytischer IK (TCP nach unten: Basisdrehung + 2-Glied-Ebene + Handgelenk), Greifer, Greifsequenz (1.4, 4.1–4.6). Wird von `cell.js` eingebunden.
    - `vision.js` – Foto-Ebene mit Mesh-Warp (Homographie), Maske/Kontur, θ, Koordinatensysteme (3.1–3.5).
    - `inspect.js` – Seitenbild, ROIs, Masken, Detailblätter, drei Prüfungen, Stempel (5.1–5.6); `Stamp` aus `kit/sheet.js`.
    - `arch.js` – Zustandsautomat und Modulblöcke mit Steckern (2.1–2.3, 6.1).
-   - `sheets.js` – ruhige Blätter (1.5, 1.6, 2.4, 7.1–7.4, Anhang).
+   - `sheets.js` – ruhige Blätter (1.6, 2.4, 7.1–7.4, Anhang).
    Bis eine Szene gebaut ist, erscheint sie automatisch als Entwurfsblatt → die Dramaturgie ist ab Schritt 3 komplett durchklickbar.
 6. **README** in `presentation/abschluss/` (Bedienung, Entwickeln, Aufbau, Regeln – wie Referenz), Eintrag in Haupt-`README.md`.
 

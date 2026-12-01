@@ -5,6 +5,7 @@ import titleFont from '@fontsource/space-grotesk/files/space-grotesk-latin-600-n
 import titleFontLight from '@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff?url';
 import sansFont from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff?url';
 import sansFontMedium from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff?url';
+import greekFont from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-greek-500-normal.woff?url';
 import monoFont from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff?url';
 import monoFontMedium from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff?url';
 
@@ -34,6 +35,7 @@ export const FONTS = {
   sansMedium: sansFontMedium,
   mono: monoFont,
   monoMedium: monoFontMedium,
+  greek: greekFont, // nur für Δ in Formeln (lädt nur dieses Zeichen vor)
 };
 
 export const color = (hex) => new THREE.Color(hex);

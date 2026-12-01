@@ -27,7 +27,7 @@ const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöü
 
 async function boot() {
   const data = await fetch('data/data.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  await Promise.all(Object.values(FONTS).map((font) => new Promise((res) => preloadFont({ font, characters: GLYPHS }, res))));
+  await Promise.all(Object.entries(FONTS).map(([key, font]) => new Promise((res) => preloadFont({ font, characters: key === 'greek' ? 'Δ' : GLYPHS }, res))));
 
   const stage = new Stage(document.getElementById('gl'));
   bindStage(stage);

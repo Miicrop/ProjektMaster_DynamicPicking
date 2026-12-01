@@ -1,4 +1,4 @@
-// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.5, 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.17, A.1–A.9.
+// Ruhige Blätter (Baukasten src/kit/sheet.js): 1.6, 2.4, 3.6, 4.2, 4.4, 4.7, 5.9, 6.2–6.4, 6.7–6.9, 6.11–6.17, A.1–A.9.
 // Die Blätter zum Muster „Aufgabe → Idee → Am Aufbau → Lösung“ stehen in aufbau.js.
 // Inhalte aus thesis/blueprint.md, thesis 02b_vorprojekt.tex, plan/06_offen.md, plan/07_erledigt.md, der M4-Doku und
 // data.json (config, Zwischenbilder, GUI-Screenshot, Zykluslog, Labortag, Tests, M4-Messwerte).
@@ -12,21 +12,22 @@ import { sheetScene, SHEET_W, clamp01 } from '../kit/sheet.js';
 const X0 = -SHEET_W / 2 + 0.6;
 const fmt = (v, d = 1) => Number(v).toFixed(d).replace('.', ',');
 
-// ---------------------------------------------------------------- 1.5 Erfolgskriterium
-function sheet15(api) {
-  api.text(0, 'Läuft Erkennen, Greifen, Prüfen und Sortieren vollständig automatisch durch?', { font: 'title', size: 0.52, anchorY: 'top', maxWidth: 14.2, lineHeight: 1.15 }, [X0 + 0.7, 2.55], { delay: 0.1 });
-  api.text(0, 'Das ist das Erfolgskriterium. Messwerte dienen der Demonstration, nicht echten Toleranzen.', { font: 'sans', size: 0.24, hex: T.inkSoft, anchorY: 'top' }, [X0 + 0.7, 1.15], { delay: 0.3 });
-  api.text(1, 'ABGRENZUNG', { font: 'mono', size: 0.15, hex: T.inkSoft, letterSpacing: 0.08 }, [X0 + 0.7, 0.3]);
-  const rows = [
-    ['Ein Bauteil', 'kein Schüttgut, keine Vereinzelung'],
-    ['Kein Greiferdesign', 'vorhandener Greifer – deshalb ein einfaches Bauteil, das er sicher fassen kann'],
-    ['Flach liegend', `Pose in der Ebene: x, y und Winkel – die Greifhöhe ist bekannt`],
-  ];
-  rows.forEach(([t, b], i) => {
-    const x = X0 + 0.7 + (i % 2) * 7.3;
-    const y = -0.2 - Math.floor(i / 2) * 1.55;
-    api.row(1, i + 1, t, b, y, { x, width: 6.3, size: 0.32, delay: 0.1 + i * 0.12 });
+// Formel aus Einzelstücken mit echten Hochstellungen: parts = [[text, hoch?, Abstand davor in Schriftgrößen, Schrift?]].
+// Die Stücke werden nach dem Setzen anhand ihrer gemessenen Breite nebeneinander gereiht.
+function formula(api, step, parts, [x, y], { size = 0.26, hex = T.ink, font = 'sansMedium', ...timing } = {}) {
+  const items = parts.map(([s, sup = 0, , f = font]) => api.text(step, s, { font: f, size: sup ? size * 0.6 : size, hex, anchorY: 'bottom-baseline' },
+    [x, sup ? y + size * 0.45 : y], timing));
+  const ready = (t) => new Promise((r) => (t.textRenderInfo ? r() : t.addEventListener('synccomplete', r)));
+  Promise.all(items.map(ready)).then(() => {
+    let cx = x;
+    items.forEach((t, i) => {
+      cx += (parts[i][2] ?? 0) * size;
+      t.position.x = cx;
+      const bb = t.textRenderInfo.blockBounds;
+      cx += bb[2] - bb[0];
+    });
   });
+  return items;
 }
 
 // ---------------------------------------------------------------- 1.6 Vorprojekt GROB
@@ -305,7 +306,10 @@ function sheet44(api) {
     steps2.push(r.b, r.t, r.d);
   });
   steps2.push(
-    api.text(2, 'dq = J^T (J J^T + 10^-4 I)^-1 e', { font: 'monoMedium', size: 0.22, anchorY: 'top' }, [RX + 0.55, -1.95], { delay: 1.0 }),
+    ...formula(api, 2, [
+      ['Δ', 0, 0, 'greek'], ['q', 0, 0.02], ['=', 0, 0.35], ['J', 0, 0.35], ['T', 1, 0.05], ['(', 0, 0.18], ['J', 0, 0.04], ['J', 0, 0.12], ['T', 1, 0.05],
+      ['+', 0, 0.3], ['10', 0, 0.3], ['–4', 1, 0.04], ['I', 0, 0.12], [')', 0, 0.04], ['–1', 1, 0.04], ['e', 0, 0.16],
+    ], [RX + 0.55, -2.15], { size: 0.28, delay: 1.0 }),
     api.text(2, 'Warum in Schritten? J gilt nur für kleine Bewegungen – nach jedem Schritt neu rechnen.', { font: 'sans', size: 0.19, hex: T.inkSoft, anchorY: 'top', maxWidth: RW - 0.55, lineHeight: 1.3 }, [RX + 0.55, -2.4], { delay: 1.1 }),
   );
 
@@ -1593,7 +1597,6 @@ function sheetA4(api) {
 export function sheetScenes(storyboard) {
   const e = (id) => storyboard.find((s) => s.id === id);
   return [
-    sheetScene(e('1.5'), 2, sheet15),
     sheetScene(e('1.6'), 4, sheet16),
     sheetScene(e('2.4'), 1, sheet24),
     sheetScene(e('4.2'), 2, sheet42, { durations: [2.4, 1.8] }),
