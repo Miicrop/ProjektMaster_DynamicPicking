@@ -619,7 +619,7 @@ def plot_g2b_versatz(model="G2b_", name="G2b", out_name="g2b_versatz_hoehe.png",
     return {"url": f"img/m4/{out_name}", "w": img.shape[1], "h": img.shape[0]}
 
 
-# Vergleiche vom 30.11.: G2b (G2 + 40 DAgger-Fahrten, 580 Episoden) gegen G2c (579 Demos ohne DAgger, gleich groß)
+# Vergleiche vom 30.11.: G2b (579 Demos + 40 DAgger-Fahrten = 619 Episoden) gegen G2c (579 Demos ohne DAgger)
 M4_V30 = {"g1": "vergleiche/2026-11-30_12-36-44", "g05": "vergleiche/2026-11-30_11-12-30"}
 
 

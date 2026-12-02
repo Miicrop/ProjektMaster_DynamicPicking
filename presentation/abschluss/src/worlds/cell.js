@@ -34,7 +34,7 @@ const DEFAULTS = {
   m4: 0, m4rec: 0, m4chain: 0, // 6.2
   act6: 0, // ab 6.5: Schattenroboter aus 4.5 weg
   m6: 0, m6drift: 0, m6noise: 0, // 6.6 Noise Injection
-  m10: 0, // 6.10 DAgger
+  m10: 0, // 6.11 DAgger
   cards6off: 0, // Akt-6-Karten links zu Beginn von 7.1 schnell weg
   m4back: 0, // Rückfahrt zu Beginn von 7.1
   game: 0, game1: 0, game2: 0, // 7.1
@@ -1267,6 +1267,7 @@ export function createCell(ctx) {
     ['M1  Spielfeld entzerren, Figuren finden', 'mono', 0.13, MODULE_COLOR.M1, 0.3],
     ['M2  Figur greifen und setzen: PTP + LIN', 'mono', 0.13, MODULE_COLOR.M2, 0.25],
     ['M3  Würfel lesen statt Seriennummer', 'mono', 0.13, MODULE_COLOR.M3, 0.25],
+    ['M4  Zug wählen: Policy, z. B. per RL gelernt', 'mono', 0.13, MODULE_COLOR.M4, 0.25],
     ['Sicherheit, GUI und Simulator wie gehabt', 'mono', 0.13, T.inkSoft, 0.25],
     [' ', 'monoMedium', 0.16, MODULE_COLOR.M2, 0.5], // Spielansage, je Zug gesetzt
   ];
@@ -1377,7 +1378,7 @@ export function createCell(ctx) {
   const ghostNoisy = track(m4.ideal, toClear.q1, iS6);
   CELL.NOISY = noisyT.total;
   const taktAt = (tr, t) => (t < tr.t0 ? -1 : iS6 + Math.floor((t - tr.t0) * m4.rate_hz * M4_SPEED));
-  // 6.10 DAgger: die Policy fährt versetzt an (im Bild überzeichnet) und bleibt H_TAKE über PICK stehen; der Experte
+  // 6.11 DAgger: die Policy fährt versetzt an (im Bild überzeichnet) und bleibt H_TAKE über PICK stehen; der Experte
   // (Planer) übernimmt, fährt waagrecht zurück über PICK, senkrecht hinunter und greift (wie DAgger-Ablauf 23.11.).
   const H_TAKE = 20; // mm über PICK
   const DAG_OFF = 45; // mm seitlich, im Bild überzeichnet (echte Korrekturen 2–5 mm)
@@ -1518,7 +1519,7 @@ export function createCell(ctx) {
   slG.add(slPlate, slFrame.object, slT, gapT, ...m6Info.flat());
   onTop(slG);
   let slLast = ' ';
-  // 6.10 DAgger: Spuren (Policy braun, Experte grün) und Karte links
+  // 6.11 DAgger: Spuren (Policy braun, Experte grün) und Karte links
   const dagTrail = pathLine(dagPath.slice(iS6), { width: 2.4, hex: MODULE_COLOR.M4 });
   const expTrail = pathLine([dagPath[iTake], [M4P.PICK[0], M4P.PICK[1], M4P.PICK[2] + H_TAKE], M4P.PICK.slice(0, 3)], { width: 3, hex: T.good });
   const dagIdeal = pathLine(m4.ideal.slice(iS6, pi + 1), { width: 1.8, dashed: true, dash: 0.1, gap: 0.07, hex: T.ink });
@@ -1637,7 +1638,7 @@ export function createCell(ctx) {
 
     // Akt 6: Teil C, Wegpunkte, Rauschbahnen, Übergabe (alles weg mit dem Spielfeld)
     const k6 = 1 - S.game;
-    const k6card = (1 - S.cards6off) * k6; // Karten links (6.6, 6.10) gehen zu Beginn von 7.1 sofort, nicht erst mit dem Spielfeld
+    const k6card = (1 - S.cards6off) * k6; // Karten links (6.6, 6.11) gehen zu Beginn von 7.1 sofort, nicht erst mit dem Spielfeld
     const kC = clamp01(S.m4 * 2) * k6;
     partC.visible = kC > 0.001;
     if (S.m10 > 0) partPose(partC.matrix, tcpNow, S.m10 * CELL.DAG, evDag, relC, [], restC);
@@ -1648,11 +1649,11 @@ export function createCell(ctx) {
     }
     if (kC < 1) partC.matrix.multiply(new THREE.Matrix4().makeScale(Math.max(kC, 0.001), Math.max(kC, 0.001), Math.max(kC, 0.001)));
     partC.matrixWorldNeedsUpdate = true;
-    const k62 = k6;
+    const k62 = k6card; // Wegpunkte und Sollbahn gehen zu Beginn von 7.1 sofort, nicht erst mit dem Spielfeld
     const wpV = clamp01(S.m4 * 2 - 0.6) * k62;
     wpCallouts.forEach((c, i) => c.set(clamp01(wpV * 1.6 - i * 0.15) * (1 - S.m6)));
     wpCross.forEach((l) => (l.progress = wpV));
-    idealLine.progress = clamp01(S.m4 * 2 - 1) * k6;
+    idealLine.progress = clamp01(S.m4 * 2 - 1) * k62;
     idealLine.opacity = 0.8;
     const recT = clamp01((S.m4rec * CELL.REC - rec.t0) / (rec.total - rec.t0));
     planLabel.forEach((t) => (t.opacity = clamp01(recT * 3 - 0.5) * (1 - S.m4chain) * k62));
@@ -1712,7 +1713,7 @@ export function createCell(ctx) {
     }
     slT.opacity = k66;
 
-    // 6.10 DAgger
+    // 6.11 DAgger
     const k10 = (S.m10 > 0 ? 1 : 0) * k6card;
     const t10 = S.m10 * CELL.DAG;
     dagIdeal.progress = k10;
@@ -2079,7 +2080,7 @@ export const CELL_SCENES = [
     cams: [C.m6],
   },
   {
-    id: '6.10', world: 'cell',
+    id: '6.11', world: 'cell',
     pre: (tl, S) => tl.set(S, { m10: 0.0001 }, 0), // LARA an CLEAR_FOV, Teil C auf dem Tisch
     steps: [(tl, S) => tl.to(S, { m10: 1, duration: CELL.DAG, ease: 'none' }, 0.8)],
     cams: [C.m6],

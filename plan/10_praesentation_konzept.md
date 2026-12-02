@@ -238,7 +238,7 @@ Greifgenauigkeit vorher/nachher transparent, Stand und Ausblick. Zahlen aus `cod
 - **Runde 16 (29.11.):** 6.15 ausgeblendet (Lagenabhängigkeit als Satz in 6.14). 6.14 ohne OFFEN, Text unten: Endabstieg nur
   Zwischenlösung, Ansatz passt besser zu Greifern mit mehr Spiel. 6.16: Stand = Ansatz funktioniert/generalisiert, Offen nur
   Gesamtablauf und Genauigkeit unten. 6.7 Punkt 5: Korrekturen unten müssen nachträglich ergänzt werden, z. B. mit DAgger.
-- **Runde 17 (30.11.):** Neue Vergleiche G2c (579 Demos) gegen G2b (540 + 40 DAgger) vom 30.11. Szene 6.11 = DAgger ohne
+- **Runde 17 (30.11.):** Neue Vergleiche G2c (579 Demos) gegen G2b (579 + 40 DAgger = 619) vom 30.11. Szene 6.11 = DAgger ohne
   Glättung (vergleiche/2026-11-30_12-36-44, 10 Lagen, Stopp 17 mm: G2c 3/9, G2b 4/10, KAUM UNTERSCHIED); neue 6.13 =
   DAgger mit Glättung 0,5 (vergleiche/2026-11-30_11-12-30, 50 Lagen: G2c 30/50, G2b 33/50). Alte 6.13–6.16 jetzt 6.14–6.17
   (6.16 Heatmap weiter ausgeblendet). 6.15 Genauigkeit Stufe für Stufe: ohne Glättung G2b+G2c 37 % (7/19; mehr ungeglättete Fahrten gibt es nicht) → Glättung 60 % → DAgger 66 % → Endabstieg
