@@ -1,4 +1,4 @@
-// Blätter für das Muster „Aufgabe → Idee → Am Aufbau → Lösung“ (Konzept 26.11.): 1.7, 3.7, 3.8, 5.7,
+// Blätter für das Muster „Aufgabe → Idee → Am Aufbau → Lösung“ (Konzept 26.11.): 1.7, 3.7, 3.8,
 // 5.8. Inhalte aus plan/07_erledigt.md (06.10., 12.11.), thesis Kap. 10 (26.11.) und data.json
 // (lab, lab2, lab3). Rotstift = was am Aufbau schiefging, Grün = was daraus wurde.
 import * as THREE from 'three';
@@ -189,58 +189,6 @@ function sheet38(api) {
   api.stamp(1, 'KEINE FALSCHE POSE', [3.4, -3.05], { size: 0.32, rot: -0.03, hex: T.good, sub: 'kein Teil daneben gegriffen' }, { delay: 0.8 });
 }
 
-// ---------------------------------------------------------------- 5.7 Die echte Kamera
-function sheet57(api) {
-  const W = 4.5, XS = X0 + 0.7, GAP = 0.5;
-  const cx = (i) => XS + i * (W + GAP);
-  const BY = 1.35, BH = 1.9;
-  const frame = (i, d) => api.line(0, [[cx(i), BY - BH / 2], [cx(i) + W, BY - BH / 2], [cx(i) + W, BY + BH / 2], [cx(i), BY + BH / 2]], { closed: true, width: 1.2, hex: T.inkSoft }, { delay: d });
-  // 1: Autofokus – unscharfe Ziffern als mehrfach versetzte Schrift
-  frame(0, 0.05);
-  const m0 = cx(0) + W / 2;
-  const blur = [];
-  [[-0.06, 0.03], [0.05, -0.04], [0.02, 0.06], [-0.04, -0.05], [0.07, 0.01]].forEach(([dx, dy], k) =>
-    blur.push(api.text(0, '69420', { font: 'title', size: 0.62, hex: T.ink, anchorX: 'center', opacity: 0 }, [m0 + dx, BY + dy], { delay: 0.15 + k * 0.03 })));
-  api.text(1, '69420', { font: 'title', size: 0.62, hex: T.ink, anchorX: 'center' }, [m0, BY], { delay: 0.3 });
-  note(api, 0, [cx(0), -0.05], 'Unscharf', 'Die Logitech-Kamera startet im Autofokus und stellt auf den Hintergrund scharf – die Ziffern verschwimmen.', { hex: T.signal, width: W, delay: 0.3 });
-  // 2: Rahmen wächst bis zum Bildrand
-  frame(1, 0.4);
-  const m1 = cx(1) + W / 2;
-  fill(api, 0, [m1, BY - 0.15], 2.2, 0.75, T.part, { delay: 0.5 }, { opacity: 0.85 });
-  api.line(0, circ(m1 + 0.4, BY - 0.15, 0.2), { closed: true, width: 1.6, hex: T.ink }, { delay: 0.55 });
-  const grow = api.line(0, [[cx(1) + 0.05, BY - 0.6], [cx(1) + W - 0.05, BY - 0.6], [cx(1) + W - 0.05, BY + BH / 2 - 0.05], [cx(1) + 0.05, BY + BH / 2 - 0.05]], { closed: true, width: 2.4, hex: T.signal, dashed: true }, { delay: 0.8, dur: 0.6 });
-  api.text(0, 'Box bis zum Rand → Loch 6,7 statt 9,5 mm', { font: 'monoMedium', size: 0.13, hex: T.signal }, [cx(1) + 0.1, BY + BH / 2 + 0.18], { delay: 1.0 });
-  note(api, 0, [cx(1), -0.05], 'Rahmen bis zum Bildrand', 'Beim Schließen der Maske wertet OpenCV am Bildrand alles als Teil. Die Box wird zu groß, der Maßstab mm/px falsch.', { hex: T.signal, width: W, delay: 0.9 });
-  // 3: Kerbe dunkler – Helligkeitsprofil über die Fläche
-  frame(2, 0.8);
-  const PX0 = cx(2) + 0.3, PX1 = cx(2) + W - 0.3, PY0 = BY - 0.7;
-  const prof = Array.from({ length: 41 }, (_, j) => {
-    const u = j / 40;
-    const x = PX0 + u * (PX1 - PX0);
-    const y = PY0 + 1.2 - 0.55 * u - (u > 0.7 && u < 0.85 ? 0.75 : 0);
-    return [x, y];
-  });
-  api.line(0, prof, { width: 2, hex: T.ink }, { delay: 1.0, dur: 0.6 });
-  api.text(0, 'Helligkeit über die Fläche → Kerbe', { font: 'monoMedium', size: 0.13, hex: T.inkSoft }, [cx(2) + 0.1, BY + BH / 2 + 0.18], { delay: 1.0 });
-  api.line(0, [[PX0, PY0 + 0.75], [PX1, PY0 + 0.75]], { width: 1.4, hex: T.signal, dashed: true }, { delay: 1.3 });
-  api.text(0, 'eine Schwelle für alles', { font: 'monoMedium', size: 0.13, hex: T.signal, anchorY: 'top' }, [PX0, PY0 + 0.68], { delay: 1.3 });
-  note(api, 0, [cx(2), -0.05], 'Kerbe im Dunkeln', 'Zur Kerbe hin wird die Fläche dunkler. Mit einer gemeinsamen Schwelle gehört der halbe Rand schon zur „Kerbe“.', { hex: T.signal, width: W, delay: 1.3 });
-  // Schritt 1: Lösungen
-  api.fade(1, blur, { dur: 0.3 });
-  api.fade(1, [grow], { dur: 0.3 });
-  api.line(1, [[m1 - 1.12, BY - 0.54], [m1 + 1.12, BY - 0.54], [m1 + 1.12, BY + 0.24], [m1 - 1.12, BY + 0.24]], { closed: true, width: 2.4, hex: T.good }, { delay: 0.6 });
-  api.line(1, [[PX0 + 0.7 * (PX1 - PX0), PY0 + 0.2], [PX1, PY0 + 0.2]], { width: 1.6, hex: T.good }, { delay: 0.9 });
-  const sols = [
-    ['Fokus fest', 'Im Programm gesetzt (focus 90), bei jedem Start gleich.'],
-    ['Rand vor dem Schließen auffüllen', 'Die Maske bekommt einen schwarzen Rand, die Box liegt wieder eng am Teil.'],
-    ['Eigene Schwelle für die Kerbe', 'Relativ zum Rand der Kerben-ROI (75 %) statt einer Schwelle für das ganze Teil.'],
-  ];
-  sols.forEach(([t, b], i) => {
-    check(api, 1, [cx(i) + 0.22, -2.55], 0.2, { delay: 0.3 + i * 0.3 });
-    note(api, 1, [cx(i) + 0.55, -2.4], t, b, { hex: T.good, width: W - 0.55, size: 0.24, delay: 0.35 + i * 0.3 });
-  });
-}
-
 // ---------------------------------------------------------------- 5.8 Loch zu klein (12.11.)
 function sheet58(api) {
   const L = api.ctx.data.lab2;
@@ -279,7 +227,6 @@ export function aufbauScenes(storyboard) {
     sheetScene(e('1.7'), 1, sheet17, { durations: [2.2] }),
     sheetScene(e('3.7'), 2, sheet37, { durations: [2.4, 1.8] }),
     sheetScene(e('3.8'), 2, sheet38),
-    sheetScene(e('5.7'), 2, sheet57, { durations: [2.0, 1.8] }),
     sheetScene(e('5.8'), 2, sheet58),
   ];
 }

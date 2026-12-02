@@ -260,14 +260,14 @@ Greifgenauigkeit vorher/nachher transparent, Stand und Ausblick. Zahlen aus `cod
 > | 2 | 2.1 | 2.2–2.4 | 2.5 Das alte Bild (Kamerapuffer) | 2.5 Schritt 2 |
 > | 3 M1 | 3.1 | 3.2–3.5 | 3.6 Parallaxe, 3.7 Probleme im Arbeitsraum, 3.8 Belichtung | Schritt 2 in 3.6–3.8 (Bilanz M1) |
 > | 4 M2 | 4.1 | 4.2–4.7 (28.11.: 4.2 Python, 4.4 IK neu; Simulator und Einrichten in 4.7 zusammengelegt) | – (4.8 am 27.11. und erneut am 29.11. gestrichen) | – |
-> | 5 M3 | 5.1 | 5.2–5.6 | 5.7 Die echte Kamera, 5.8 Loch zu klein | 5.9 Kreis-Fit |
+> | 5 M3 | 5.1 | 5.2–5.6 | 5.8 Loch zu klein (5.7 gestrichen 02.12.) | 5.9 Kreis-Fit |
 > | 6 M4 | 6.1, 6.2 | 6.3–6.8 | 6.9–6.12 | 6.10/6.11 Schritt 2, 6.13–6.15 |
 >
 > Akt 7: 7.1 Drei Labortage (Zeitleiste, nicht maßstäblich), 7.2 Was der Aufbau uns gelehrt hat (alle zehn
 > Fälle als Tabelle), 7.3 Bilanz 26.11., 7.4 Mögliche Verbesserungen (Sauggreifer u. a.), 7.5 Ausblick, 7.6 Finale („Noch Fragen?“ bleibt).
 > Die alten Labortagsblätter liegen im Anhang (A.5 06.10. ohne den Vergleich Skizze ↔ geteacht, A.6 12.11.,
 > A.7 Messwerte 12.11., A.8 26.11.). Die neuen Blätter stehen in `src/worlds/aufbau.js`.
-> Kleine Fehler sind je Modul auf einem Blatt zusammengefasst (3.8, 5.7); 4.8 ist gestrichen (27.11., erneut 29.11.).
+> Kleine Fehler sind je Modul auf einem Blatt zusammengefasst (3.8); 4.8 ist gestrichen (27.11., erneut 29.11.), 5.7 „Die echte Kamera“ am 02.12.
 
 > **Stand 26.11. (vor dem Umbau, überholt):** Akt 7 hatte acht Szenen, maßgeblich ist `src/storyboard.js`: 7.1 Labortag 06.10., 7.2 Labortag 12.11., 7.3 Messwerte 12.11., **7.4 Labortag 26.11.** (Dauerbetrieb, GUI-Screenshot, Fehlerfälle → neue Prüfungen), **7.5 Lochmessung gelöst** (Fit-Vergleich, alle Prüfbilder mit Ellipse/Kreis nachgerechnet), 7.6 Was noch fehlt, 7.7 Ausblick, 7.8 Finale. Die Liste darunter ist der ältere Entwurf.
 
