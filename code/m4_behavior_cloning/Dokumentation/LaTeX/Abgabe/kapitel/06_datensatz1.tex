@@ -1,0 +1,198 @@
+﻿\chapter{Problem 2: Der erste Datensatz bis C2}
+\label{ch:datensatz1}
+
+\section{Erster Datensatz}
+\label{sec:ds1}
+
+Mit der festgelegten Ausführungsart wurden an der Anlage die ersten Demonstrationen mit echten
+Bildern aufgenommen (\cref{tab:ds1}). Licht (Deckenlicht an oder aus, Tageslicht) und Lage der
+Draufsichtkamera wurden zwischen den Sitzungen bewusst variiert. Der Endanflug lag bei
+\SI{0.05}{\metre\per\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{Erster Datensatz}
+  \label{tab:ds1}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l r X@{}}
+    \toprule
+    Aufnahme & Episoden & Bemerkung \\
+    \midrule
+    erste Sitzung & 167 & erstes Modell mit echten Bildern \\ \trenn
+    drei weitere Sitzungen & 602 & Grundlage der Modelle bis C3 (\num{82591} Takte, 164 Lagen) \\ \trenn
+    letzte Sitzung & 151 & 50 Lagen, davon 20 als feste Testlagen zurückgehalten \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Erste Modellprüfung}
+\label{sec:modellpruefung}
+
+Das erste Modell auf den 602 Episoden lernte sauber. Der Validierungsverlust sank bis zum Schluss
+ohne Anzeichen von Überanpassung und der mittlere Gelenkfehler lag bei \SI{0.008}{rad}. In der
+\ac{vm} mit Bildwiedergabe traf es unbekannte Lagen in der Mitte des Arbeitsraums im Median auf
+\SI{15}{\milli\metre} (\SIrange{5}{22}{\milli\metre}). Am fernen Rand gab es reproduzierbare
+Fehlgriffe um mehrere Zentimeter \quelle{Berichte/2026-11-10_Modellpruefung_Checkpoint_2026-11-09.pdf}.
+Zwei Befunde prägten das weitere Vorgehen:
+\begin{itemize}
+  \item 6 von 15 Fahrten gingen unter die Tischfläche. Der damalige Arbeitsraumschutz hätte keine
+    davon gestoppt. Der Tisch kam daraufhin in das Kollisionsmodell (\cref{sec:sicherheit}).
+  \item Bei Bauteilen mit \SIrange{0}{90}{\degree} Drehung waren die Demonstrationen zur Hälfte um
+    \ang{180} gedreht gegriffen. Für ein Bild gibt es also zwei richtige Antworten
+    (\cref{sec:dp,sec:drehbias}).
+\end{itemize}
+
+Ein zweiter Test lief mit allen 151 Episoden der letzten Sitzung, die das Modell nie gesehen hatte.
+In der \ac{vm} näherte es sich dem Greifpunkt im Median auf \SI{10.7}{\milli\metre}. In 81 von 151
+Fahrten ging die Werkzeugspitze aber unter die Tischfläche, meist kurz \emph{nach} dem Schließen
+beim seitlichen Wegfahren. 22 Fahrten wurden im Transport von der Sicherheitsgrenze abgebrochen
+\quelle{Berichte/2026-11-13_VM-Replay_Daten-2026-11-11.pdf}.
+
+\section{Nur bis zum Griff}
+\label{sec:nur-griff}
+
+Die Fehler nach dem Schließen hatten eine erkennbare Ursache. Am Greifpunkt steht der Arm in den
+Demonstrationen \SI{0.5}{\second} still, während der Greifer schließt. In diesem Stillstand ist der
+Zustand fast gleich, die Aktion aber mal \enquote{bleiben} und mal \enquote{losfahren}. Die
+gemittelten Aktionsfolgen ergeben daraus eine Abkürzung schräg nach unten. Dazu kam, dass der
+Transport zur Prüfvorrichtung der unsicherste Teil der gelernten Bahn war. Für ihn braucht die
+Policy keine Bildinformation, denn der Weg ist immer derselbe.
+
+Mit den vorhandenen Daten wurden deshalb Exportvarianten trainiert, die sich in genau einer
+Änderung unterscheiden. Verglichen wurden sie in der \ac{vm} auf 20 festen Testlagen
+\quelle{Berichte/Versuchsreihe_Policy-Varianten/}. Die wichtigste Variante ließ jede Episode drei
+Takte nach dem Schließbefehl enden. Den Transport übernimmt bei der Ausführung der Planer.
+\Cref{tab:nur-griff} zeigt den Effekt. Weitere Varianten (kürzere Pause am Greifpunkt, nur eine
+Greifdrehung, Helligkeitsaugmentierung) brachten keinen vergleichbaren Gewinn. Auffällig war,
+dass alle Varianten mit den Daten der letzten Sitzung schlechter trafen als ohne. Die Ursache
+wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Variante war deshalb
+\enquote{nur bis Griff} ohne diese Sitzung: \textbf{C2}.
+
+\begin{table}[H]
+  \centering
+  \caption[Wirkung von \enquote{nur bis Griff} in der VM]{Wirkung von \enquote{nur bis Griff} in
+  der \acs{vm} (59 Fahrten je Modell auf festen Testlagen). Annäherung: kleinster waagerechter
+  Abstand zum Greifpunkt rund um das Schließen, Median.}
+  \label{tab:nur-griff}
+  \small
+  \begin{tabularx}{\textwidth}{@{}X r r r r@{}}
+    \toprule
+    Modell & Annäherung & unter Tisch & Abbruch & Ende erreicht \\
+    \midrule
+    A: ganze Episode, alle Daten & \SI{15.3}{mm} & \SI{58}{\percent} & \SI{25}{\percent} & \SI{64}{\percent} \\ \trenn
+    C: nur bis Griff, alle Daten & \SI{17.5}{mm} & \SI{36}{\percent} & \SI{14}{\percent} & \SI{85}{\percent} \\ \trenn
+    C2: nur bis Griff, ohne letzte Sitzung & \SI{15.5}{mm} & \SI{47}{\percent} & \SI{7}{\percent} & \SI{90}{\percent} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\entscheidung{Aufgabe der Policy}{Policy greift, Planer transportiert: Episoden enden drei Takte
+nach dem Schließen}{ganze Aufgabe einschließlich Transport lernen}{Der Transport braucht keine
+Bildinformation und war der unsicherste Teil der gelernten Bahn. Der Stillstand am Greifpunkt ist
+mehrdeutig. Ohne den Transport sinken Tischfahrten und Abbrüche deutlich und fast alle Fahrten
+erreichen das Ende. Im zweiten Datensatz bestätigte sich das mit gleichen Daten: Nur bis Griff
+statt ganzer Episode verbesserte die Annäherung von \SI{19.6}{} auf \SI{14.2}{\milli\metre}. Der
+Anteil der Fahrten tiefer als \SI{10}{\milli\metre} unter dem Tisch sank von \SI{35}{} auf
+\SI{17}{\percent} (\cref{sec:g2}).}
+
+\section{C2 an der Anlage: der Fehler entsteht ganz unten}
+\label{sec:c2-anlage}
+
+C2 war das erste Modell an der realen Anlage. Gemessen wurde mit einem Probegriff: Die Lage des
+Bauteils ist bekannt, die Policy fährt selbst an und wird kurz über dem Bauteil angehalten. Aus
+dem Rest ihrer Aktionsfolge wird bestimmt, wo sie gegriffen hätte. Danach greift der Planer und
+legt das Bauteil an eine neue Lage \quelle{Berichte/2026-11-16_Anlagentest_var_C2.pdf}.
+
+Der vorhergesagte Greifpunkt lag im Median \SI{8.7}{\milli\metre} daneben
+(\SIrange{1.0}{18.0}{\milli\metre}). Damals galt ein Griff mit höchstens \SI{10}{\milli\metre}
+waagerechtem Abstand als Erfolg, das erreichten 5 von 8 Probegriffen. Gemessen am tatsächlichen
+Spiel von \SI{2.45}{\milli\metre} je Backe reicht das bei Weitem nicht. \Cref{fig:c2-versatz}
+zeigt deshalb den Versatz quer zu den Backen und wo er entsteht. Bis \code{PRE_PICK},
+\SI{5}{\centi\metre} über dem Greifpunkt, ändert er sich nur langsam. Darunter zögert die Policy und
+driftet in vier von neun Fahrten innerhalb weniger Takte auf \SIrange{11}{23}{\milli\metre} zur
+Seite. Nur drei Fahrten stehen am Ende innerhalb des Spiels.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{c2_quer_hoehe.pdf}
+  \caption[Versatz quer zu den Backen über der Höhe, C2 an der Anlage]{Versatz des gemessenen
+  \acs{tcp} quer zu den Backen über der Höhe, je Fahrt mit C2 an der Anlage (9 Fahrten auf 5
+  Lagen, Punkt: Halt der Fahrt). Im grünen Band setzt keine Backe auf.}
+  \label{fig:c2-versatz}
+\end{figure}
+
+Genau diese Zustände kommen in den Demonstrationen nicht vor, denn dort hat der Trichter das
+Rauschen auf den letzten Zentimetern auf null gedämpft (\cref{sec:rauschen}). Offline lag die
+Vorhersage in den letzten \SI{20}{\milli\metre} auch an einem neuen Tag nur
+\SIrange{2.2}{2.4}{\milli\metre} von der Aufnahme entfernt. Die Abweichung an der Anlage entsteht
+also nicht durch ein anders aussehendes Bild. Sie entsteht im geschlossenen Kreis, in Zuständen, die
+die Policy selbst herbeiführt \quelle{Berichte/2026-11-16_Kameraempfindlichkeit_var_C2.pdf}. Daraus
+folgten der gezielte Versatz im Anflug für die nächste Aufnahme (\cref{sec:rauschen}) und später
+\ac{dagger} (\cref{sec:dagger}).
+
+\section{Falsche Drehung und Gewichtung}
+\label{sec:drehbias}
+
+An der Anlage zeigte C2 einen zweiten Fehler, diesmal bei der Drehung des Greifers. Zwischen
+Startstellung und Griff muss sich das Werkzeug je nach Lage des Bauteils um die Hochachse drehen,
+mal in die eine Richtung (im Folgenden \emph{plus}) und mal in die andere (\emph{minus}). Bei Lagen,
+die eine Drehung nach minus verlangten, drehte C2 im Median \ang{31} zu wenig. Bei Plus-Lagen fehlten
+nur \ang{3}.
+
+Die Ursache lag in den Demonstrationen. \SI{62}{\percent} von ihnen verlangten eine Plus-Drehung,
+nur \SI{25}{\percent} eine Minus-Drehung (\cref{fig:drehbias}). Die Policy hatte also weit häufiger
+gesehen, wie nach plus gedreht wird. Nach minus drehte sie zu zaghaft. Entstanden war diese
+Schieflage bei der automatischen Lagenwahl. Die Drehung neuer Lagen wurde gleichmäßig um die Drehung
+der \emph{geteachten} Lage verteilt. Diese war gegenüber der Startstellung der Policy aber selbst
+schon nach plus gedreht. Gemessen an der Startstellung, von der aus die Policy dreht, überwogen
+deshalb die Plus-Lagen. Richtig wäre eine Verteilung um die Startstellung gewesen
+\quelle{Berichte/2026-11-17_Drehbias_C3.pdf}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{versuche/drehbias_verteilung.png}
+  \caption[Verteilung der Drehungen im ersten Datensatz]{Verteilung der nötigen Drehung zwischen
+  Start und Griff in den 602 Demonstrationen des ersten Datensatzes.}
+  \label{fig:drehbias}
+\end{figure}
+
+Mit denselben Daten wurden zwei Gegenmaßnahmen trainiert. \textbf{C3} zieht Minus-Episoden im
+Training \num{2.83}-mal häufiger (Gewichtung). \textbf{C3a} lässt 238 Plus-Episoden weg
+(Ausdünnen). Gewichten wirkte besser: C3 wollte bei Minus-Lagen im Median \ang{15} mehr drehen,
+C3a nur \ang{9}. C3a verlor zudem durch die fehlenden Daten an Genauigkeit. Der Bias erklärte aber
+nur einen Teil des Fehlers. Die ganze Drehung geschieht in der Gelenkfahrt bis \code{ANFLUG}.
+Darunter dreht keine Demonstration mehr und die Policy holt fehlende Drehung dort nicht nach. Keiner
+der Tests ohne Anlage konnte den Drehfehler vorhersagen.
+
+\entscheidung{Umgang mit dem Drehbias}{für den nächsten Datensatz die Drehung um die
+Startstellung verteilen und zusätzlich gezielte Drehversätze im Anflug einspielen, Gewichtung nur
+als Behelf für alte Daten}{nachträglich gewichten (C3) oder ausdünnen (C3a)}{Gewichten hilft,
+ersetzt aber fehlende Beispiele nicht. Ausdünnen kostet Daten und Genauigkeit. Ein ausgeglichener
+Datensatz ist der saubere Weg und kostet bei der Aufnahme nichts.}
+
+\section{Zu dunkle Bilder}
+\label{sec:licht}
+
+Das Objektiv der Handgelenkkamera ist auf Schärfentiefe ausgelegt und lässt wenig Licht durch
+(\cref{sec:kameras}). Kurz vor dem Greifen schatten Arm und Greifer zusätzlich das Deckenlicht ab.
+Die Bilder waren deshalb genau dort dunkel und verrauscht, wo die Handgelenkkamera am wichtigsten
+ist. Wie wichtig sie dort ist, zeigt ein Ausblendversuch: Bei ausgeblendeter Handgelenkkamera
+änderte sich die Vorhersage am Griff um bis zu \SI{18}{\milli\metre}, bei ausgeblendeter Draufsicht
+dagegen vor allem im Anflug.
+
+Seit dem zweiten Datensatz sitzt deshalb eine Leuchte an der Handgelenkkamera. Über alle Bilder
+stieg die mittlere Helligkeit damit von 15 auf 33 von 255 und die Streuung der Grauwerte als Maß
+für den Kontrast von 19 auf 34. Am Greifpunkt ist der Unterschied am größten
+(\cref{fig:licht}). Die Leuchte ist eine der Änderungen, die einen neuen Datensatz nötig machten,
+denn mit Licht sehen die Bilder anders aus als alle bisherigen.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{licht_vergleich.png}
+  \caption[Handgelenkbild am Greifpunkt ohne und mit Leuchte]{Bild der Handgelenkkamera im Moment
+  des Schließens, links aus dem ersten Datensatz ohne Leuchte, rechts aus dem zweiten mit Leuchte
+  (unbearbeitet, wie es die Policy sieht).}
+  \label{fig:licht}
+\end{figure}
+
+\todo[inline]{Fotos vom Aufbau mit und ohne Leuchte an der Handgelenkkamera einfügen.}

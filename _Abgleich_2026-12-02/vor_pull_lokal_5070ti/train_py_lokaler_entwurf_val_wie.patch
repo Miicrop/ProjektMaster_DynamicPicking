@@ -1,0 +1,69 @@
+﻿diff --git a/code/m4_behavior_cloning/apps/train.py b/code/m4_behavior_cloning/apps/train.py
+index e2bd99b..309c302 100644
+--- a/code/m4_behavior_cloning/apps/train.py
++++ b/code/m4_behavior_cloning/apps/train.py
+@@ -60,6 +60,11 @@ def parse_args(argv=None):
+                      help="beim Export nur Episoden mit Erfolgs-Label")
+     src.add_argument("--val-fraction", type=float, default=0.1,
+                      help="Anteil Episoden fuer die Validierung (0 = keine)")
++    src.add_argument("--val-wie", dest="val_wie", default=None, metavar="TRAIN_CONFIG",
++                     help="Aufteilung eines frueheren Trainings uebernehmen (dessen train_config.json): "
++                          "dessen Episoden bleiben auf ihrer Seite, nur neue Episoden werden mit "
++                          "--val-fraction/--seed aufgeteilt. Fuer --init-from mit DAgger-Daten, sonst "
++                          "laege Val des Startmodells im Training")
+     parser.add_argument("--out", required=True)
+ 
+     hw = parser.add_argument_group("Hardware")
+@@ -213,6 +218,36 @@ def split_episodes(n_episodes, fraction, seed, groups=None):
+     return train, val
+ 
+ 
++def _episode_keys(export_info):
++    """Herkunft je Episode (Aufzeichnungsordner, Episodenordner) -- gleich in jedem Export."""
++    return [(Path(ep["source"]).as_posix().rstrip("/"), ep["source_dir"])
++            for ep in export_info["episodes"]]
++
++
++def split_like(train_config, export_info, fraction, seed, groups=None):
++    """Aufteilung eines frueheren Trainings auf einen erweiterten Datensatz uebertragen.
++
++    Episoden, die im frueheren Datensatz vorkamen, bleiben auf ihrer Seite
++    (zugeordnet ueber Quellordner + Episodenordner, nicht ueber den Index).
++    Nur die neuen Episoden werden mit :func:`split_episodes` aufgeteilt.
++    """
++    cfg = json.loads(Path(train_config).read_text(encoding="utf-8"))
++    old_info = lerobot_io.read_export_info(Path(cfg["dataset"]))
++    old_keys = _episode_keys(old_info)
++    old_val = {old_keys[i] for i in cfg["val_episodes"]}
++    old_train = {old_keys[i] for i in cfg["train_episodes"]}
++    keys = _episode_keys(export_info)
++    new_idx = [k for k, key in enumerate(keys) if key not in old_val and key not in old_train]
++    sub_groups = [groups[k] for k in new_idx] if groups else None
++    sub_train, sub_val = split_episodes(len(new_idx), fraction, seed, groups=sub_groups)
++    val = sorted([k for k, key in enumerate(keys) if key in old_val] + [new_idx[i] for i in sub_val])
++    train = sorted([k for k, key in enumerate(keys) if key in old_train] + [new_idx[i] for i in sub_train])
++    missing = len(old_val | old_train) - (len(keys) - len(new_idx))
++    info = {"alt_val": len(val) - len(sub_val), "alt_train": len(train) - len(sub_train),
++            "neu_val": len(sub_val), "neu_train": len(sub_train), "alt_fehlen": missing}
++    return train, val, info
++
++
+ def single_value(consistency, key):
+     values = consistency.get(key) or {}
+     if len(values) == 1:
+@@ -303,8 +338,13 @@ def main(argv=None):
+                      for ep in export_info["episodes"]]
+     if len(repeat_groups) != meta.total_episodes:
+         repeat_groups = None
+-    train_eps, val_eps = split_episodes(meta.total_episodes, args.val_fraction, args.seed,
+-                                        groups=repeat_groups)
++    if args.val_wie:
++        train_eps, val_eps, val_wie_info = split_like(args.val_wie, export_info, args.val_fraction,
++                                                      args.seed, repeat_groups)
++        print("Aufteilung wie %s: %s" % (args.val_wie, val_wie_info))
++    else:
++        train_eps, val_eps = split_episodes(meta.total_episodes, args.val_fraction, args.seed,
++                                            groups=repeat_groups)
+     deltas = diffusion.delta_timestamps(policy_cfg, cameras)
+     train_ds = LeRobotDataset(repo_id, root=dataset_root, episodes=train_eps, delta_timestamps=deltas,
+                               image_transforms=licht_transforms() if args.licht_augment else None)

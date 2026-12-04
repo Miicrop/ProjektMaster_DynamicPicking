@@ -1,0 +1,154 @@
+{
+  "schema_version": 2,
+  "rate_hz": 15.0,
+  "features": {
+    "observation.state": {
+      "shape": [
+        14
+      ],
+      "dtype": "float32",
+      "layout": [
+        [
+          "joints",
+          6
+        ],
+        [
+          "tcp_pos",
+          3
+        ],
+        [
+          "tcp_quat",
+          4
+        ],
+        [
+          "gripper",
+          1
+        ]
+      ]
+    },
+    "action": {
+      "shape": [
+        7
+      ],
+      "dtype": "float32",
+      "layout": [
+        [
+          "joints",
+          6
+        ],
+        [
+          "gripper",
+          1
+        ]
+      ]
+    },
+    "aux.joints_ideal": {
+      "shape": [
+        6
+      ],
+      "dtype": "float32"
+    },
+    "aux.joints_command": {
+      "shape": [
+        6
+      ],
+      "dtype": "float32"
+    },
+    "aux.pose_ideal": {
+      "shape": [
+        7
+      ],
+      "dtype": "float32"
+    },
+    "aux.pose_noisy": {
+      "shape": [
+        7
+      ],
+      "dtype": "float32"
+    },
+    "aux.sync_ok": {
+      "shape": [
+        1
+      ],
+      "dtype": "bool"
+    },
+    "next.done": {
+      "shape": [
+        1
+      ],
+      "dtype": "bool"
+    },
+    "observation.images.wrist": {
+      "shape": [
+        240,
+        320,
+        3
+      ],
+      "dtype": "uint8"
+    },
+    "observation.images.scene": {
+      "shape": [
+        240,
+        320,
+        3
+      ],
+      "dtype": "uint8"
+    }
+  },
+  "cameras": [
+    "wrist",
+    "scene"
+  ],
+  "episodes": [
+    {
+      "dir": "ep_00000",
+      "length": 133,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00001",
+      "length": 133,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00002",
+      "length": 133,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00003",
+      "length": 114,
+      "discarded": true
+    },
+    {
+      "dir": "ep_00004",
+      "length": 135,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00005",
+      "length": 135,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00006",
+      "length": 135,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00007",
+      "length": 135,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00008",
+      "length": 135,
+      "discarded": false
+    },
+    {
+      "dir": "ep_00009",
+      "length": 135,
+      "discarded": false
+    }
+  ]
+}

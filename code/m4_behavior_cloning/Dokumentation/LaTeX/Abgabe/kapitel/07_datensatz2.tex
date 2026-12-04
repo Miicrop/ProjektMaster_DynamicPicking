@@ -1,0 +1,182 @@
+﻿\chapter{Problem 3: Zweiter Datensatz, Pendeln und DAgger}
+\label{ch:datensatz2}
+
+\section{Neue Standards für die Aufnahme}
+\label{sec:standards}
+
+Aus den Befunden mit dem ersten Datensatz wurden Standards für einen neuen Datensatz abgeleitet.
+Weil sich damit Licht und Tempo ändern und die Policy beides mitlernt, ließen sich die neuen Daten
+nicht mit den alten mischen. Es wurde deshalb ein vollständig neuer Datensatz aufgenommen:
+\begin{itemize}
+  \item Drehung neuer Lagen um die Startstellung verteilt (\cref{sec:drehbias}),
+  \item gezielter Versatz und Drehversatz im Anflug (\cref{sec:rauschen,sec:c2-anlage}),
+  \item Leuchte an der Handgelenkkamera, Weißabgleich fest (\cref{sec:licht}),
+  \item Aufnahme nur bis zum Griff, danach zu einem gemeinsamen Endpunkt über der Tischmitte statt
+    zur Prüfvorrichtung (\cref{sec:nur-griff}),
+  \item Endanflug \SI{0.02}{} statt \SI{0.05}{\metre\per\second}.
+\end{itemize}
+
+\entscheidung{Tempo im Endanflug}{\SI{0.02}{\metre\per\second}}{\SI{0.05}{\metre\per\second}
+beibehalten oder mehrere Geschwindigkeiten aufnehmen und vergleichen}{Getroffen als \emph{Annahme},
+dass langsamer besser ist: mehr Takte mit Bildern unmittelbar über dem Bauteil, weniger verwischte
+Bilder, weniger Nachlauf beim Abstieg (\SI{1.1}{} statt \SI{3.2}{\milli\metre},
+\cref{sec:nachlauf}). Mehrere Datensätze mit verschiedenem Tempo aufzunehmen und zu vergleichen, war
+in der verfügbaren Zeit nicht möglich. Gemessen wurde nur der Nachlauf. Ob
+\SI{0.02}{\metre\per\second} besser ist als ein Zwischenwert, ist nicht belegt.}
+
+Der zweite Datensatz umfasst 399 Episoden aus einer ersten und 180 aus einer zweiten Sitzung mit
+denselben Einstellungen. Eine kurze Testaufnahme mit \SI{0.03}{\metre\per\second} ging nicht in das
+Training ein.
+
+\section{Modelle G und G2, Lernkurve}
+\label{sec:g2}
+
+Auf den ersten 399 Episoden wurden \textbf{G} (ganze Episoden) und \textbf{G2} (nur bis Griff)
+trainiert. Auf denselben 39 Validierungsfahrten in der \ac{vm} bestätigte sich
+\cref{sec:nur-griff}: Die Annäherung an den Greifpunkt sank von \SI{19.6}{} auf
+\SI{14.2}{\milli\metre} und der Anteil innerhalb \SI{10}{\milli\metre} stieg von \SI{10}{} auf
+\SI{44}{\percent}.
+
+Ein neues Problem kam vom Drehversatz im Anflug. In diesen Episoden ist das Werkzeug absichtlich
+verdreht, die gespeicherte Aktion zeigt aber schon auf die ideale, unverdrehte Bahn. Am letzten
+Handgelenk (Gelenk~6) liegen Iststellung und Aktion dadurch bis zu \SI{0.5}{rad} auseinander. Die
+Policy lernt solche großen Schritte als normale Aktion. Bei der Ausführung lehnt die
+Sicherheitsschicht aber jedes Ziel ab, das mehr als \SI{0.35}{rad} von der Iststellung entfernt ist
+(\cref{sec:sicherheit}). Der Drehversatz wurde deshalb nicht mehr sprunghaft, sondern geglättet auf-
+und abgebaut. Die großen Schritte wurden dadurch seltener, verschwanden aber nicht ganz.
+
+Offen war, ob rund 400 Episoden für eine gute Policy schon reichen. Dafür wurde eine Lernkurve
+aufgenommen. Zusätzlich zu G2 wurden zwei Modelle auf nur 50 und \SI{75}{\percent} der
+Trainingslagen trainiert und auf denselben Validierungsfahrten verglichen (\cref{tab:lernkurve}).
+Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. Sie
+flachte aber nicht ab: Der Anteil der Fahrten innerhalb \SI{10}{\milli\metre} stieg von 75 auf
+\SI{100}{\percent} der Daten sogar stärker als von 50 auf \SI{75}{\percent}. Den größten Gewinn hatten die Fahrten mit Versatz, denn
+Korrekturen brauchen mehr Beispiele als die gerade Anfahrt. Deshalb wurde der Datensatz um 180
+Episoden erweitert. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist nicht
+belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreicht war.
+
+\begin{table}[H]
+  \centering
+  \caption[Lernkurve auf dem zweiten Datensatz]{Lernkurve auf dem zweiten Datensatz (\acs{vm},
+  39 Validierungsfahrten, Annäherung als Median)}
+  \label{tab:lernkurve}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    Trainingsdaten & Episoden & Gelenkfehler Val. & Annäherung & $\le$ \SI{10}{mm} \\
+    \midrule
+    \SI{50}{\percent} & 179 & \SI{0.0090}{rad} & \SI{23.2}{mm} & \SI{7}{\percent} \\
+    \SI{75}{\percent} & 272 & \SI{0.0069}{rad} & \SI{16.8}{mm} & \SI{21}{\percent} \\
+    \SI{100}{\percent} (G2) & 360 & \SI{0.0058}{rad} & \SI{14.2}{mm} & \SI{44}{\percent} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Vergleich an der Anlage}
+\label{sec:vergleich}
+
+Ab hier wurden Modelle direkt an der Anlage verglichen. Ein eigener Reiter der Oberfläche
+(\cref{ch:oberflaeche}) legt das Bauteil automatisch auf ein Raster von Lagen und lässt auf jeder
+Lage jedes Modell einmal fahren, unter gleichem Licht in derselben Sitzung. Die Lage ist bekannt
+und die Policy wird \SI{1}{\milli\metre} über der Oberkante angehalten. Bewertet wird mit der
+Griffprüfung aus \cref{ch:aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen hätte.
+
+\section{Pendeln und Glättung}
+\label{sec:pendeln}
+
+An der Anlage ruckelte der Arm sichtbar, vor allem über dem Bauteil. Schon innerhalb einer
+Aktionsfolge sind die Sollwerte nicht ganz glatt und jede neue Vorhersage weicht etwas von der
+vorigen ab. Das Mitteln dämpft das, beseitigt es aber nicht. Der Arm folgt den Sprüngen, die Bilder
+wackeln und die Policy reagiert auf das Wackeln. Der gesendete Sollwert läuft deshalb über einen
+Tiefpass erster Ordnung:
+\begin{equation}
+  q^{\text{send}}_t = a \, q^{\text{Ziel}}_t + (1 - a) \, q^{\text{send}}_{t-1}, \qquad 0 < a \le 1 .
+  \label{eq:tiefpass}
+\end{equation}
+Bei Fahrten desselben Modells an der Anlage sank das Ruckeln (Median der zweiten Differenz der
+\ac{tcp}-Position je Takt) von \SI{3.22}{\milli\metre} ohne Glättung auf \SI{1.49}{\milli\metre}
+mit $a = \num{0.5}$ und \SIrange{1.00}{1.19}{\milli\metre} mit $a = \num{0.25}$
+(\cref{fig:glaettung}).
+
+\entscheidung{Glättung}{Tiefpass mit $a = \num{0.5}$}{keine Glättung oder stärkere ($a =
+\num{0.25}$)}{Die Glättung halbiert das Ruckeln. Ihr Preis ist zusätzlicher Nachlauf: Je stärker
+geglättet wird, desto mehr läuft der Arm der Policy hinterher. Bild und Zustand passen dann
+schlechter zur Aktion (\cref{sec:nachlauf}). Mit $a = \num{0.25}$ sank das Ruckeln nur noch wenig
+weiter. Die Wirkung auf die Griffe zeigt \cref{sec:stufen-glaettung}.}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../../../Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glaettung.png}
+  \caption[Fahrten mit und ohne Glättung]{Seitenansicht echter Fahrten über dem Bauteil ohne
+  Glättung, mit $a = \num{0.5}$ und mit $a = \num{0.25}$}
+  \label{fig:glaettung}
+\end{figure}
+
+\section{DAgger}
+\label{sec:dagger}
+
+Die Policy korrigierte auf den letzten Zentimetern kaum, weil die Daten dort keine Korrekturen
+enthalten. \ac{dagger} sollte sie nachliefern (\cref{sec:bc}). Die Policy fährt selbst an und hält in
+einer einstellbaren Höhe über dem Bauteil. Dann übernimmt der Planer als Experte: Er korrigiert in
+dieser Höhe Lage und Drehung auf den bekannten Greifpunkt, senkt ab, greift und legt um. Für den
+Teil, den die Policy gefahren ist, werden die Aktionen auf die ideale Bahn umgeschrieben. So zeigen
+sie, wohin die Policy hätte fahren sollen.
+
+\paragraph{Zwei Runden.} DAgger lief in zwei Runden, die sich vor allem in der Höhe der Übernahme
+unterscheiden (\cref{tab:dagger}). In \textbf{Runde~1} übernahm der Experte schon rund
+\SI{19}{\milli\metre} über dem Greifpunkt. 40 dieser Fahrten kamen zusammen mit den 180 neuen
+Demonstrationen in \textbf{G2b} (619 Episoden). In \textbf{Runde~2} übernahm er erst rund
+\SI{10}{\milli\metre} über dem Greifpunkt, etwa \SI{3}{\milli\metre} über der Oberkante. Gefahren
+wurde Runde~2 einmal mit G2 und einmal mit G2b. Beide Modelle wurden anschließend mit den neuen
+Fahrten 3000 Schritte nachtrainiert (\textbf{G2-D}, \textbf{G2b-D}).
+
+\begin{table}[H]
+  \centering
+  \caption[Zwei DAgger-Runden und ihr Ergebnis]{Zwei DAgger-Runden und ihr Ergebnis. Übernahme:
+  Höhe über dem Greifpunkt, ab der der Experte fährt. Korrektur: waagerechter Weg des Experten nach
+  der Übernahme (Median). Griffe: Vergleich auf 15 Lagen, je Modell eine Fahrt, Kriterien wie in
+  \cref{ch:aufgabe}.}
+  \label{tab:dagger}
+  \small
+  \begin{tabularx}{\textwidth}{@{}X r r r l r@{}}
+    \toprule
+    Runde, gefahren mit & Fahrten & Übernahme & Korrektur & Modell & Griffe frei / streng \\
+    \midrule
+    Runde 1, G2 & 40 & \SI{\approx 19}{mm} & \SI{2.9}{mm} & G2b & 11 / 10 \\
+    Runde 2, G2 & 50 & \SI{\approx 10}{mm} & \SI{3.2}{mm} & G2-D & 9 / 4 \\
+    Runde 2, G2b & 50 & \SI{\approx 10}{mm} & \SI{2.0}{mm} & G2b-D & 8 / 7 \\
+    \midrule
+    zum Vergleich ohne DAgger & & & & G2 & 8 / 3 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Runde~2 brachte keinen Gewinn. G2-D griff quer etwas genauer, pendelte dafür in allen Höhen etwa
+doppelt so weit seitlich und brauchte rund 30 Takte mehr. G2b-D war eher schlechter als G2b und
+zögerte länger. Die späte Übernahme bringt der Policy bei, kurz vor dem Bauteil seitlich
+nachzusetzen. Mit einem unsicheren Bild wird daraus ein Hin und Her. Außerdem griff G2b bereits
+recht genau. Die Hälfte seiner DAgger-Fahrten wäre auch ohne Experten gelungen und
+\SI{40}{\percent} der Korrekturen waren kleiner als \SI{1.5}{\milli\metre}. Viel Neues enthielten
+diese Fahrten für die Policy nicht \quelle{Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md}.
+
+\entscheidung{Aufteilung beim Nachtraining}{Validierungsepisoden des Startmodells bleiben Validierung,
+nur neue Episoden werden aufgeteilt}{neu zufällig aufteilen}{Sonst landen Validierungsepisoden des
+Startmodells im Training. Das macht die Policy nicht schlechter, schönt aber die Kennzahl, mit der
+Modelle verglichen werden.}
+
+\section{Datenmenge oder DAgger?}
+\label{sec:g2c}
+
+G2b unterscheidet sich von G2 in zwei Dingen zugleich: 180 Demonstrationen mehr und 40
+DAgger-Episoden. Um beides zu trennen, wurde \textbf{G2c} trainiert, mit denselben 579
+Demonstrationen wie G2b, aber ohne DAgger. Auf 50 Lagen griff G2c in 30 Fällen frei, G2b in 33.
+Paarweise gewann G2b 9 Lagen und verlor 6. Das liegt in der Streuung. Der Gewinn von G2 zu G2b kommt
+also eher von den zusätzlichen Demonstrationen als von DAgger.
+
+Echte Griffe von G2b bis ganz nach unten zeigten, wo die verbleibenden Fehler entstehen. Unterhalb
+der Oberkante machte die Policy in drei bis fünf Takten seitliche Sprünge von
+\SIrange{4}{10}{\milli\metre}. Gleichzeitig stieg die Streuung der überlappenden Vorhersagen von etwa
+\SI{0.005}{} auf \SIrange{0.02}{0.1}{rad}. Diesen Bereich sieht weder ein Probegriff noch eine
+DAgger-Fahrt, weil beide darüber anhalten. DAgger konnte ihn deshalb nicht verbessern. Die letzten
+Millimeter bleiben ohne Korrekturbeispiele. Daraus folgte der geplante Endabstieg
+(\cref{sec:endabstieg}).

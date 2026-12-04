@@ -1,0 +1,258 @@
+\chapter{Umsetzung}
+\label{ch:umsetzung}
+
+\Cref{fig:kette} zeigt die Kette von Modul~4. Jeder Schritt ist ein eigenes Programm, das auch
+aus der Bedienoberfläche aufgerufen wird (\cref{ch:oberflaeche}). Jeder Schritt schreibt seine
+Einstellungen in seine Ausgabe.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small, node distance=4mm and 5mm,
+      st/.style={draw, rounded corners=1.5mm, fill=blue!8, align=center, minimum height=11mm,
+                 text width=22mm},
+      da/.style={draw, fill=black!5, align=center, minimum height=8mm, text width=22mm,
+                 font=\scriptsize},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[st] (rec) {Aufnahme\\(Planer + Rauschen)};
+    \node[st, right=of rec] (exp) {Export\\(LeRobot)};
+    \node[st, right=of exp] (tr) {Training\\(Diffusion Policy)};
+    \node[st, right=of tr] (inf) {Ausführung\\(Policy-Takt)};
+    \draw[arr] (rec) -- (exp); \draw[arr] (exp) -- (tr); \draw[arr] (tr) -- (inf);
+    \node[da, below=of rec] (d1) {Episoden};
+    \node[da, below=of exp] {Datensatz + Herkunft};
+    \node[da, below=of tr] {Modell + Einstellungen};
+    \node[da, below=of inf] (d4) {Fahrten, Vergleiche};
+    \draw[arr, densely dashed] (d4.south) -- ++(0,-5mm) -| node[pos=0.25, below, font=\scriptsize]
+      {DAgger: Korrekturen der Fahrten zurück in den Datensatz} (d1.south);
+  \end{tikzpicture}
+  \caption[Kette von der Aufnahme bis zur Ausführung]{Kette von der Aufnahme bis zur
+  Ausführung. Bei jedem Übergang wird geprüft, ob Takt, Kameras, Bildgröße, Tempo und Override
+  zusammenpassen.}
+  \label{fig:kette}
+\end{figure}
+
+% ==============================================================================
+\section{Beobachtung und Aktion}
+\label{sec:beob-aktion}
+
+In jedem Takt erhält die Policy die letzten zwei Beobachtungen. Jede besteht aus zwei Kamerabildern
+mit $240 \times 320$ Pixeln und 14 Zustandswerten (sechs Gelenkwinkel, Position und Orientierung des
+\ac{tcp}, Greifer). Zwei Beobachtungen geben der Policy die Richtung der Bewegung, die ein einzelner
+Zustand nicht enthält. Ausgegeben werden 16 Aktionen, jede aus sechs absoluten Gelenk-Sollwinkeln und
+dem Greiferbefehl. Absolute Gelenkwinkel entsprechen eins zu eins dem Befehl \code{servo_j}. Im
+Echtzeittakt ist damit keine inverse Kinematik nötig.
+
+\entscheidung{Takt der Policy}{\SI{15}{\hertz}}{\SIrange{5}{10}{\hertz} (gröbere Bewegung) oder
+\SI{30}{\hertz} und mehr (doppelte Datenmenge, Vorhersage müsste doppelt so schnell sein)}{Der Takt
+liegt im üblichen Bereich der LeRobot-Policies. Mit zwei Kameras, Netzwerkaufrufen und einer
+Vorhersage von \SIrange{77}{115}{\milli\second} ist er sicher erreichbar (\cref{sec:ausfuehrung}).
+Die Steuerung braucht dichtere Sollwerte. Sie werden deshalb auf \SI{60}{\hertz} interpoliert
+(\cref{ch:zittern}).}
+
+% ==============================================================================
+\section{Demonstrationen mit dem Bahnplaner}
+\label{sec:planer}
+
+Üblich ist es, Demonstrationen von einem Menschen vorführen zu lassen, per Gamepad oder durch
+Handführung. In Modul~4 teacht der Mensch nur wenige Punkte. Die Fahrt selbst führt ein Bahnplaner
+aus und dabei wird aufgezeichnet.
+
+\entscheidung{Herkunft der Demonstrationen}{Bahnplaner mit eingespeistem Rauschen}{Teleoperation
+per Gamepad oder Handführung}{Die Policy lernt das Tempo aus dem Abstand zweier Aktionen mit. Ein
+Mensch fährt jedes Mal anders schnell und zögert. Die Policy würde das Zögern mitlernen. Der Planer
+fährt gleichmäßig und kennt die ideale Bahn. Er kann deshalb gezielt gestört werden, ohne dass die
+richtige Aktion verloren geht. Nach dem Teachen nimmt die Anlage viele Episoden ohne Eingriff auf.}
+
+\paragraph{Ablauf.} Geteacht werden der Greifpunkt \code{PICK} und die Startstellung
+\code{CLEAR_FOV}, die das Bild der Draufsicht freigibt. \code{ANFLUG} und \code{PRE_PICK} liegen
+\SI{15}{} bzw.\ \SI{5}{\centi\metre} senkrecht darüber. Bis \code{ANFLUG} fährt der Arm eine
+Gelenkfahrt mit der ganzen Drehung. Danach senkt er senkrecht ab, schließt, wartet
+\SI{0.5}{\second} und hebt an. Der Transfer läuft mit \SI{0.15}{\metre\per\second}, der Endanflug
+mit \SI{0.02}{\metre\per\second} (im ersten Datensatz \SI{0.05}{}, \cref{sec:standards}). An
+Durchfahrpunkten wird überschliffen, weil die Policy an einem echten Haltepunkt nicht
+unterscheiden kann, ob sie stehen bleiben oder losfahren soll (\cref{sec:drei-stufen}).
+
+\paragraph{Lagen.} Nach jeder Episode legt der Arm das Bauteil zurück. Nach einigen Episoden legt er
+es an eine neue Lage. Sie wird über eine Abdeckungskarte innerhalb des geteachten Tischbereichs,
+außerhalb von Sperrzonen und mit Abstand zu allen bisherigen Lagen gezogen. Weil der Roboter die
+Lage selbst hergestellt hat, ist sie exakt bekannt. Das ist die Grundlage aller Messungen mit
+bekannter Lage (\cref{ch:genauigkeit}). Jede geplante Bahn wird vor der Fahrt gegen Achsgrenzen,
+Gelenksprünge, Tisch und Hindernisse geprüft und bei einer Verletzung neu gezogen.
+
+% ==============================================================================
+\section{Eingespeistes Rauschen und Trichter}
+\label{sec:rauschen}
+
+Während der Fahrt wird die Bahn des \ac{tcp} ausgelenkt. Gespeichert werden der ausgelenkte
+Zustand mit seinen Bildern und als Aktion der nächste Punkt der \emph{idealen} Bahn. Aus diesen
+Paaren lernt die Policy zurückzusteuern (\cref{fig:trichter}). Position und Drehung werden mit je
+einem geglätteten \ac{ou}-Prozess~\cite{uhlenbeck1930} ausgelenkt (Amplitude
+\SI{15}{\milli\metre} bzw.\ \SI{0.05}{rad}, Zeitkonstante \SI{0.8}{\second}). Die Stärke wird je
+Episode zufällig zwischen 0 und 1 gezogen. Die Amplitude liegt bewusst im Zentimeterbereich: Wenige
+Millimeter wären im Bild kaum von Bildrauschen zu unterscheiden.
+
+\entscheidung{Raum des Rauschens}{kartesisch auf die \ac{tcp}-Pose, Umrechnung per inverser
+Kinematik}{Rauschen direkt auf die Gelenkwinkel (einfacher)}{Im Gelenkraum hängt die Auslenkung
+des Werkzeugs von der Armstellung ab: Dasselbe Rauschen am Schultergelenk verschiebt das Werkzeug
+viel stärker als am Handgelenk. Grenzen in fester Richtung, etwa höchstens wenige Millimeter zum
+Tisch hin, wären nicht einzuhalten.}
+
+\paragraph{Vorstudie.} Ob sich das Rauschen lohnt, wurde vor der ersten Aufnahme mit einem
+einfachen Netz ohne Bilder in einer kinematischen Simulation geprüft. Ohne Rauschen gelangen
+\SI{32}{\percent} der Griffe (mit seitlichen Stößen \SI{12}{\percent}), mit Rauschen je Episode
+zufälliger Stärke \SI{92}{\percent} bzw.\ \SI{93}{\percent}
+\quelle{Berichte/2026-09-16_Rauschstudie.pdf}. Das ist nur der Richtung nach übertragbar, hat die
+Grundentscheidung aber getragen.
+
+\paragraph{Trichter.} Kurz vor dem Greifen muss die Bahn genau sein, sonst stößt eine Backe an das
+Bauteil. Das Rauschen wird deshalb ab \SI{15}{\centi\metre} vor dem Greifpunkt gedämpft und ist ab
+\SI{2}{\centi\metre} null. Ab dem zweiten Datensatz fährt zusätzlich die Hälfte der Episoden mit
+einem gezielten seitlichen Versatz von \SIrange{5}{10}{\milli\metre} und einer Drehung von
+\SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:c2-anlage}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small, x=1cm, y=0.8cm]
+    \fill[blue!8] (0,1) -- (6.5,1) -- (9.3,0) -- (6.5,-1) -- (0,-1) -- cycle;
+    \draw[blue!40, densely dashed] (0,1) -- (6.5,1) -- (9.3,0) -- (6.5,-1) -- (0,-1);
+    \fill[red!10] (9.3,-1.05) rectangle (10,1.05);
+    \node[font=\scriptsize, red!60!black] at (9.65,1.35) {keine Korrektur};
+    \draw[thick] (0,0) -- (10,0);
+    \fill (0,0) circle (2pt) node[left] {Start};
+    \fill (10,0) circle (2pt) node[right] {Greifpunkt};
+    \draw[red!70!black, thick] plot[smooth, tension=0.7] coordinates
+      {(0,0) (0.9,0.45) (1.8,0.75) (2.7,0.3) (3.6,-0.5) (4.5,-0.8) (5.4,-0.2) (6.3,0.55)
+       (7.2,0.4) (8.1,-0.15) (8.8,0.05) (9.4,0) (10,0)};
+    \foreach \x/\y in {1.8/0.75, 4.5/-0.8, 6.3/0.55} {
+      \draw[-{Stealth[length=1.6mm]}, green!50!black, thick] (\x,\y) -- (\x+0.7,0.04*\y);
+    }
+    \draw[densely dotted] (6.5,-1.1) -- (6.5,-1.5);
+    \draw[densely dotted] (10,-0.1) -- (10,-1.5);
+    \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (6.5,-1.4) -- node[below, font=\scriptsize] {\SI{15}{\centi\metre}, darunter ab \SI{2}{cm} null} (10,-1.4);
+    \begin{scope}[shift={(0,-2.6)}, font=\scriptsize]
+      \draw[thick] (0,0) -- (0.6,0); \node[anchor=west] at (0.7,0) {ideale Bahn (Aktion)};
+      \draw[red!70!black, thick] (3.8,0) -- (4.4,0); \node[anchor=west] at (4.5,0) {gefahrene Bahn (Beobachtung)};
+      \draw[-{Stealth[length=1.6mm]}, green!50!black, thick] (8.8,0) -- (9.4,0); \node[anchor=west] at (9.5,0) {Korrektur};
+    \end{scope}
+  \end{tikzpicture}
+  \caption[Rauschkorridor um die ideale Bahn]{Rauschkorridor um die ideale Bahn (schematisch). In
+  den letzten \SI{2}{\centi\metre} gibt es kein Rauschen und damit keine Korrekturbeispiele.}
+  \label{fig:trichter}
+\end{figure}
+
+\paragraph{Die Kehrseite des Trichters.} Der Trichter schützt die Aufnahme vor Kollisionen. Er hat
+aber eine Folge, die den weiteren Verlauf des Projekts bestimmt: Auf den letzten Zentimetern fährt
+der Planer immer ideal. Die Daten enthalten dort kein Beispiel dafür, wie ein Versatz über dem
+Bauteil zurückzunehmen ist. Die Policy fährt diesen Teil in diesem Sinn \enquote{blind}. Genau
+dort braucht der Greifer aber die höchste Genauigkeit (\cref{fig:spiel}).
+\Cref{ch:datensatz1,ch:datensatz2,ch:genauigkeit} zeigen die Folgen an der Anlage.
+
+% ==============================================================================
+\section{Kameras}
+\label{sec:kameras}
+
+Aufgezeichnet werden zwei Kameras Daheng VEN-161 ($1440 \times 1080$ Pixel, Global Shutter): die
+Draufsichtkamera von Modul~1 für den Überblick und eine Handgelenkkamera, die kurz vor dem Greifen
+die Feinlage zeigt. Die Handgelenkkamera hat ein Objektiv mit \SI{3.6}{\milli\metre}
+Brennweite und Blende F8.0. Die kleine Blende gibt eine große Schärfentiefe, sodass das Bild vom
+Anflug bis zum Greifpunkt scharf bleibt. Der Preis ist ein dunkles Bild (\cref{sec:licht}).
+\todo[inline]{Objektiv der Szenenkamera (Draufsicht) eintragen.}
+
+Die Policy lernt die Bildstatistik mit. Jede Automatik, die Helligkeit oder Farbe zwischen
+Sitzungen verändert, verschiebt deshalb die Eingangsdaten. Wie groß solche Sprünge sind, zeigte
+früh der Weißabgleich. Die Kameras kennen dafür nur \enquote{aus} oder \enquote{einmal messen}.
+Beim einmaligen Messen in zwei verschiedenen Sitzungen ergab sich für denselben Aufbau einmal ein
+Blaufaktor von \num{1.85} und einmal von \num{2.68}. Das Bild der zweiten Sitzung wäre also
+deutlich blauer gewesen, ohne dass sich an der Szene etwas geändert hätte. Belichtung und
+Weißabgleich sind deshalb fest eingestellt und werden je Aufnahme protokolliert.
+
+Beide Kameras laufen mit \SI{60}{fps} an eigenen \acs{usb}-3-Anschlüssen und werden über ihre
+Seriennummer zugeordnet. Liegen Bild und Zustand mehr als \SI{30}{\milli\second} auseinander, gilt
+der Takt als ungültig.
+
+\entscheidung{Entzerrung der Draufsicht}{keine, Bilder werden unverändert verwendet}{Entzerrung über
+die ArUco-Marker auf eine feste Draufsicht}{Die Entzerrung gilt nur für die Tischebene. Die
+\SI{70}{\milli\metre} hohe Prüfvorrichtung, das Ziel des Transports, liegt außerhalb der Marker und
+wäre verzerrt oder abgeschnitten worden. Die Policy erwies sich zudem als unempfindlich gegen die
+Lage der Draufsichtkamera: Eine Verschiebung des Bilds um 10 Pixel ändert die Vorhersage nur um
+\SIrange{0.6}{1.5}{\milli\metre}
+\quelle{Berichte/2026-11-16_Kameraempfindlichkeit_var_C2.pdf}.}
+
+% ==============================================================================
+\section{Datensatz und Training}
+\label{sec:training}
+
+Aufgezeichnet wird in einem eigenen Format je Episode, für das Training wird in das LeRobot-Format
+exportiert. Jede Episode speichert neben Zustand, Aktion und Bildern die ideale und die gefahrene
+Bahn, die Objektlage und alle Einstellungen der Aufnahme. Der Export bricht ab, wenn Takt, Kameras,
+Override oder Tempo zwischen den Quellen abweichen. Gemischte Geschwindigkeiten ergäben eine Policy
+mit unbestimmtem Tempo. Beim Export lässt sich außerdem festlegen, wo eine Episode endet. Das wurde
+für \cref{sec:nur-griff} entscheidend. Mit jedem Modell wird eine Beschreibung gespeichert (Takt,
+Kameras, Override, Tempo, Tisch, Hülle der Demonstrationen). Die Ausführung prüft dagegen und bricht
+bei Abweichungen ab. \Cref{tab:hyper} nennt die Einstellungen der Policy.
+
+\begin{table}[H]
+  \centering
+  \caption{Einstellungen der Diffusion Policy}
+  \label{tab:hyper}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    Parameter & Wert \\
+    \midrule
+    Bildkodierer & ResNet18 je Kamera, vortrainiert, zufälliger Bildausschnitt \SI{90}{\percent} \\ \trenn
+    U-Net & Kanäle 256 / 512 / 1024, \num{89.5} Millionen Parameter gesamt \\ \trenn
+    Horizont & 2 Beobachtungen, 16 Aktionen, davon 8 nutzbar \\ \trenn
+    Entrauschen & 100 Schritte im Training, 10 bei der Ausführung~\cite{song2021} \\ \trenn
+    Training & \num{10000} Schritte, Batchgröße 128, Lernrate $10^{-4}$, AdamW~\cite{loshchilov2019},
+      bf16, \SI{10}{\percent} der Episoden zur Validierung \\ \trenn
+    Hardware & RTX~5070~Ti (\SI{16}{\giga\byte}), später zusätzlich RTX~5090, je Training
+      \SIrange{1.3}{3}{\hour} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\entscheidung{Vorhersageziel}{Netz sagt die Aktionsfolge direkt voraus}{Vorgabe von LeRobot: Netz
+sagt das enthaltene Rauschen voraus}{Mit nur zehn Entrauschungsschritten waren die Folgen bei
+Rauschvorhersage gezackt (größter Sprung \SIrange{0.10}{0.12}{rad} gegenüber \SI{0.015}{rad} in
+den Daten). Die Sicherheitsprüfung stoppte die Fahrten deshalb sofort. Mit 100 Schritten wären die
+Folgen glatt gewesen, die Vorhersage hätte aber rund \SI{600}{\milli\second} gedauert.}
+
+% ==============================================================================
+\section{Ausführung}
+\label{sec:ausfuehrung}
+
+Eine Vorhersage dauert auf der RTX~5070~Ti rund \SI{77}{\milli\second}, in den Vergleichsfahrten an
+der Anlage im Median \SI{115}{\milli\second}. Ein Takt dauert \SI{67}{\milli\second}. Die Vorhersage
+läuft deshalb in einem eigenen Thread, während der Sollwertstrom mit \SI{60}{\hertz} ungestört
+weiterläuft. Von den 16 vorhergesagten Aktionen werden höchstens 8 verwendet, denn spätere Aktionen
+beruhen auf einem immer älteren Bild. Alle zwei Takte startet eine neue Vorhersage. Sie gilt ab dem
+Takt, aus dem ihre Beobachtung stammt. Bereits vergangene Teile verfallen. Für einen Takt liegen so bis
+zu vier überlappende Folgen vor. Ausgeführt wird ihr Mittelwert. Seltenere Neuvorhersage oder
+stärkere Gewichtung der neuesten Folge machten die Fahrt unruhiger. Zusätzlich läuft der Sollwert
+über einen Tiefpass (\cref{sec:pendeln}).
+
+% ==============================================================================
+\section{Sicherheit}
+\label{sec:sicherheit}
+
+Eine gelernte Policy erzeugt ihre Sollwerte erst während der Fahrt. In unbekannten Zuständen ist
+ihr Verhalten nicht vorhersagbar. NeuraPy bietet keine frei definierbaren Schutzräume. Modul~4
+hat deshalb eine eigene Sicherheitsschicht zusätzlich zu den Schutzfunktionen der Steuerung. Sie
+prüft auf drei Ebenen:
+\begin{itemize}
+  \item \textbf{Jedes Ziel der Policy:} Die Gelenkgeschwindigkeit wird auf \SI{0.8}{rad/s}
+    begrenzt. Das Ziel wird gegen Tisch, Hindernisse und die Hülle der Demonstrationen geprüft.
+    Weil der Arm nachläuft (\cref{sec:nachlauf}), wird zusätzlich das um einen Takt verlängerte
+    Ziel geprüft.
+  \item \textbf{Jeder gesendete \SI{60}{\hertz}-Sollwert:} Er muss innerhalb der Achsgrenzen
+    liegen, darf höchstens \SI{1.0}{rad/s} verlangen und höchstens \SI{0.35}{rad} von der
+    Iststellung entfernt sein.
+  \item \textbf{Während der Fahrt:} Ein eigener Thread liest alle \SI{50}{\milli\second} die
+    gemessene Stellung. Er stoppt bei eingefrorenem Bild, stehendem Arm oder fehlender Vorhersage.
+\end{itemize}
+Der Software-Stopp hält den Arm an der Anlage in \SI{96}{\milli\second} an. Der Not-Halt bleibt in
+Reichweite und Fahrten an der Anlage müssen ausdrücklich freigegeben werden. Mehrere Stufen kamen
+aus Befunden. Den Tisch im Kollisionsmodell gibt es seit der ersten Modellprüfung
+(\cref{sec:modellpruefung}). Die Prüfung auf einen stehenden Arm kam dazu, weil der Not-Halt am
+Bedienhandgerät den Arm anhält, ohne dass \code{servo_j} einen Fehler meldet.

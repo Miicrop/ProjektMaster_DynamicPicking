@@ -1,0 +1,90 @@
+\chapter{Aufgabe und Abgrenzung}
+\label{ch:aufgabe}
+
+Im Gesamtsystem des Projekts erkennt Modul~1 das Bauteil mit der Draufsichtkamera. Modul~2 greift
+es mit einer programmierten Bahn, Modul~3 prüft es und Modul~2 sortiert es ab. Modul~4 ersetzt den
+Greifschritt von Modul~2 durch eine \emph{gelernte} Policy: Ein neuronales Netz erhält die Bilder
+einer Handgelenk- und einer Draufsichtkamera sowie den Zustand des Roboters und gibt daraus direkt
+die nächsten Gelenkstellungen aus. Es gibt keine explizite Objektpose, keine Kalibrierkette zwischen
+Kamera und Roboter und keine programmierte Greifbahn. Das Verhalten wird aus Demonstrationen gelernt
+(\acl{bc}, \cref{ch:idee}).
+
+\paragraph{Aufgabe der Policy.} Die Policy fährt aus einer festen Startstellung über dem Tisch
+zum Bauteil, richtet den Greifer aus, senkt ab und schließt. Danach übernimmt ein Bahnplaner
+den Transport zum Übergabepunkt über der Prüfvorrichtung, wo Modul~2 weitermacht. Ursprünglich
+sollte die Policy auch diesen Transport fahren. Die Versuche mit dem ersten Datensatz zeigten aber,
+dass der gelernte Transport der unsicherste Teil der Bahn war. Seitdem endet die Aufgabe der Policy
+mit dem Griff (\cref{sec:nur-griff}). Im Gesamtablauf ist Modul~4 als Variante \code{grasper: bc}
+anstelle von Modul~2 wählbar (\cref{sec:einbindung}).
+
+\paragraph{Randbedingungen.} Die Anlage bestimmt einige Grenzen der Lösung:
+\begin{itemize}
+  \item Roboter ist ein Neura LARA~5 mit Steuerung v5.0.8, angesprochen über die
+    Python-Schnittstelle NeuraPy~\cite{neura2025neurapy}. Jeder Befehl ist ein Netzwerkaufruf.
+  \item Der Parallelgreifer (Zimmer LWR50) lässt sich nur öffnen und schließen und meldet seine
+    Stellung nicht zurück.
+  \item Es gibt ein Bauteil (lila Quader aus dem 3D-Drucker mit einer gefasten Ecke), das flach auf
+    dem Tisch liegt. Variiert werden Lage und Drehung.
+  \item Roboter und Draufsichtkamera werden von mehreren Modulen genutzt. Die Kamera hängt an
+    einer Stange und kann zwischen Sitzungen bewegt werden.
+\end{itemize}
+
+\paragraph{Was \enquote{gelungener Griff} heißt.} Das Spiel zwischen Bauteil und Greifer ist
+klein: Die Backen öffnen auf \SI{44.8}{\milli\metre}, das Bauteil ist an der gegriffenen Seite
+\SI{39.9}{\milli\metre} breit. Je Backe bleiben also nur \SI{2.45}{\milli\metre}
+(\cref{fig:spiel}). Als Erfolgskriterium dient deshalb eine geometrische Griffprüfung: Aus der
+Pose des Werkzeugs beim Schließen und der bekannten Lage des Bauteils wird berechnet, ob eine
+Backe auf dem Bauteil aufsetzen würde.
+\begin{description}
+  \item[frei] Keine Backe setzt auf (Spiel $\geq 0$) und beide Backen liegen am Bauteil an.
+  \item[streng] Zusätzlich bleibt je Backe ein Sicherheitsabstand von \SI{0.5}{\milli\metre}.
+    Der Versatz entlang der Backen beträgt höchstens \SI{5}{\milli\metre}.
+\end{description}
+Entscheidend ist dabei der Versatz \emph{quer} zu den Backen. Ein Versatz \emph{längs} der
+Backen ist weniger kritisch. Ob das Bauteil danach tatsächlich sicher im Greifer sitzt, misst
+die Prüfung nicht. Sie bewertet die Geometrie, die die Policy herstellt.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small, x=1.25mm, y=1.25mm]
+    % Bauteil (Draufsicht, quer = x), 39,9 x 59 mm, eine Ecke mit 10-mm-Fase
+    \fill[violet!35] (-19.95,-29.5) -- (19.95,-29.5) -- (19.95,29.5) -- (-9.95,29.5)
+      -- (-19.95,19.5) -- cycle;
+    \node[align=center] at (0,0) {Bauteil\\\num{39.9} $\times$ \SI{59}{mm}};
+    \draw[violet!70!black] (-14.95,24.5) -- (-24,33) node[above, font=\scriptsize, black] {Fase \SI{10}{mm}};
+    % Backen
+    \fill[black!60] (-22.4-3,-7.45) rectangle (-22.4,7.45);
+    \fill[black!60] (22.4,-7.45) rectangle (22.4+3,7.45);
+    \draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}] (-22.4,-33) -- node[below] {Öffnung \SI{44.8}{mm}} (22.4,-33);
+    \draw[densely dotted] (-22.4,-7.45) -- (-22.4,-33.5);
+    \draw[densely dotted] (22.4,-7.45) -- (22.4,-33.5);
+    \draw[{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}, red!70!black] (19.95,4) -- (22.4,4);
+    \draw[red!70!black] (21.2,4) -- (30,12);
+    \node[red!70!black, anchor=west, font=\scriptsize] at (30,12) {Spiel \SI{2.45}{mm} je Backe};
+    \node[anchor=west, font=\scriptsize] at (26,-4) {Backe};
+    \draw[-{Stealth[length=1.5mm]}] (-36,8) -- node[below, font=\scriptsize] {quer} (-28,8);
+    \draw[-{Stealth[length=1.5mm]}] (-36,8) -- node[left, font=\scriptsize] {längs} (-36,16);
+  \end{tikzpicture}
+  \caption[Spiel zwischen Greiferbacken und Bauteil]{Spiel zwischen Greiferbacken und Bauteil
+  (Draufsicht, maßstäblich). Ein Versatz quer zu den Backen von mehr als \SI{2.45}{\milli\metre}
+  lässt eine Backe auf das Bauteil aufsetzen. Die Fase an einer Ecke macht die Drehung des Bauteils
+  über volle \ang{360} eindeutig.}
+  \label{fig:spiel}
+\end{figure}
+
+\paragraph{Stand und Abgrenzung.} Der Bericht beschreibt den Stand zum Projektende. Die
+Policy greift an der realen Anlage aus unbekannten Lagen. Mit einem geplanten Endabstieg auf
+den letzten Millimetern gelingen in der Nachrechnung 84 bis \SI{88}{\percent} der Griffe
+(\cref{ch:genauigkeit}). Offen sind die vollständige Einbindung in den automatischen
+Gesamtablauf und die Genauigkeit der Policy allein auf den letzten Millimetern
+(\cref{ch:fazit}).
+
+{\color{red}
+\paragraph{Aufbau.} \Cref{ch:idee} begründet den Ansatz und \cref{ch:umsetzung} beschreibt
+Aufnahme, Training und Ausführung. \Cref{ch:stufen} zeigt den Weg von der Simulation über die
+virtuelle Steuerung zur Anlage. \Cref{ch:zittern,ch:datensatz1,ch:datensatz2} schildern die
+aufgetretenen Probleme in zeitlicher Reihenfolge und was daraus folgte. \Cref{ch:genauigkeit}
+misst die Greifgenauigkeit, \cref{ch:oberflaeche} stellt die Werkzeuge vor und \cref{ch:fazit}
+zieht Bilanz. Jede wichtige Entscheidung steht in einem eigenen Kasten mit Alternativen und
+Begründung. Anhang~\ref{app:entscheidungen} fasst alle zusammen. Quellenangaben im Text verweisen
+auf Berichte im Ordner \code{code/m4_behavior_cloning/Berichte/}.\par}

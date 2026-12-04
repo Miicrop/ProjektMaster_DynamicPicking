@@ -1,0 +1,69 @@
+\chapter{Von der Simulation über die VM zur Anlage}
+\label{ch:stufen}
+
+Zu Beginn standen weder Roboter noch Kameras zur Verfügung. Bei Behavior Cloning ist zudem ein
+Fehler am teuersten, der erst nach der Aufnahme auffällt: Er entwertet den ganzen Datensatz. Roboter
+und Kameras werden deshalb nur über Schnittstellen angesprochen, für die es je einen Adapter für die
+Hardware und einen für die Simulation gibt (Ports und Adapter). Aufnahme, Training und Ausführung
+wissen nicht, gegen welchen sie laufen.
+
+\section{Drei Stufen}
+\label{sec:drei-stufen}
+
+Jede Stufe sichert einen anderen Teil ab (\cref{tab:umgebungen}). Ein Ergebnis aus einer früheren
+Stufe ist keine Aussage über die Anlage, sondern die Voraussetzung dafür, dass sich der Gang an die
+Anlage lohnt.
+
+\begin{table}[H]
+  \centering
+  \caption{Umgebungen und was sie absichern}
+  \label{tab:umgebungen}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{30mm} X X@{}}
+    \toprule
+    Umgebung & sichert ab & sichert nicht ab \\
+    \midrule
+    eigene kinematische Simulation & ganze Kette, schneller als Echtzeit, mit gezielt eingestellten
+      Fehlern (Latenz, verlorene Bilder, Schutzstopp) & Geometrie der Anlage, Bilder, Steuerung \\ \trenn
+    \ac{vm} der Neura-Steuerung & Schnittstelle, Kinematik, Sollwertstrom, Bahnplanung mit den echten
+      Punkten & echte Bilder, Greifer, Mechanik \\ \trenn
+    reale Anlage & alles, insbesondere Kameras, Schwingungen und Greifen & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+In der \textbf{Simulation} lief die Kette zuerst vollständig, mit Platzhalterbildern. Die Policy fuhr
+alle zehn Testfahrten selbst und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre}. Zustand
+und Aktion passten also zusammen \quelle{Berichte/2026-09-17_Durchstich_Policy.pdf}. Nebenbei zeigte
+sich, wie gründlich die Policy jede Information nutzt: Die erste Platzhalterkamera schrieb einen
+Bildzähler ins Bild. Die Policy las ihn als Uhr und fuhr ab der zweiten Fahrt direkt ans Bahnende.
+
+In der \textbf{\ac{vm}}, die Neura als virtuelle Maschine mit derselben Schnittstelle wie die Anlage
+bereitstellt, blieb die Policy in allen Fahrten an der Vorgreifposition stehen. Eine Gelenkfahrt
+endete dort im Stillstand und die folgende Linearfahrt begann aus dem Stillstand. Im Zustand war
+beides nicht zu unterscheiden. Daraus entstand das Überschleifen an Durchfahrpunkten
+(\cref{sec:planer}).
+
+An der \textbf{Anlage} wurden die Adapter nach einer Abnahmeliste geprüft. Die Kinematik erwies sich
+als identisch mit der \ac{vm}. Zwei Befunde betrafen die Ausführung grundsätzlich, das Zittern und
+der Nachlauf (\cref{ch:zittern}).
+
+\section{Prüfung von Modellen ohne Anlage}
+\label{sec:replay}
+
+Anlagenzeit war knapp. Modelle wurden deshalb vorher offline und in der \ac{vm} verglichen. Offline
+gehen Bilder und Zustand einer Aufnahme Takt für Takt in die Policy. In der \ac{vm} fährt die Policy
+den virtuellen Roboter, die Bilder kommen aus einer Aufnahme und werden je Takt weitergeschaltet.
+
+\entscheidung{Rolle der VM bei der Modellwahl}{nur für Vergleiche zwischen Modellen und für
+Sicherheitsprüfungen, nicht für absolute Genauigkeit}{\acs{vm}-Ergebnisse als Vorhersage für die
+Anlage}{Die Bilder reagieren nicht auf den Arm: Weicht er ab, sieht die Policy trotzdem die Bilder der
+Aufnahme und korrigiert Abweichungen, die es nicht gibt. Die \ac{vm} liefert den Zustand nur mit rund
+\SI{50}{\hertz} und hat keine Mechanik und keinen Tisch. Läuft gleichzeitig ein Training auf derselben
+Grafikkarte, wird die Vorhersage zu langsam und das Ergebnis ungültig. Den späteren Drehfehler an der
+Anlage (\cref{sec:drehbias}) sagte kein Test ohne Anlage vorher.}
+
+Auch die offline gemessene Genauigkeit sagt wenig: Nahe am Greifpunkt verrät der Zustand das Ziel
+bereits. An der Anlage gerät die Policy dagegen in Zustände, die sie selbst herbeigeführt hat und die
+in keiner Aufnahme vorkommen. Ab dem zweiten Datensatz wurden Modelle deshalb an der Anlage auf
+denselben Lagen verglichen (\cref{sec:vergleich}).

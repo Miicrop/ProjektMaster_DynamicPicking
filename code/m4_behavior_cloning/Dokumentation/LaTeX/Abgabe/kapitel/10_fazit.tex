@@ -1,0 +1,78 @@
+\chapter{Diskussion, Lessons Learned und Ausblick}
+\label{ch:fazit}
+
+\section{Was erreicht wurde}
+\label{sec:erreicht}
+
+Modul~4 ist eine vollständige, lokal betriebene Kette für Imitation Learning an einem
+Industrieroboter: automatische Aufnahme mit Rauschen und selbstständigem Umlegen, Training einer
+Diffusion Policy, Ausführung in Echtzeit mit eigener Sicherheitsschicht, DAgger und ein
+automatischer Modellvergleich an der Anlage, alles aus einer Oberfläche. Es entstanden rund
+\num{1500} Demonstrationen, rund 200 DAgger-Episoden und über 400 bewertete Vergleichsfahrten.
+Die Policy greift aus Lagen, die sie nie gesehen hat: allein in \SIrange{60}{66}{\percent} der
+Fälle frei, mit geplantem Endabstieg in \SIrange{84}{88}{\percent}. Für einen Greifer mit
+\SI{2.45}{\milli\metre} Spiel je Backe ist das brauchbar, aber nicht industrietauglich.
+
+\paragraph{Bewertung der Entscheidungen.} \emph{Bewährt} haben sich der Planer als Demonstrator,
+\code{servo_j} mit Override \num{0.5}, der Verzicht auf die Entzerrung, die Aufteilung
+\enquote{Policy greift, Planer transportiert}, der Vergleich an der Anlage statt in der \ac{vm} und
+die Sicherheitsschicht, ohne die schon die ersten Modelle in den Tisch gefahren wären. \emph{Einen
+Preis} hat der Trichter: Er lässt dort keine Korrekturen zu, wo die Genauigkeit gebraucht wird. Auch
+die Glättung hat einen Preis, sie erhöht den Nachlauf. \emph{Nicht belegt} sind der Nutzen des langsameren
+Endanflugs und der Nutzen von DAgger.
+
+\section{Lessons Learned}
+\label{sec:lessons}
+
+\begin{enumerate}
+  \item \textbf{Policy und Planer teilen sich die Aufgabe.} Die Policy sollte nur den Teil übernehmen,
+    für den sie Bilder braucht und den die Daten gut abdecken: Finden und Ausrichten. Transport und
+    Endabstieg sind geplant besser. Die Aufgabe der Policy wurde zweimal verkleinert und beide Male
+    wurde das Ergebnis besser.
+  \item \textbf{Korrekturen müssen dort in den Daten sein, wo die Genauigkeit gebraucht wird.} Fehlen
+    sie auf dem letzten Zentimeter, ist die Policy dort ungenau, auch wenn sie überall sonst gut ist.
+    DAgger hilft nur, wenn es Korrekturen liefert, die die Policy noch nicht kann. Außerdem muss es
+    sie in einer Höhe liefern, in der die Policy daraus eine bessere Lage lernt statt eines
+    Nachsetzens.
+  \item \textbf{Tests ohne Anlage sagen die Anlage nicht vorher.} Offline-Validierung und \ac{vm}
+    taugen zum Aussortieren und für die Sicherheit, nicht zum Entscheiden zwischen ähnlichen Modellen.
+  \item \textbf{Alles, was sich ändert, wird mitgelernt}: Override, Tempo, Licht, Weißabgleich und
+    sogar ein Bildzähler. Jede Einstellung der Aufnahme muss festgehalten und geprüft werden.
+  \item \textbf{Ergebnisse einheitlich nachrechnen.} Mit dem Erfolgskriterium änderten sich auch die
+    gezählten Erfolge. Vergleichbar wurden sie erst durch eine Nachrechnung aus den Rohdaten.
+\end{enumerate}
+
+\section{Offene Punkte und Ausblick}
+\label{sec:offen}
+
+\paragraph{Offen.} Im Rahmen dieses Projekts bleiben folgende Punkte offen:
+\begin{itemize}
+  \item Modul~4 als Greifer im vollständig automatischen Gesamtablauf an der Anlage. Die Übergabe an
+    Modul~2 ist nur in der \ac{vm} getestet.
+  \item Die Genauigkeit der Policy allein auf den letzten Millimetern.
+  \item Der Endabstieg mit bekannter Lage an der Anlage gemessen statt nachgerechnet.
+  \item Ein Vergleich mit dem programmierten Greifen von Modul~2 auf denselben Lagen.
+  \item Ein robusterer Ablauf, denn nach bestimmten Fehlern braucht die Steuerung einen Reset.
+\end{itemize}
+
+\paragraph{Ausblick.}
+\begin{itemize}
+  \item \textbf{Andere Greifer, Arme und Objekte:} Die Kette ist weder an das Bauteil noch an den
+    Roboter gebunden. Für eine neue Aufgabe genügen neue Punkte und Demonstrationen, für neue
+    Hardware neue Adapter. Aufnahme, Training, Sicherheitsschicht und Vergleich bleiben gleich.
+    Ein Greifer mit mehr Spiel oder einer Fangform würde die Anforderung an die Genauigkeit
+    deutlich entschärfen. Eine Ansteuerung mit \SI{1}{\kilo\hertz} würde Zittern und Nachlauf an
+    der Wurzel beheben.
+  \item \textbf{Real-Time Chunking:} Statt überlappende Aktionsfolgen zu mitteln und nachträglich zu
+    glätten, lässt sich jede neue Folge während der Ausführung so erzeugen, dass sie stetig an den
+    bereits laufenden Teil anschließt~\cite{black2025}. Das zielt genau auf das Pendeln und die
+    Sprünge zwischen Vorhersagen (\cref{sec:pendeln}) und käme ohne den Nachlauf der Glättung aus.
+  \item \textbf{Augmentierung:} Zufällige Änderungen von Helligkeit, Farbe und Bildausschnitt im
+    Training könnten die Policy unempfindlicher gegen Raumlicht und Kameralage machen. Damit wären
+    auch Daten aus verschiedenen Sitzungen besser gemeinsam nutzbar. Eine erste
+    Helligkeitsaugmentierung brachte mit dem ersten Datensatz noch keinen Gewinn
+    (\cref{sec:nur-griff}). Mit den helleren Bildern des zweiten Datensatzes ist sie nicht mehr
+    erprobt worden.
+  \item \textbf{Korrekturen bis nach unten:} gezielter Versatz bis kurz über das Bauteil und
+    DAgger mit Übernahme etwa \SI{20}{\milli\metre} über dem Greifpunkt auf schwierigen Lagen.
+\end{itemize}

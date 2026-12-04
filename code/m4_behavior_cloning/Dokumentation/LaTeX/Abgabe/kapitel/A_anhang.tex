@@ -1,0 +1,83 @@
+\chapter{Entscheidungen im Überblick}
+\label{app:entscheidungen}
+
+\begin{table}[H]
+  \centering
+  \caption{Alle Entscheidungen dieses Berichts}
+  \label{tab:entscheidungen}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{30mm} >{\raggedright\arraybackslash}p{40mm} X r@{}}
+    \toprule
+    Frage & Entscheidung & Kernbegründung & Abschnitt \\
+    \midrule
+    Modell & Diffusion Policy (LeRobot) & Greifen ist mehrdeutig, ein Mittelwert wäre falsch & \ref{sec:dp} \\ \trenn
+    Takt & \SI{15}{\hertz} Policy, \SI{60}{\hertz} Sollwerte & üblicher Bereich, sicher erreichbar,
+      Steuerung braucht dichte Sollwerte & \ref{sec:beob-aktion} \\ \trenn
+    Demonstrationen & Bahnplaner mit Rauschen & gleiches Tempo, kein Zögern, Korrekturen mit bekannter
+      Aktion & \ref{sec:planer} \\ \trenn
+    Rauschen & kartesisch, je Episode zufällig stark & Auslenkung und Richtung kontrollierbar & \ref{sec:rauschen} \\ \trenn
+    Draufsicht & keine Entzerrung & Prüfvorrichtung außerhalb der Tischebene, Policy unempfindlich & \ref{sec:kameras} \\ \trenn
+    Vorhersageziel & Aktionsfolge direkt & glatte Folgen mit 10 Schritten & \ref{sec:training} \\ \trenn
+    Rolle der \acs{vm} & nur Vergleich und Sicherheit & Bilder reagieren nicht auf den Arm & \ref{sec:replay} \\ \trenn
+    Ausführungsart & \code{servo_j}, Override \num{0.5} & ruhig, bahntreu, konstanter Verzug & \ref{sec:zittern-loesungen} \\ \trenn
+    Aufgabe der Policy & nur bis zum Griff, Transport geplant & Mehrdeutigkeit am Greifpunkt,
+      Transport unsicher & \ref{sec:nur-griff} \\ \trenn
+    Drehbias & ausgeglichener neuer Datensatz & Gewichten ersetzt keine Beispiele & \ref{sec:drehbias} \\ \trenn
+    Tempo Endanflug & \SI{0.02}{\metre\per\second} & Annahme: mehr Bilder, weniger Nachlauf, nicht
+      verglichen & \ref{sec:standards} \\ \trenn
+    Glättung & Tiefpass $a = \num{0.5}$ & halbiert das Ruckeln, kostet Nachlauf & \ref{sec:pendeln} \\ \trenn
+    Aufteilung Nachtraining & Validierung des Startmodells beibehalten & sonst geschönte Kennzahl & \ref{sec:dagger} \\ \trenn
+    Endabstieg & ab \SI{12}{\milli\metre} senkrecht geplant & Policy unten unsicher, Abstieg verliert
+      keinen Griff & \ref{sec:endabstieg} \\ \trenn
+    Vergleichswerkzeug & Reiter Vergleich an der Anlage & gleiche Lagen, gleiches Licht & \ref{ch:oberflaeche} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\chapter{Modelle und Berichte}
+\label{app:modelle}
+
+\begin{table}[H]
+  \centering
+  \caption{Modelle in diesem Bericht}
+  \label{tab:modelle}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l X r@{}}
+    \toprule
+    Modell & Daten und Export & Episoden \\
+    \midrule
+    C2 & erster Datensatz ohne letzte Sitzung, nur bis Griff & 602 \\ \trenn
+    C3 / C3a & wie C2, nach Drehung gewichtet / ausgedünnt & 602 / 364 \\ \trenn
+    G & zweiter Datensatz, erste Sitzung, ganze Episode & 399 \\ \trenn
+    G2 & wie G, nur bis Griff & 399 \\ \trenn
+    G2c & zweiter Datensatz, beide Sitzungen, nur bis Griff & 579 \\ \trenn
+    G2b & wie G2c plus 40 DAgger-Episoden aus Runde~1 & 619 \\ \trenn
+    G2-D / G2b-D & G2 / G2b nachtrainiert mit je 50 DAgger-Episoden aus Runde~2 & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption[Berichte als Quellen]{Berichte als Quellen (Ordner \code{code/m4_behavior_cloning/Berichte/})}
+  \label{tab:berichte}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{70mm} X@{}}
+    \toprule
+    Bericht & Inhalt \\
+    \midrule
+    \pfad{2026-09-16_Rauschstudie.pdf} & Vorstudie zum Nutzen des Rauschens \\
+    \pfad{2026-09-17_Durchstich_Policy.pdf} & Durchstich in Simulation und \acs{vm} \\
+    \pfad{Dokumentation/Zittern-an-der-Anlage.md} & Zittern, Lösungswege, Ausführungsart \\
+    \pfad{2026-11-10_Modellpruefung_...pdf} & erste Modellprüfung \\
+    \pfad{2026-11-13_VM-Replay_...pdf} & \acs{vm}-Test mit unbekanntem Tag \\
+    \pfad{Versuchsreihe_Policy-Varianten/} & Exportvarianten, \enquote{nur bis Griff} \\
+    \pfad{2026-11-16_Anlagentest_var_C2.pdf} & C2 an der Anlage \\
+    \pfad{2026-11-16_Kameraempfindlichkeit_...pdf} & Empfindlichkeit gegen Kameralage \\
+    \pfad{2026-11-17_Drehbias_C3.pdf} & Drehbias, Gewichtung \\
+    \pfad{2026-11-20_Vorlaeufig_2026-11-19/} & G, G2, Lernkurve, Aufnahmeentscheidung \\
+    \pfad{2026-11-26_Vergleich_DAgger/} & DAgger, Pendeln, Höhe des Endabstiegs \\
+    \pfad{2026-12-02_Greifgenauigkeit_Nachrechnung/} & einheitliche Nachrechnung aller Vergleiche \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

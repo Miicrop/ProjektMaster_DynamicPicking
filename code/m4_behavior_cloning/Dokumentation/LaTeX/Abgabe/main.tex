@@ -1,0 +1,99 @@
+% !TeX program = pdflatex
+% !BIB program = biber
+% Dokument B: Abgabebericht Modul 4 (Behavior Cloning), 20-30 Seiten.
+% Gliederung und Festlegungen: blueprint.md. Bauen: latexmk (Ausgabe nach build/)
+\documentclass[
+  a4paper,
+  12pt,
+  oneside,
+  parskip=half,
+  bibliography=totoc,
+  listof=totoc,
+  numbers=noenddot
+]{scrreprt}
+
+\input{../praeambel}
+
+% --- Kompakter Satz: Kapitel ohne großen Vorschub ------------------------------
+% Kapitel fortlaufend (kein Seitenwechsel), wie in einem Bericht dieser Länge üblich
+\RedeclareSectionCommand[style=section,indent=0pt,beforeskip=2.2\baselineskip,
+  afterskip=1.1\baselineskip,font=\huge]{chapter}
+
+% --- Abbildungen und Tabellen genau an ihrer Stelle (nie mitten im Absatz) -----
+\usepackage{float}
+% --- Dünne graue Trennlinie zwischen Tabellenzeilen -----------------------------
+\usepackage{colortbl}
+\newcommand{\trenn}{\arrayrulecolor{black!25}\specialrule{0.3pt}{2pt}{2pt}\arrayrulecolor{black}}
+
+% --- Lange Pfade in Quellenangaben umbrechen (an / _ -) --------------------------
+\usepackage{xurl}
+\urlstyle{tt}
+\renewcommand{\quelle}[1]{\textit{(Quelle: \nolinkurl{#1})}}
+\newcommand{\pfad}[1]{\nolinkurl{#1}}
+
+% --- Entscheidungskasten -------------------------------------------------------
+% \entscheidung{Titel}{Entscheidung}{Alternativen}{Begründung}
+\newcommand{\entscheidung}[4]{%
+  \par\medskip\noindent
+  \fcolorbox{blue!45!black}{blue!4}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+      \setstretch{1.0}\small\textbf{Entscheidung: #1}\par\smallskip
+      \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{24mm} X@{}}
+        Gewählt & #2 \\
+        Alternativen & #3 \\
+        Begründung & #4 \\
+      \end{tabularx}}}\par\medskip}
+
+\newcommand{\doctitle}{Modul 4: KI-basiertes Greifen mit Behavior Cloning}
+\newcommand{\docsubtitle}{Projektbericht}
+\newcommand{\docauthor}{Jeremy Zid}
+\newcommand{\thesiscourse}{Automatisierungstechnik und Robotik}
+\newcommand{\thesissupervisor}{Prof.~Dr.~Tobias~Weiser}
+
+\hypersetup{pdftitle={\doctitle},pdfauthor={\docauthor}}
+
+\begin{document}
+
+\pagenumbering{Roman}
+\begin{titlepage}
+  \centering
+  {\large Hochschule für angewandte Wissenschaften Kempten\par}
+  \vspace{0.5cm}
+  {\large \thesiscourse\par}
+  \vspace{3cm}
+  {\LARGE\bfseries \doctitle\par}
+  \vspace{0.8cm}
+  {\Large \docsubtitle\par}
+  \vfill
+  \begin{tabular}{ll}
+    Verfasser: & \docauthor \\
+    Betreuer:  & \thesissupervisor \\
+    Stand:     & \today \\
+  \end{tabular}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\printacronyms[name=Abkürzungsverzeichnis]
+
+\cleardoublepage
+\pagenumbering{arabic}
+\input{kapitel/01_aufgabe}
+\input{kapitel/02_idee}
+\input{kapitel/03_umsetzung}
+\input{kapitel/04_stufen}
+\input{kapitel/05_zittern}
+\input{kapitel/06_datensatz1}
+\input{kapitel/07_datensatz2}
+\input{kapitel/08_genauigkeit}
+\input{kapitel/09_oberflaeche}
+\input{kapitel/10_fazit}
+
+\clearpage
+\printbibliography[heading=bibintoc,title=Literaturverzeichnis]
+
+\clearpage
+\appendix
+\input{kapitel/A_anhang}
+
+\end{document}

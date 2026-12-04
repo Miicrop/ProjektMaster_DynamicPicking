@@ -1,0 +1,134 @@
+﻿\chapter{Problem 1: Zittern und Nachlauf}
+\label{ch:zittern}
+
+Das erste Problem an der Anlage betraf noch nicht die Policy, sondern die Art, wie Sollwerte an
+den Roboter gehen. Es musste vor der ersten echten Aufnahme gelöst sein, denn alles, was der Arm
+bei der Aufnahme tut, landet in Bild und Zustand und wird mitgelernt.
+
+\section{Befund}
+\label{sec:zittern-befund}
+
+In der \ac{vm} lief die Aufnahme über \code{servo_j} mit \SI{60}{\hertz} ruhig. An der Anlage
+zitterte der Arm bei denselben Bahnen sichtbar und hörbar. Das Bauteil rutschte im Greifer und
+die Kamerastange schwang mit. Takt und Latenz wurden dabei eingehalten: Ein Aufruf von
+\code{servo_j} dauerte rund \SI{4.7}{\milli\second} und die Bahn lief in der geplanten Zeit. Ein
+langsameres Tempo des Planers half kaum. Davon zu unterscheiden ist ein früheres Ruckeln in
+der \ac{vm}. Dort kamen Sollwerte zu spät, weil der Rechner im Energiesparmodus gedrosselt lief.
+Mit voller Leistung war es verschwunden \quelle{Dokumentation/Taktzeit-und-RPC-Latenz.md}.
+
+\section{Ursache}
+\label{sec:zittern-ursache}
+
+Die Policy und der Planer liefern Sollstellungen mit \SI{15}{\hertz}. Dazwischen werden je drei
+Zwischenwerte linear interpoliert und mit \SI{60}{\hertz} über \code{servo_j} gesendet. Die
+Steuerung ist für diesen Befehl aber auf einen Strom mit \SI{1}{\kilo\hertz} ausgelegt, wie er
+über die C++-Schnittstelle des Herstellers möglich ist. Bekommt sie nur alle
+\SI{16.7}{\milli\second} einen neuen Wert, fährt sie ihn an und wartet auf den nächsten. Aus einer
+glatten Bahn wird eine Treppe mit 60 Stufen je Sekunde und jede Stufe ist ein kleiner Stoß.
+
+Die Stöße regen Arm, Plattform und Aufbau in einer Eigenfrequenz bei \SIrange{7}{8}{\hertz} an
+(\cref{fig:spektrum}). Gemessen wurde das mit dem Beschleunigungssensor eines Smartphones am
+Unterarm des Roboters (Gelenk~5), als Effektivwert der Beschleunigung oberhalb von \SI{5}{\hertz}.
+Aus den Gelenkwinkeln ist das Zittern nicht messbar, denn \ac{vm} und Anlage liefern über NeuraPy
+nur rund 50 neue Gelenkwerte je Sekunde. In der \ac{vm} fehlt außerdem die Mechanik, die die Treppe
+in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer zur Bahn
+(\SI{0.46}{\milli\metre}). Sie zeigt, dass das Stop-and-go bereits in der Steuerung entsteht.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{spektrum.pdf}
+  \caption[Spektrum der Beschleunigung am Unterarm]{Spektrum der Beschleunigung am Unterarm,
+  gemessen bei sechs Fahrten derselben Bahn. Fahrten 1 bis 5 (\enquote{online}) nutzen
+  \code{movelinear_online}, bei dem die Steuerung zwischen den Zielen selbst interpoliert. Tempo,
+  Beschl.\ und Vorlauf sind die eingestellten Faktoren für Geschwindigkeit und Beschleunigung der
+  Steuerung und die Zahl der vorab gesendeten Ziele. Fahrt 6 sendet mit \code{servo_j} und
+  \SI{60}{\hertz} bei Override 1. Ihre Spitze bei \SIrange{7}{8}{\hertz} ist das Zittern. Die
+  online-Fahrten zittern weniger, pulsieren aber im \SI{15}{\hertz}-Takt der Ziele.}
+  \label{fig:spektrum}
+\end{figure}
+
+\section{Untersuchte Lösungen}
+\label{sec:zittern-loesungen}
+
+\Cref{tab:zittern} fasst die Wege zusammen, die gemessen oder geprüft wurden. Wo ein Weg in
+\cref{fig:spektrum} vorkommt, steht die Nummer der Fahrt in Klammern.
+
+\begin{table}[H]
+  \centering
+  \caption{Untersuchte Wege gegen das Zittern}
+  \label{tab:zittern}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{42mm} X@{}}
+    \toprule
+    Weg & Ergebnis \\
+    \midrule
+    Ausgangslage: \code{servo_j}, \SI{60}{\hertz}, Override 1 (Fahrt 6) & deutliches
+      Zittern bei \SIrange{7}{8}{\hertz} \\ \trenn
+    Tempo des Planers senken & kaum Wirkung, die Stufen bleiben, nur kleiner \\ \trenn
+    \code{servo_j} mit 90 oder \SI{120}{\hertz} & Der Rechner schafft die Rate über NeuraPy
+      nicht (88 bzw.\ 246 Taktüberläufe, Bahn um \SIrange{25}{51}{\percent} gestreckt). \\ \trenn
+    Bahnpuffer der Steuerung (\code{move_trajectory}) & wäre glatt und bahntreu, fehlt aber in
+      der vorhandenen Steuerungsversion \\ \trenn
+    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern
+      \SI{-76}{\percent}, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
+      \SI{49}{\milli\metre} neben der Bahn. Jede Fahrt wäre an den Sicherheitsgrenzen abgebrochen. \\ \trenn
+    \SI{1}{\kilo\hertz} über die C++-Schnittstelle & die eigentliche Lösung des Herstellers, aber
+      nur unter Linux, mit eigenem Client und neuer Sicherheitslogik. Aufwand zu groß. \\ \trenn
+    \code{servo_j}, \SI{60}{\hertz}, Override \num{0.5} & so ruhig wie ein Programm am
+      Bedienhandgerät, Bahn höchstens \SI{1.2}{\milli\metre} daneben, konstanter Verzug von rund
+      \SI{0.09}{\second} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern am stärksten senkte. Die
+Nachrechnung der Messfahrten zeigte aber den Preis: In den Drehabschnitten erreichte die Steuerung
+nur etwa \SI{30}{\percent} der erlaubten Drehgeschwindigkeit. Der Arm lief weit hinterher und
+kehrte in einem Fall \SI{27}{\milli\metre} über dem Greifpunkt um, ohne ihn erreicht zu haben.
+Für Behavior Cloning ist das grundsätzlich unbrauchbar, denn Zustand und Sollstellung eines
+Datenpaares müssen zueinander passen.
+
+\entscheidung{Ausführungsart}{\code{servo_j}, lineare Interpolation auf \SI{60}{\hertz},
+Override \num{0.5}, gleich für Aufnahme und Ausführung}{\code{movelinear_online}, höhere
+Senderate, Override \num{0.2}, Bahnpuffer, \SI{1}{\kilo\hertz}-Schnittstelle (siehe
+\cref{tab:zittern})}{Mit Override \num{0.5} führt die Steuerung die Treppe weicher nach. Die
+Schwingung sank von \SI{1.74}{} auf \SIrange{0.19}{0.20}{\metre\per\second\squared} und lag damit
+auf dem Niveau eines Programms am Bedienhandgerät (\SIrange{0.16}{0.18}{\metre\per\second\squared}).
+Die Bahn blieb auf \SI{1.2}{\milli\metre} genau, die Fahrzeit unverändert. Der Verzug ist
+konstant und damit lernbar.}
+
+\section{Nachlauf: was er ist und warum er schadet}
+\label{sec:nachlauf}
+
+Nachlauf heißt, dass der Arm seiner Sollstellung zeitlich hinterherläuft. Er entsteht, weil die
+Steuerung die Sollwerte nicht sofort, sondern geglättet und mit begrenzter Beschleunigung
+umsetzt. Der Override bestimmt, wie stark:
+\begin{itemize}
+  \item \textbf{Override 1:} Verzug rund \SI{0.02}{\second}, aber Zittern.
+  \item \textbf{Override \num{0.5}:} konstanter Verzug rund \SI{0.09}{\second}, ruhig.
+  \item \textbf{Override \num{0.2}:} Die Steuerung begrenzt die Gelenkgeschwindigkeit unter die
+    geplante. Der Verzug wächst während der Fahrt immer weiter und der Arm lief in der \ac{vm}
+    \SIrange{4}{10}{\degree} hinterher. Das sieht ruhig aus, aber die Daten zeigen eine Bahn,
+    die nie gefahren wurde.
+\end{itemize}
+
+\paragraph{Warum er schadet.} Die Policy lernt aus Paaren von Beobachtung und Aktion. Läuft der
+Arm hinterher, zeigt das Bild einen Arm, der woanders ist, als der Zustand der Aktion
+voraussetzt. Ein \emph{konstanter} Verzug ist harmlos, weil er in Aufnahme und Ausführung gleich
+ist und mitgelernt wird. Ein \emph{wachsender} Verzug zerstört die Zuordnung. Deshalb bestimmt der
+Planer das Tempo und nicht der Override. Override und Sollwertrate werden mit dem Modell gespeichert
+und bei der Ausführung erzwungen. Jede Aufnahme bricht ab, wenn der Arm vier Takte lang mehr als
+\SI{0.30}{rad} hinter der Sollstellung liegt.
+
+\paragraph{Nachlauf am Greifpunkt.} Auch beim Absenken auf das Bauteil läuft der Arm nach: Er
+bremst etwas später als geplant und kommt etwas tiefer an. Gemessen wurden beim Planer im
+Abstieg \SI{1.1}{\milli\metre} bei \SI{0.02}{\metre\per\second} und \SI{3.2}{\milli\metre} bei
+\SI{0.05}{\metre\per\second} \quelle{Berichte/2026-11-20_Vorlaeufig_2026-11-19/}. Auch das ist ein
+Grund für den langsameren Endanflug im zweiten Datensatz (\cref{sec:standards}). Die
+Sicherheitsschicht berücksichtigt den Nachlauf, indem sie zusätzlich das um einen Takt verlängerte
+Ziel gegen den Tisch prüft. Nach einem abgelehnten Ziel war der Arm an der Anlage noch bis zu
+\SI{7.5}{\milli\metre} weitergelaufen.
+
+\paragraph{Ergebnis.} Mit der gewählten Ausführungsart liefen die Aufnahmen ohne Abbruch. Der Arm
+lag höchstens \SIrange{0.06}{0.10}{rad} hinter der Sollstellung. Alle Datensätze und Modelle
+dieses Berichts verwenden \code{servo_j} mit \SI{60}{\hertz} und Override \num{0.5}.

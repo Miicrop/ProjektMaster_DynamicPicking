@@ -1,0 +1,29 @@
+{
+  "offen": {
+    "bilder": true,
+    "abdeckung": true,
+    "fortschritt": true,
+    "kommando": false,
+    "ausgabe": true
+  },
+  "anordnung": 2,
+  "betrieb": {
+    "offen": {
+      "modell": false,
+      "kameras_zuordnung": false,
+      "fahrt_einstellungen": false,
+      "test": false,
+      "offline": false,
+      "kommando": true,
+      "fahrt": true,
+      "kameras": false,
+      "ausgabe": true
+    },
+    "rechts": [
+      87,
+      326,
+      27,
+      267
+    ]
+  }
+}

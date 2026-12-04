@@ -1,0 +1,1147 @@
+﻿Initial Win CP for (console input, console output, system): (CP65001, CP65001, CP1252)
+I changed them all to CP1252
+Rc files read (in order):
+  ./latexmkrc
+Latexmk: This is Latexmk, John Collins, 9 March 2026. Version 4.88.
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  kapitel/07_datensatz2.tex
+Category 'changed_user':
+  kapitel/07_datensatz2.tex
+
+------------
+Run number 1 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -recorder -output-directory="build"  "main.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.2) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2026-01-19>
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrreprt.cls
+Document Class: scrreprt 2026/02/02 v3.49.2 KOMA-Script document class (report)
+
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrkbase.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrbase.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlfile.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlfile-hook.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlogo.sty)))
+(E:\Programme\MiKTeX\tex/latex/graphics\keyval.sty)))
+(E:\Programme\MiKTeX\tex/latex/koma-script\tocbasic.sty)
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrsize12pt.clo)
+(E:\Programme\MiKTeX\tex/latex/koma-script\typearea.sty)) (../praeambel.tex
+(E:\Programme\MiKTeX\tex/latex/base\fontenc.sty)
+(E:\Programme\MiKTeX\tex/latex/base\inputenc.sty)
+(E:\Programme\MiKTeX\tex/generic/babel\babel.sty
+(E:\Programme\MiKTeX\tex/generic/babel\txtbabel.def)
+*************************************
+* Local config file bblopts.cfg used
+*
+(E:\Programme\MiKTeX\tex/latex/arabi\bblopts.cfg)
+(E:\Programme\MiKTeX\tex/generic/babel/locale/invalid\babel-ngerman.tex)
+(E:\Programme\MiKTeX\tex/latex/babel-german\ngerman.ldf
+(E:\Programme\MiKTeX\tex/latex/babel-german\babel-german.def)))
+(E:\Programme\MiKTeX\tex/latex/lm\lmodern.sty)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype.sty
+(E:\Programme\MiKTeX\tex/latex/etoolbox\etoolbox.sty)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype-pdftex.def)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype.cfg))
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.sty
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.def)
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.cfg))
+(E:\Programme\MiKTeX\tex/latex/geometry\geometry.sty
+(E:\Programme\MiKTeX\tex/generic/iftex\ifvtex.sty
+(E:\Programme\MiKTeX\tex/generic/iftex\iftex.sty))
+(E:\Programme\MiKTeX\tex/latex/geometry\geometry.cfg))
+(E:\Programme\MiKTeX\tex/latex/setspace\setspace.sty)
+(E:\Programme\MiKTeX\tex/latex/graphics\graphicx.sty
+(E:\Programme\MiKTeX\tex/latex/graphics\graphics.sty
+(E:\Programme\MiKTeX\tex/latex/graphics\trig.sty)
+(E:\Programme\MiKTeX\tex/latex/graphics-cfg\graphics.cfg)
+(E:\Programme\MiKTeX\tex/latex/graphics-def\pdftex.def)))
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(E:\Programme\MiKTeX\tex/latex/amsmath\amstext.sty
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(E:\Programme\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(E:\Programme\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
+(E:\Programme\MiKTeX\tex/latex/siunitx\siunitx.sty
+(E:\Programme\MiKTeX\tex/latex/translations\translations.sty
+(E:\Programme\MiKTeX\tex/generic/pdftexcmds\pdftexcmds.sty
+(E:\Programme\MiKTeX\tex/generic/infwarerr\infwarerr.sty)
+(E:\Programme\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty)))
+Include code introduced on 2026-09-12
+(E:\Programme\MiKTeX\tex/latex/tools\array.sty))
+(E:\Programme\MiKTeX\tex/latex/booktabs\booktabs.sty)
+(E:\Programme\MiKTeX\tex/latex/tools\tabularx.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\listings.sty
+(E:\Programme\MiKTeX\tex/latex/listings\lstpatch.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\lstmisc.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\listings.cfg))
+==> First Aid for listings.sty no longer applied!
+    Expected:
+        2024/09/23 1.10c (Carsten Heinz)
+    but found:
+        2025/11/14 1.11b (Carsten Heinz)
+    so I'm assuming it got fixed.
+(E:\Programme\MiKTeX\tex/latex/listings\lstlang1.sty)
+(E:\Programme\MiKTeX\tex/latex/xcolor\xcolor.sty
+(E:\Programme\MiKTeX\tex/latex/graphics-cfg\color.cfg)
+(E:\Programme\MiKTeX\tex/latex/graphics\mathcolor.ltx))
+(E:\Programme\MiKTeX\tex/latex/acro\acro.sty
+(E:\Programme\MiKTeX\tex/latex/l3packages/l3keys2e\l3keys2e.sty
+(E:\Programme\MiKTeX\tex/latex/l3kernel\expl3.sty
+(E:\Programme\MiKTeX\tex/latex/l3backend\l3backend-pdftex.def))))
+==> First Aid for acro.sty applied!
+(E:\Programme\MiKTeX\tex/latex/pgf/frontendlayer\tikz.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/basiclayer\pgf.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgfrcs.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfutil-common.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfutil-latex.def)
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfrcs.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf\pgf.revision.tex)))
+(E:\Programme\MiKTeX\tex/latex/pgf/basiclayer\pgfcore.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/systemlayer\pgfsys.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeys.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeyslibraryfiltered.code.tex)
+) (E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgf.cfg)
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys-pdftex.def
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys-common-pdf.def)))
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsyssoftpath.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsysprotocol.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcore.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmath.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathutil.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathparser.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.basic.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.trigonometric.code.t
+ex) (E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.random.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.comparison.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.base.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.round.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.misc.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.integerarithmetics.c
+ode.tex) (E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathcalc.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfloat.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfint.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepoints.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathconstruct.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathusage.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorescopes.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoregraphicstate.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoretransformations.code.tex
+) (E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorequick.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreobjects.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathprocessing.code.tex)
+ (E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorearrows.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreshade.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreimage.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreexternal.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorelayers.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoretransparency.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepatterns.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorerdf.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduleshapes.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduleplot.code.tex)
+(E:\Programme\MiKTeX\tex/latex/pgf/compatibility\pgfcomp-version-0-65.sty)
+(E:\Programme\MiKTeX\tex/latex/pgf/compatibility\pgfcomp-version-1-18.sty))
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgffor.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgfkeys.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeys.code.tex))
+(E:\Programme\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmath.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgffor.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz\tikz.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries\pgflibraryplothandlers.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmodulematrix.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryto
+paths.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries\pgflibraryarrows.meta.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarypo
+sitioning.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryau
+tomata.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarysh
+apes.multipart.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/shapes\pgflibraryshapes.multipar
+t.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryfi
+t.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarysh
+apes.geometric.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/shapes\pgflibraryshapes.geometri
+c.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryca
+lc.code.tex) (E:\Programme\MiKTeX\tex/latex/algorithms\algorithm.sty
+(E:\Programme\MiKTeX\tex/latex/float\float.sty)
+(E:\Programme\MiKTeX\tex/latex/base\ifthen.sty))
+(E:\Programme\MiKTeX\tex/latex/algorithmicx\algpseudocode.sty
+(E:\Programme\MiKTeX\tex/latex/algorithmicx\algorithmicx.sty
+Document Style algorithmicx 1.2 - a greatly improved `algorithmic' style
+)
+Document Style - pseudocode environments for use with the `algorithmicx' style
+) (E:\Programme\MiKTeX\tex/latex/todonotes\todonotes.sty
+(E:\Programme\MiKTeX\tex/latex/xkeyval\xkeyval.sty
+(E:\Programme\MiKTeX\tex/generic/xkeyval\xkeyval.tex
+(E:\Programme\MiKTeX\tex/generic/xkeyval\xkvutils.tex)))
+(E:\Programme\MiKTeX\tex/latex/tools\calc.sty))
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.sty
+(E:\Programme\MiKTeX\tex/latex/kvoptions\kvoptions.sty
+(E:\Programme\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.sty))
+(E:\Programme\MiKTeX\tex/latex/logreq\logreq.sty
+(E:\Programme\MiKTeX\tex/latex/logreq\logreq.def))
+(E:\Programme\MiKTeX\tex/latex/url\url.sty)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-dm.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-compat.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex-ieee\ieee.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\numeric-comp.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\numeric.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\standard.bbx))))
+(E:\Programme\MiKTeX\tex/latex/biblatex-ieee\ieee.cbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/cbx\numeric-verb.cbx))
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.cfg)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-case-expl3.sty
+(E:\Programme\MiKTeX\tex/latex/l3packages/xparse\xparse.sty)))
+(E:\Programme\MiKTeX\tex/latex/hyperref\hyperref.sty
+(E:\Programme\MiKTeX\tex/generic/kvdefinekeys\kvdefinekeys.sty)
+(E:\Programme\MiKTeX\tex/generic/pdfescape\pdfescape.sty)
+(E:\Programme\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\nameref.sty
+(E:\Programme\MiKTeX\tex/latex/refcount\refcount.sty)
+(E:\Programme\MiKTeX\tex/generic/gettitlestring\gettitlestring.sty))
+(E:\Programme\MiKTeX\tex/generic/stringenc\stringenc.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(E:\Programme\MiKTeX\tex/generic/intcalc\intcalc.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\puenc.def)
+(E:\Programme\MiKTeX\tex/generic/bitset\bitset.sty
+(E:\Programme\MiKTeX\tex/generic/bigintcalc\bigintcalc.sty)))
+(E:\Programme\MiKTeX\tex/latex/hyperref\hpdftex.def
+(E:\Programme\MiKTeX\tex/latex/rerunfilecheck\rerunfilecheck.sty
+(E:\Programme\MiKTeX\tex/generic/uniquecounter\uniquecounter.sty)))
+(E:\Programme\MiKTeX\tex/latex/cleveref\cleveref.sty)
+==> First Aid for cleveref.sty applied!
+(../../../../../thesis/chapters/00_abkuerzungen.tex) (../abkuerzungen_m4.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryde
+corations.pathreplacing.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryde
+corations.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduledecorations.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/decorations\pgflibrarydecoration
+s.pathreplacing.code.tex)))
+(E:\Programme\MiKTeX\tex/latex/colortbl\colortbl.sty)
+(E:\Programme\MiKTeX\tex/latex/xurl\xurl.sty
+xurl: Set penalties for biblatex
+) (E:\Programme\MiKTeX\tex/latex/bookmark\bookmark.sty
+(E:\Programme\MiKTeX\tex/latex/bookmark\bkm-pdftex.def))
+(E:\Programme\MiKTeX\tex/latex/lm\t1lmr.fd)
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.aux)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-cmr.cfg)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(E:\Programme\MiKTeX\tex/context/base/mkii\supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+) (E:\Programme\MiKTeX\tex/latex/epstopdf-pkg\epstopdf-base.sty
+(E:\Programme\MiKTeX\tex/latex/00miktex\epstopdf-sys.cfg))
+(E:\Programme\MiKTeX\tex/latex/translations/dicts\translations-basic-dictionary
+-german.trsl)
+
+Package todonotes Warning: The length marginparwidth is less than 2cm and will 
+most likely cause issues with the appearance of inserted todonotes. The issue c
+an be solved by adding a line like \setlength {\marginparwidth }{2cm} prior to 
+loading the todonotes package. on input line 55.
+
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\ngerman.lbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\german.lbx)
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\german.lbx))
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.bbl) (E:\Programme\MiKTeX\tex/latex/lm\ot1lmr.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omllmm.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omslmsy.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omxlmex.fd)
+(E:\Programme\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-msa.cfg)
+(E:\Programme\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-msb.cfg) [1{C:/Users/jerem/AppData/
+Local/MiKTeX/fonts/map/pdftex/pdftex.map}{E:/Programme/MiKTeX/fonts/enc/dvips/l
+m/lm-ec.enc}] (E:\Programme\MiKTeX\tex/latex/lm\t1lmss.fd)
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.toc [2]) [3] [4] (kapitel/01_aufgabe.tex
+(E:\Programme\MiKTeX\tex/latex/lm\t1lmtt.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\ts1lmr.fd) [1{E:/Programme/MiKTeX/fonts/enc/d
+vips/lm/lm-ts1.enc}{E:/Programme/MiKTeX/fonts/enc/dvips/lm/lm-rm.enc}{E:/Progra
+mme/MiKTeX/fonts/enc/dvips/lm/lm-mathit.enc}] [2{E:/Programme/MiKTeX/fonts/enc/
+dvips/lm/lm-mathsy.enc}]) (kapitel/02_idee.tex
+Overfull \hbox (5.85501pt too wide) in paragraph at lines 37--37
+[]|\T1/lmr/m/n/10.95 (-20) Nachvollziehbarkeit|  
+[3] [4] [5{E:/Programme/MiKTeX/fonts/enc/dvips/lm/lm-mathex.enc}]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 113--113
+[][][] 
+) (kapitel/03_umsetzung.tex [6]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 50--50
+[][][] 
+
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 64--64
+[][][] 
+[7]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 98--98
+[][][] 
+[8] [9]
+Overfull \hbox (11.24983pt too wide) in paragraph at lines 159--159
+[] 
+
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 179--179
+[][][] 
+[10]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 219--219
+[][][] 
+[11]) (kapitel/04_stufen.tex [12]
+Underfull \hbox (badness 5475) in paragraph at lines 32--32
+[]|\T1/lmr/m/n/10.95 (+20) Geometrie der An-la-ge, Bil-der,
+
+Underfull \hbox (badness 10000) in paragraph at lines 32--32
+[]|\T1/lmr/m/n/10.95 (+20) alles, ins-be-son-de-re Ka-me-ras,
+[13]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 64--64
+[][][] 
+) (kapitel/05_zittern.tex [14] [15] [16 <./abbildungen/spektrum.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 98--98
+[][][] 
+[17]) (kapitel/06_datensatz1.tex [18] [19]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 96--96
+[][][] 
+[20] [21] [22 <./abbildungen/c2_quer_hoehe.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 171--171
+[][][] 
+[23 <./abbildungen/versuche/drehbias_verteilung.png>]
+Overfull \hbox (11.24983pt too wide) in paragraph at lines 198--198
+[] 
+) (kapitel/07_datensatz2.tex [24 <./abbildungen/licht_vergleich.png>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 25--25
+[][][] 
+[25] [26]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 105--105
+[][][] 
+[27] [28 <../../../Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glae
+ttung.png>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 165--165
+[][][] 
+[29]) (kapitel/08_genauigkeit.tex [30] [31] [32 <./abbildungen/greif_stufen.pdf
+> <./abbildungen/greif_hoehe.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 99--99
+[][][] 
+) (kapitel/09_oberflaeche.tex [33] [34 <./abbildungen/gui_comparison.png (PNG c
+opy)>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 49--49
+[][][] 
+) (kapitel/10_fazit.tex [35] [36] [37]) [38] [39] [40] (kapitel/A_anhang.tex
+Overfull \hbox (4.45378pt too wide) in paragraph at lines 34--34
+[]|\T1/lmr/m/n/10.95 (-20) Vergleichswerkzeug|  
+[41]) [42]
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.aux)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+ )
+(see the transcript file for additional information)<E:/Programme/MiKTeX/fonts/
+type1/public/lm/lmbx10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmbx12.pf
+b><E:/Programme/MiKTeX/fonts/type1/public/lm/lmex10.pfb><E:/Programme/MiKTeX/fo
+nts/type1/public/lm/lmmi10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmmi1
+2.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmmi8.pfb><E:/Programme/MiKTeX
+/fonts/type1/public/lm/lmr10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr
+12.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr17.pfb><E:/Programme/MiKTe
+X/fonts/type1/public/lm/lmr8.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr
+i10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmri12.pfb><E:/Programme/MiK
+TeX/fonts/type1/public/lm/lmssbx10.pfb><E:/Programme/MiKTeX/fonts/type1/public/
+lm/lmsy10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmsy8.pfb><E:/Programm
+e/MiKTeX/fonts/type1/public/lm/lmtt10.pfb><E:/Programme/MiKTeX/fonts/type1/publ
+ic/lm/lmtt12.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmtti10.pfb><E:/Pro
+gramme/MiKTeX/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_clon
+ing\Dokumentation\LaTeX\Abgabe\build\main.pdf (46 pages, 2084172 bytes).
+Transcript written on E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_
+cloning\Dokumentation\LaTeX\Abgabe\build\main.log.
+Latexmk: Getting log file 'build/main.log'
+Latexmk: Examining 'build/main.fls'
+Latexmk: Examining 'build/main.log'
+Latexmk: Found input bbl file 'build/main.bbl'
+Latexmk: References changed.
+Latexmk: Log file says output to 'build/main.pdf'
+latexmk : Latexmk: Using biber to make bibliography file(s).
+In Zeile:1 Zeichen:473
++ ... eX\Abgabe"; latexmk -pdf -interaction=nonstopmode -outdir=build main. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Latexmk: Using ...graphy file(s).:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Latexmk: Bibliography file(s) from .bcf file:
+  ../../../../../thesis/references.bib
+  ../m4.bib
+Sources for biber
+  ../../../../../thesis/references.bib
+  ../m4.bib
+  build/main.bcf
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  build/main.aux
+  build/main.toc
+
+------------
+Run number 2 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -recorder -output-directory="build"  "main.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.2) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2026-01-19>
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrreprt.cls
+Document Class: scrreprt 2026/02/02 v3.49.2 KOMA-Script document class (report)
+
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrkbase.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrbase.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlfile.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlfile-hook.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlogo.sty)))
+(E:\Programme\MiKTeX\tex/latex/graphics\keyval.sty)))
+(E:\Programme\MiKTeX\tex/latex/koma-script\tocbasic.sty)
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrsize12pt.clo)
+(E:\Programme\MiKTeX\tex/latex/koma-script\typearea.sty)) (../praeambel.tex
+(E:\Programme\MiKTeX\tex/latex/base\fontenc.sty)
+(E:\Programme\MiKTeX\tex/latex/base\inputenc.sty)
+(E:\Programme\MiKTeX\tex/generic/babel\babel.sty
+(E:\Programme\MiKTeX\tex/generic/babel\txtbabel.def)
+*************************************
+* Local config file bblopts.cfg used
+*
+(E:\Programme\MiKTeX\tex/latex/arabi\bblopts.cfg)
+(E:\Programme\MiKTeX\tex/generic/babel/locale/invalid\babel-ngerman.tex)
+(E:\Programme\MiKTeX\tex/latex/babel-german\ngerman.ldf
+(E:\Programme\MiKTeX\tex/latex/babel-german\babel-german.def)))
+(E:\Programme\MiKTeX\tex/latex/lm\lmodern.sty)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype.sty
+(E:\Programme\MiKTeX\tex/latex/etoolbox\etoolbox.sty)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype-pdftex.def)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype.cfg))
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.sty
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.def)
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.cfg))
+(E:\Programme\MiKTeX\tex/latex/geometry\geometry.sty
+(E:\Programme\MiKTeX\tex/generic/iftex\ifvtex.sty
+(E:\Programme\MiKTeX\tex/generic/iftex\iftex.sty))
+(E:\Programme\MiKTeX\tex/latex/geometry\geometry.cfg))
+(E:\Programme\MiKTeX\tex/latex/setspace\setspace.sty)
+(E:\Programme\MiKTeX\tex/latex/graphics\graphicx.sty
+(E:\Programme\MiKTeX\tex/latex/graphics\graphics.sty
+(E:\Programme\MiKTeX\tex/latex/graphics\trig.sty)
+(E:\Programme\MiKTeX\tex/latex/graphics-cfg\graphics.cfg)
+(E:\Programme\MiKTeX\tex/latex/graphics-def\pdftex.def)))
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(E:\Programme\MiKTeX\tex/latex/amsmath\amstext.sty
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(E:\Programme\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(E:\Programme\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
+(E:\Programme\MiKTeX\tex/latex/siunitx\siunitx.sty
+(E:\Programme\MiKTeX\tex/latex/translations\translations.sty
+(E:\Programme\MiKTeX\tex/generic/pdftexcmds\pdftexcmds.sty
+(E:\Programme\MiKTeX\tex/generic/infwarerr\infwarerr.sty)
+(E:\Programme\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty)))
+Include code introduced on 2026-09-12
+(E:\Programme\MiKTeX\tex/latex/tools\array.sty))
+(E:\Programme\MiKTeX\tex/latex/booktabs\booktabs.sty)
+(E:\Programme\MiKTeX\tex/latex/tools\tabularx.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\listings.sty
+(E:\Programme\MiKTeX\tex/latex/listings\lstpatch.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\lstmisc.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\listings.cfg))
+==> First Aid for listings.sty no longer applied!
+    Expected:
+        2024/09/23 1.10c (Carsten Heinz)
+    but found:
+        2025/11/14 1.11b (Carsten Heinz)
+    so I'm assuming it got fixed.
+(E:\Programme\MiKTeX\tex/latex/listings\lstlang1.sty)
+(E:\Programme\MiKTeX\tex/latex/xcolor\xcolor.sty
+(E:\Programme\MiKTeX\tex/latex/graphics-cfg\color.cfg)
+(E:\Programme\MiKTeX\tex/latex/graphics\mathcolor.ltx))
+(E:\Programme\MiKTeX\tex/latex/acro\acro.sty
+(E:\Programme\MiKTeX\tex/latex/l3packages/l3keys2e\l3keys2e.sty
+(E:\Programme\MiKTeX\tex/latex/l3kernel\expl3.sty
+(E:\Programme\MiKTeX\tex/latex/l3backend\l3backend-pdftex.def))))
+==> First Aid for acro.sty applied!
+(E:\Programme\MiKTeX\tex/latex/pgf/frontendlayer\tikz.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/basiclayer\pgf.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgfrcs.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfutil-common.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfutil-latex.def)
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfrcs.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf\pgf.revision.tex)))
+(E:\Programme\MiKTeX\tex/latex/pgf/basiclayer\pgfcore.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/systemlayer\pgfsys.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeys.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeyslibraryfiltered.code.tex)
+) (E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgf.cfg)
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys-pdftex.def
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys-common-pdf.def)))
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsyssoftpath.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsysprotocol.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcore.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmath.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathutil.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathparser.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.basic.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.trigonometric.code.t
+ex) (E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.random.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.comparison.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.base.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.round.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.misc.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.integerarithmetics.c
+ode.tex) (E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathcalc.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfloat.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfint.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepoints.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathconstruct.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathusage.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorescopes.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoregraphicstate.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoretransformations.code.tex
+) (E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorequick.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreobjects.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathprocessing.code.tex)
+ (E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorearrows.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreshade.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreimage.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreexternal.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorelayers.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoretransparency.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepatterns.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorerdf.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduleshapes.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduleplot.code.tex)
+(E:\Programme\MiKTeX\tex/latex/pgf/compatibility\pgfcomp-version-0-65.sty)
+(E:\Programme\MiKTeX\tex/latex/pgf/compatibility\pgfcomp-version-1-18.sty))
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgffor.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgfkeys.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeys.code.tex))
+(E:\Programme\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmath.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgffor.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz\tikz.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries\pgflibraryplothandlers.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmodulematrix.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryto
+paths.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries\pgflibraryarrows.meta.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarypo
+sitioning.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryau
+tomata.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarysh
+apes.multipart.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/shapes\pgflibraryshapes.multipar
+t.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryfi
+t.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarysh
+apes.geometric.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/shapes\pgflibraryshapes.geometri
+c.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryca
+lc.code.tex) (E:\Programme\MiKTeX\tex/latex/algorithms\algorithm.sty
+(E:\Programme\MiKTeX\tex/latex/float\float.sty)
+(E:\Programme\MiKTeX\tex/latex/base\ifthen.sty))
+(E:\Programme\MiKTeX\tex/latex/algorithmicx\algpseudocode.sty
+(E:\Programme\MiKTeX\tex/latex/algorithmicx\algorithmicx.sty
+Document Style algorithmicx 1.2 - a greatly improved `algorithmic' style
+)
+Document Style - pseudocode environments for use with the `algorithmicx' style
+) (E:\Programme\MiKTeX\tex/latex/todonotes\todonotes.sty
+(E:\Programme\MiKTeX\tex/latex/xkeyval\xkeyval.sty
+(E:\Programme\MiKTeX\tex/generic/xkeyval\xkeyval.tex
+(E:\Programme\MiKTeX\tex/generic/xkeyval\xkvutils.tex)))
+(E:\Programme\MiKTeX\tex/latex/tools\calc.sty))
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.sty
+(E:\Programme\MiKTeX\tex/latex/kvoptions\kvoptions.sty
+(E:\Programme\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.sty))
+(E:\Programme\MiKTeX\tex/latex/logreq\logreq.sty
+(E:\Programme\MiKTeX\tex/latex/logreq\logreq.def))
+(E:\Programme\MiKTeX\tex/latex/url\url.sty)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-dm.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-compat.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex-ieee\ieee.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\numeric-comp.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\numeric.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\standard.bbx))))
+(E:\Programme\MiKTeX\tex/latex/biblatex-ieee\ieee.cbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/cbx\numeric-verb.cbx))
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.cfg)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-case-expl3.sty
+(E:\Programme\MiKTeX\tex/latex/l3packages/xparse\xparse.sty)))
+(E:\Programme\MiKTeX\tex/latex/hyperref\hyperref.sty
+(E:\Programme\MiKTeX\tex/generic/kvdefinekeys\kvdefinekeys.sty)
+(E:\Programme\MiKTeX\tex/generic/pdfescape\pdfescape.sty)
+(E:\Programme\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\nameref.sty
+(E:\Programme\MiKTeX\tex/latex/refcount\refcount.sty)
+(E:\Programme\MiKTeX\tex/generic/gettitlestring\gettitlestring.sty))
+(E:\Programme\MiKTeX\tex/generic/stringenc\stringenc.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(E:\Programme\MiKTeX\tex/generic/intcalc\intcalc.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\puenc.def)
+(E:\Programme\MiKTeX\tex/generic/bitset\bitset.sty
+(E:\Programme\MiKTeX\tex/generic/bigintcalc\bigintcalc.sty)))
+(E:\Programme\MiKTeX\tex/latex/hyperref\hpdftex.def
+(E:\Programme\MiKTeX\tex/latex/rerunfilecheck\rerunfilecheck.sty
+(E:\Programme\MiKTeX\tex/generic/uniquecounter\uniquecounter.sty)))
+(E:\Programme\MiKTeX\tex/latex/cleveref\cleveref.sty)
+==> First Aid for cleveref.sty applied!
+(../../../../../thesis/chapters/00_abkuerzungen.tex) (../abkuerzungen_m4.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryde
+corations.pathreplacing.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryde
+corations.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduledecorations.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/decorations\pgflibrarydecoration
+s.pathreplacing.code.tex)))
+(E:\Programme\MiKTeX\tex/latex/colortbl\colortbl.sty)
+(E:\Programme\MiKTeX\tex/latex/xurl\xurl.sty
+xurl: Set penalties for biblatex
+) (E:\Programme\MiKTeX\tex/latex/bookmark\bookmark.sty
+(E:\Programme\MiKTeX\tex/latex/bookmark\bkm-pdftex.def))
+(E:\Programme\MiKTeX\tex/latex/lm\t1lmr.fd)
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.aux)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-cmr.cfg)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(E:\Programme\MiKTeX\tex/context/base/mkii\supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+) (E:\Programme\MiKTeX\tex/latex/epstopdf-pkg\epstopdf-base.sty
+(E:\Programme\MiKTeX\tex/latex/00miktex\epstopdf-sys.cfg))
+(E:\Programme\MiKTeX\tex/latex/translations/dicts\translations-basic-dictionary
+-german.trsl)
+
+Package todonotes Warning: The length marginparwidth is less than 2cm and will 
+most likely cause issues with the appearance of inserted todonotes. The issue c
+an be solved by adding a line like \setlength {\marginparwidth }{2cm} prior to 
+loading the todonotes package. on input line 55.
+
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\ngerman.lbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\german.lbx)
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\german.lbx))
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.bbl) (E:\Programme\MiKTeX\tex/latex/lm\ot1lmr.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omllmm.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omslmsy.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omxlmex.fd)
+(E:\Programme\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-msa.cfg)
+(E:\Programme\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-msb.cfg) [1{C:/Users/jerem/AppData/
+Local/MiKTeX/fonts/map/pdftex/pdftex.map}{E:/Programme/MiKTeX/fonts/enc/dvips/l
+m/lm-ec.enc}] (E:\Programme\MiKTeX\tex/latex/lm\t1lmss.fd)
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.toc [2]) [3] [4] (kapitel/01_aufgabe.tex
+(E:\Programme\MiKTeX\tex/latex/lm\t1lmtt.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\ts1lmr.fd) [1{E:/Programme/MiKTeX/fonts/enc/d
+vips/lm/lm-ts1.enc}{E:/Programme/MiKTeX/fonts/enc/dvips/lm/lm-rm.enc}{E:/Progra
+mme/MiKTeX/fonts/enc/dvips/lm/lm-mathit.enc}] [2{E:/Programme/MiKTeX/fonts/enc/
+dvips/lm/lm-mathsy.enc}]) (kapitel/02_idee.tex
+Overfull \hbox (5.85501pt too wide) in paragraph at lines 37--37
+[]|\T1/lmr/m/n/10.95 (-20) Nachvollziehbarkeit|  
+[3] [4] [5{E:/Programme/MiKTeX/fonts/enc/dvips/lm/lm-mathex.enc}]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 113--113
+[][][] 
+) (kapitel/03_umsetzung.tex [6]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 50--50
+[][][] 
+
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 64--64
+[][][] 
+[7]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 98--98
+[][][] 
+[8] [9]
+Overfull \hbox (11.24983pt too wide) in paragraph at lines 159--159
+[] 
+
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 179--179
+[][][] 
+[10]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 219--219
+[][][] 
+[11]) (kapitel/04_stufen.tex [12]
+Underfull \hbox (badness 5475) in paragraph at lines 32--32
+[]|\T1/lmr/m/n/10.95 (+20) Geometrie der An-la-ge, Bil-der,
+
+Underfull \hbox (badness 10000) in paragraph at lines 32--32
+[]|\T1/lmr/m/n/10.95 (+20) alles, ins-be-son-de-re Ka-me-ras,
+[13]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 64--64
+[][][] 
+) (kapitel/05_zittern.tex [14] [15] [16 <./abbildungen/spektrum.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 98--98
+[][][] 
+[17]) (kapitel/06_datensatz1.tex [18] [19]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 96--96
+[][][] 
+[20] [21] [22 <./abbildungen/c2_quer_hoehe.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 171--171
+[][][] 
+[23 <./abbildungen/versuche/drehbias_verteilung.png>]
+Overfull \hbox (11.24983pt too wide) in paragraph at lines 198--198
+[] 
+) (kapitel/07_datensatz2.tex [24 <./abbildungen/licht_vergleich.png>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 25--25
+[][][] 
+[25] [26]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 105--105
+[][][] 
+[27] [28 <../../../Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glae
+ttung.png>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 165--165
+[][][] 
+[29]) (kapitel/08_genauigkeit.tex [30] [31] [32 <./abbildungen/greif_stufen.pdf
+> <./abbildungen/greif_hoehe.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 99--99
+[][][] 
+) (kapitel/09_oberflaeche.tex [33] [34 <./abbildungen/gui_comparison.png (PNG c
+opy)>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 49--49
+[][][] 
+) (kapitel/10_fazit.tex [35] [36] [37]) [38] [39] [40] (kapitel/A_anhang.tex
+Overfull \hbox (4.45378pt too wide) in paragraph at lines 34--34
+[]|\T1/lmr/m/n/10.95 (-20) Vergleichswerkzeug|  
+[41]) [42]
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.aux) )
+(see the transcript file for additional information)<E:/Programme/MiKTeX/fonts/
+type1/public/lm/lmbx10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmbx12.pf
+b><E:/Programme/MiKTeX/fonts/type1/public/lm/lmex10.pfb><E:/Programme/MiKTeX/fo
+nts/type1/public/lm/lmmi10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmmi1
+2.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmmi8.pfb><E:/Programme/MiKTeX
+/fonts/type1/public/lm/lmr10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr
+12.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr17.pfb><E:/Programme/MiKTe
+X/fonts/type1/public/lm/lmr8.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr
+i10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmri12.pfb><E:/Programme/MiK
+TeX/fonts/type1/public/lm/lmssbx10.pfb><E:/Programme/MiKTeX/fonts/type1/public/
+lm/lmsy10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmsy8.pfb><E:/Programm
+e/MiKTeX/fonts/type1/public/lm/lmtt10.pfb><E:/Programme/MiKTeX/fonts/type1/publ
+ic/lm/lmtt12.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmtti10.pfb><E:/Pro
+gramme/MiKTeX/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_clon
+ing\Dokumentation\LaTeX\Abgabe\build\main.pdf (46 pages, 2084172 bytes).
+Transcript written on E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_
+cloning\Dokumentation\LaTeX\Abgabe\build\main.log.
+Latexmk: Getting log file 'build/main.log'
+Latexmk: Examining 'build/main.fls'
+Latexmk: Examining 'build/main.log'
+Latexmk: Found input bbl file 'build/main.bbl'
+Latexmk: Log file says output to 'build/main.pdf'
+Latexmk: Using biber to make bibliography file(s).
+Latexmk: Bibliography file(s) from .bcf file:
+  ../../../../../thesis/references.bib
+  ../m4.bib
+Sources for biber
+  ../../../../../thesis/references.bib
+  ../m4.bib
+  build/main.bcf
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  build/main.aux
+
+------------
+Run number 3 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -recorder -output-directory="build"  "main.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.2) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2026-01-19>
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrreprt.cls
+Document Class: scrreprt 2026/02/02 v3.49.2 KOMA-Script document class (report)
+
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrkbase.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrbase.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlfile.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlfile-hook.sty
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrlogo.sty)))
+(E:\Programme\MiKTeX\tex/latex/graphics\keyval.sty)))
+(E:\Programme\MiKTeX\tex/latex/koma-script\tocbasic.sty)
+(E:\Programme\MiKTeX\tex/latex/koma-script\scrsize12pt.clo)
+(E:\Programme\MiKTeX\tex/latex/koma-script\typearea.sty)) (../praeambel.tex
+(E:\Programme\MiKTeX\tex/latex/base\fontenc.sty)
+(E:\Programme\MiKTeX\tex/latex/base\inputenc.sty)
+(E:\Programme\MiKTeX\tex/generic/babel\babel.sty
+(E:\Programme\MiKTeX\tex/generic/babel\txtbabel.def)
+*************************************
+* Local config file bblopts.cfg used
+*
+(E:\Programme\MiKTeX\tex/latex/arabi\bblopts.cfg)
+(E:\Programme\MiKTeX\tex/generic/babel/locale/invalid\babel-ngerman.tex)
+(E:\Programme\MiKTeX\tex/latex/babel-german\ngerman.ldf
+(E:\Programme\MiKTeX\tex/latex/babel-german\babel-german.def)))
+(E:\Programme\MiKTeX\tex/latex/lm\lmodern.sty)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype.sty
+(E:\Programme\MiKTeX\tex/latex/etoolbox\etoolbox.sty)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype-pdftex.def)
+(E:\Programme\MiKTeX\tex/latex/microtype\microtype.cfg))
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.sty
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.def)
+(E:\Programme\MiKTeX\tex/latex/csquotes\csquotes.cfg))
+(E:\Programme\MiKTeX\tex/latex/geometry\geometry.sty
+(E:\Programme\MiKTeX\tex/generic/iftex\ifvtex.sty
+(E:\Programme\MiKTeX\tex/generic/iftex\iftex.sty))
+(E:\Programme\MiKTeX\tex/latex/geometry\geometry.cfg))
+(E:\Programme\MiKTeX\tex/latex/setspace\setspace.sty)
+(E:\Programme\MiKTeX\tex/latex/graphics\graphicx.sty
+(E:\Programme\MiKTeX\tex/latex/graphics\graphics.sty
+(E:\Programme\MiKTeX\tex/latex/graphics\trig.sty)
+(E:\Programme\MiKTeX\tex/latex/graphics-cfg\graphics.cfg)
+(E:\Programme\MiKTeX\tex/latex/graphics-def\pdftex.def)))
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(E:\Programme\MiKTeX\tex/latex/amsmath\amstext.sty
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(E:\Programme\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(E:\Programme\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(E:\Programme\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
+(E:\Programme\MiKTeX\tex/latex/siunitx\siunitx.sty
+(E:\Programme\MiKTeX\tex/latex/translations\translations.sty
+(E:\Programme\MiKTeX\tex/generic/pdftexcmds\pdftexcmds.sty
+(E:\Programme\MiKTeX\tex/generic/infwarerr\infwarerr.sty)
+(E:\Programme\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty)))
+Include code introduced on 2026-09-12
+(E:\Programme\MiKTeX\tex/latex/tools\array.sty))
+(E:\Programme\MiKTeX\tex/latex/booktabs\booktabs.sty)
+(E:\Programme\MiKTeX\tex/latex/tools\tabularx.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\listings.sty
+(E:\Programme\MiKTeX\tex/latex/listings\lstpatch.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\lstmisc.sty)
+(E:\Programme\MiKTeX\tex/latex/listings\listings.cfg))
+==> First Aid for listings.sty no longer applied!
+    Expected:
+        2024/09/23 1.10c (Carsten Heinz)
+    but found:
+        2025/11/14 1.11b (Carsten Heinz)
+    so I'm assuming it got fixed.
+(E:\Programme\MiKTeX\tex/latex/listings\lstlang1.sty)
+(E:\Programme\MiKTeX\tex/latex/xcolor\xcolor.sty
+(E:\Programme\MiKTeX\tex/latex/graphics-cfg\color.cfg)
+(E:\Programme\MiKTeX\tex/latex/graphics\mathcolor.ltx))
+(E:\Programme\MiKTeX\tex/latex/acro\acro.sty
+(E:\Programme\MiKTeX\tex/latex/l3packages/l3keys2e\l3keys2e.sty
+(E:\Programme\MiKTeX\tex/latex/l3kernel\expl3.sty
+(E:\Programme\MiKTeX\tex/latex/l3backend\l3backend-pdftex.def))))
+==> First Aid for acro.sty applied!
+(E:\Programme\MiKTeX\tex/latex/pgf/frontendlayer\tikz.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/basiclayer\pgf.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgfrcs.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfutil-common.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfutil-latex.def)
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfrcs.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf\pgf.revision.tex)))
+(E:\Programme\MiKTeX\tex/latex/pgf/basiclayer\pgfcore.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/systemlayer\pgfsys.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeys.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeyslibraryfiltered.code.tex)
+) (E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgf.cfg)
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys-pdftex.def
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsys-common-pdf.def)))
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsyssoftpath.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/systemlayer\pgfsysprotocol.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcore.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmath.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathutil.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathparser.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.basic.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.trigonometric.code.t
+ex) (E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.random.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.comparison.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.base.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.round.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.misc.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfunctions.integerarithmetics.c
+ode.tex) (E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathcalc.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmathfloat.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfint.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepoints.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathconstruct.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathusage.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorescopes.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoregraphicstate.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoretransformations.code.tex
+) (E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorequick.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreobjects.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepathprocessing.code.tex)
+ (E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorearrows.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreshade.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreimage.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoreexternal.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorelayers.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcoretransparency.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorepatterns.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/basiclayer\pgfcorerdf.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduleshapes.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduleplot.code.tex)
+(E:\Programme\MiKTeX\tex/latex/pgf/compatibility\pgfcomp-version-0-65.sty)
+(E:\Programme\MiKTeX\tex/latex/pgf/compatibility\pgfcomp-version-1-18.sty))
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgffor.sty
+(E:\Programme\MiKTeX\tex/latex/pgf/utilities\pgfkeys.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgfkeys.code.tex))
+(E:\Programme\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+(E:\Programme\MiKTeX\tex/generic/pgf/math\pgfmath.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/utilities\pgffor.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz\tikz.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries\pgflibraryplothandlers.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmodulematrix.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryto
+paths.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries\pgflibraryarrows.meta.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarypo
+sitioning.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryau
+tomata.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarysh
+apes.multipart.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/shapes\pgflibraryshapes.multipar
+t.code.tex)))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryfi
+t.code.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibrarysh
+apes.geometric.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/shapes\pgflibraryshapes.geometri
+c.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryca
+lc.code.tex) (E:\Programme\MiKTeX\tex/latex/algorithms\algorithm.sty
+(E:\Programme\MiKTeX\tex/latex/float\float.sty)
+(E:\Programme\MiKTeX\tex/latex/base\ifthen.sty))
+(E:\Programme\MiKTeX\tex/latex/algorithmicx\algpseudocode.sty
+(E:\Programme\MiKTeX\tex/latex/algorithmicx\algorithmicx.sty
+Document Style algorithmicx 1.2 - a greatly improved `algorithmic' style
+)
+Document Style - pseudocode environments for use with the `algorithmicx' style
+) (E:\Programme\MiKTeX\tex/latex/todonotes\todonotes.sty
+(E:\Programme\MiKTeX\tex/latex/xkeyval\xkeyval.sty
+(E:\Programme\MiKTeX\tex/generic/xkeyval\xkeyval.tex
+(E:\Programme\MiKTeX\tex/generic/xkeyval\xkvutils.tex)))
+(E:\Programme\MiKTeX\tex/latex/tools\calc.sty))
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.sty
+(E:\Programme\MiKTeX\tex/latex/kvoptions\kvoptions.sty
+(E:\Programme\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.sty))
+(E:\Programme\MiKTeX\tex/latex/logreq\logreq.sty
+(E:\Programme\MiKTeX\tex/latex/logreq\logreq.def))
+(E:\Programme\MiKTeX\tex/latex/url\url.sty)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-dm.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-compat.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.def)
+(E:\Programme\MiKTeX\tex/latex/biblatex-ieee\ieee.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\numeric-comp.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\numeric.bbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/bbx\standard.bbx))))
+(E:\Programme\MiKTeX\tex/latex/biblatex-ieee\ieee.cbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/cbx\numeric-verb.cbx))
+(E:\Programme\MiKTeX\tex/latex/biblatex\biblatex.cfg)
+(E:\Programme\MiKTeX\tex/latex/biblatex\blx-case-expl3.sty
+(E:\Programme\MiKTeX\tex/latex/l3packages/xparse\xparse.sty)))
+(E:\Programme\MiKTeX\tex/latex/hyperref\hyperref.sty
+(E:\Programme\MiKTeX\tex/generic/kvdefinekeys\kvdefinekeys.sty)
+(E:\Programme\MiKTeX\tex/generic/pdfescape\pdfescape.sty)
+(E:\Programme\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\nameref.sty
+(E:\Programme\MiKTeX\tex/latex/refcount\refcount.sty)
+(E:\Programme\MiKTeX\tex/generic/gettitlestring\gettitlestring.sty))
+(E:\Programme\MiKTeX\tex/generic/stringenc\stringenc.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(E:\Programme\MiKTeX\tex/generic/intcalc\intcalc.sty)
+(E:\Programme\MiKTeX\tex/latex/hyperref\puenc.def)
+(E:\Programme\MiKTeX\tex/generic/bitset\bitset.sty
+(E:\Programme\MiKTeX\tex/generic/bigintcalc\bigintcalc.sty)))
+(E:\Programme\MiKTeX\tex/latex/hyperref\hpdftex.def
+(E:\Programme\MiKTeX\tex/latex/rerunfilecheck\rerunfilecheck.sty
+(E:\Programme\MiKTeX\tex/generic/uniquecounter\uniquecounter.sty)))
+(E:\Programme\MiKTeX\tex/latex/cleveref\cleveref.sty)
+==> First Aid for cleveref.sty applied!
+(../../../../../thesis/chapters/00_abkuerzungen.tex) (../abkuerzungen_m4.tex)
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryde
+corations.pathreplacing.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/frontendlayer/tikz/libraries\tikzlibraryde
+corations.code.tex
+(E:\Programme\MiKTeX\tex/generic/pgf/modules\pgfmoduledecorations.code.tex))
+(E:\Programme\MiKTeX\tex/generic/pgf/libraries/decorations\pgflibrarydecoration
+s.pathreplacing.code.tex)))
+(E:\Programme\MiKTeX\tex/latex/colortbl\colortbl.sty)
+(E:\Programme\MiKTeX\tex/latex/xurl\xurl.sty
+xurl: Set penalties for biblatex
+) (E:\Programme\MiKTeX\tex/latex/bookmark\bookmark.sty
+(E:\Programme\MiKTeX\tex/latex/bookmark\bkm-pdftex.def))
+(E:\Programme\MiKTeX\tex/latex/lm\t1lmr.fd)
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.aux)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-cmr.cfg)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(E:\Programme\MiKTeX\tex/context/base/mkii\supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+) (E:\Programme\MiKTeX\tex/latex/epstopdf-pkg\epstopdf-base.sty
+(E:\Programme\MiKTeX\tex/latex/00miktex\epstopdf-sys.cfg))
+(E:\Programme\MiKTeX\tex/latex/translations/dicts\translations-basic-dictionary
+-german.trsl)
+
+Package todonotes Warning: The length marginparwidth is less than 2cm and will 
+most likely cause issues with the appearance of inserted todonotes. The issue c
+an be solved by adding a line like \setlength {\marginparwidth }{2cm} prior to 
+loading the todonotes package. on input line 55.
+
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\ngerman.lbx
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\german.lbx)
+(E:\Programme\MiKTeX\tex/latex/biblatex/lbx\german.lbx))
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.bbl) (E:\Programme\MiKTeX\tex/latex/lm\ot1lmr.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omllmm.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omslmsy.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\omxlmex.fd)
+(E:\Programme\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-msa.cfg)
+(E:\Programme\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(E:\Programme\MiKTeX\tex/latex/microtype\mt-msb.cfg) [1{C:/Users/jerem/AppData/
+Local/MiKTeX/fonts/map/pdftex/pdftex.map}{E:/Programme/MiKTeX/fonts/enc/dvips/l
+m/lm-ec.enc}] (E:\Programme\MiKTeX\tex/latex/lm\t1lmss.fd)
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.toc [2]) [3] [4] (kapitel/01_aufgabe.tex
+(E:\Programme\MiKTeX\tex/latex/lm\t1lmtt.fd)
+(E:\Programme\MiKTeX\tex/latex/lm\ts1lmr.fd) [1{E:/Programme/MiKTeX/fonts/enc/d
+vips/lm/lm-ts1.enc}{E:/Programme/MiKTeX/fonts/enc/dvips/lm/lm-rm.enc}{E:/Progra
+mme/MiKTeX/fonts/enc/dvips/lm/lm-mathit.enc}] [2{E:/Programme/MiKTeX/fonts/enc/
+dvips/lm/lm-mathsy.enc}]) (kapitel/02_idee.tex
+Overfull \hbox (5.85501pt too wide) in paragraph at lines 37--37
+[]|\T1/lmr/m/n/10.95 (-20) Nachvollziehbarkeit|  
+[3] [4] [5{E:/Programme/MiKTeX/fonts/enc/dvips/lm/lm-mathex.enc}]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 113--113
+[][][] 
+) (kapitel/03_umsetzung.tex [6]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 50--50
+[][][] 
+
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 64--64
+[][][] 
+[7]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 98--98
+[][][] 
+[8] [9]
+Overfull \hbox (11.24983pt too wide) in paragraph at lines 159--159
+[] 
+
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 179--179
+[][][] 
+[10]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 219--219
+[][][] 
+[11]) (kapitel/04_stufen.tex [12]
+Underfull \hbox (badness 5475) in paragraph at lines 32--32
+[]|\T1/lmr/m/n/10.95 (+20) Geometrie der An-la-ge, Bil-der,
+
+Underfull \hbox (badness 10000) in paragraph at lines 32--32
+[]|\T1/lmr/m/n/10.95 (+20) alles, ins-be-son-de-re Ka-me-ras,
+[13]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 64--64
+[][][] 
+) (kapitel/05_zittern.tex [14] [15] [16 <./abbildungen/spektrum.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 98--98
+[][][] 
+[17]) (kapitel/06_datensatz1.tex [18] [19]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 96--96
+[][][] 
+[20] [21] [22 <./abbildungen/c2_quer_hoehe.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 171--171
+[][][] 
+[23 <./abbildungen/versuche/drehbias_verteilung.png>]
+Overfull \hbox (11.24983pt too wide) in paragraph at lines 198--198
+[] 
+) (kapitel/07_datensatz2.tex [24 <./abbildungen/licht_vergleich.png>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 25--25
+[][][] 
+[25] [26]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 105--105
+[][][] 
+[27] [28 <../../../Berichte/abbildungen_2026-11-23/seitenansicht_vergleich_glae
+ttung.png>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 165--165
+[][][] 
+[29]) (kapitel/08_genauigkeit.tex [30] [31] [32 <./abbildungen/greif_stufen.pdf
+> <./abbildungen/greif_hoehe.pdf>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 99--99
+[][][] 
+) (kapitel/09_oberflaeche.tex [33] [34 <./abbildungen/gui_comparison.png (PNG c
+opy)>]
+Overfull \hbox (11.74983pt too wide) in paragraph at lines 49--49
+[][][] 
+) (kapitel/10_fazit.tex [35] [36] [37]) [38] [39] [40] (kapitel/A_anhang.tex
+Overfull \hbox (4.45378pt too wide) in paragraph at lines 34--34
+[]|\T1/lmr/m/n/10.95 (-20) Vergleichswerkzeug|  
+[41]) [42]
+(E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_cloning\Dokumentation
+\LaTeX\Abgabe\build\main.aux) )
+(see the transcript file for additional information)<E:/Programme/MiKTeX/fonts/
+type1/public/lm/lmbx10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmbx12.pf
+b><E:/Programme/MiKTeX/fonts/type1/public/lm/lmex10.pfb><E:/Programme/MiKTeX/fo
+nts/type1/public/lm/lmmi10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmmi1
+2.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmmi8.pfb><E:/Programme/MiKTeX
+/fonts/type1/public/lm/lmr10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr
+12.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr17.pfb><E:/Programme/MiKTe
+X/fonts/type1/public/lm/lmr8.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmr
+i10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmri12.pfb><E:/Programme/MiK
+TeX/fonts/type1/public/lm/lmssbx10.pfb><E:/Programme/MiKTeX/fonts/type1/public/
+lm/lmsy10.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmsy8.pfb><E:/Programm
+e/MiKTeX/fonts/type1/public/lm/lmtt10.pfb><E:/Programme/MiKTeX/fonts/type1/publ
+ic/lm/lmtt12.pfb><E:/Programme/MiKTeX/fonts/type1/public/lm/lmtti10.pfb><E:/Pro
+gramme/MiKTeX/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_clon
+ing\Dokumentation\LaTeX\Abgabe\build\main.pdf (46 pages, 2084172 bytes).
+Transcript written on E:\Projekt\ProjektMaster_DynamicPicking\code\m4_behavior_
+cloning\Dokumentation\LaTeX\Abgabe\build\main.log.
+Latexmk: Getting log file 'build/main.log'
+Latexmk: Examining 'build/main.fls'
+Latexmk: Examining 'build/main.log'
+Latexmk: Found input bbl file 'build/main.bbl'
+Latexmk: Log file says output to 'build/main.pdf'
+Latexmk: Using biber to make bibliography file(s).
+Latexmk: Bibliography file(s) from .bcf file:
+  ../../../../../thesis/references.bib
+  ../m4.bib
+Sources for biber
+  ../../../../../thesis/references.bib
+  ../m4.bib
+  build/main.bcf
+Latexmk: All targets (build/main.pdf) are up-to-date
+
+Reverting Windows console CPs to (in,out) = (65001,65001)

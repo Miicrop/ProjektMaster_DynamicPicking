@@ -1,0 +1,121 @@
+\chapter{Ergebnis: Greifgenauigkeit}
+\label{ch:genauigkeit}
+
+Alle Zahlen dieses Kapitels sind aus den gespeicherten Fahrten einheitlich nachgerechnet
+\quelle{Berichte/2026-12-02_Greifgenauigkeit_Nachrechnung/}.
+
+\section{Messmethode}
+\label{sec:messmethode}
+
+Grundlage sind 405 Vergleichsfahrten an der Anlage mit bekannter Lage (\cref{sec:vergleich}). Die
+Hauptmessung ist ein Vergleich auf 50 Lagen, auf denen G2c und G2b in derselben Sitzung je einmal
+fuhren, mit Glättung $a = \num{0.5}$. Bewertet wird die Stelle, an der die Policy nach dem Rest ihrer
+Aktionsfolge geschlossen hätte, mit den Kriterien \emph{frei} und \emph{streng} aus
+\cref{ch:aufgabe}. Für Anteile ist der 95-\%-Vertrauensbereich nach Wilson angegeben. Bei 50 Fahrten
+ist er etwa $\pm 13$ Prozentpunkte breit. Die Griffprüfung der Software hatte ihr Erfolgskriterium im
+Lauf des Projekts geändert. Damit die Zahlen vergleichbar sind, verwendet dieser Bericht überall die
+beiden festen Kriterien.
+
+\section{Stufe für Stufe}
+\label{sec:stufen}
+
+\subsection{Glättung}
+\label{sec:stufen-glaettung}
+
+Ohne Glättung gibt es nur 19 Vergleichsfahrten auf 10 Lagen. Sie wurden zudem schon
+\SI{17}{\milli\metre} über der Oberkante angehalten. Fair verglichen wird deshalb an derselben Stelle
+der Bahn, \SI{20}{\milli\metre} über der Oberkante, auf denselben Paaren aus Lage und Modell. Von dort
+senkrecht abgesenkt entstünde ohne Glättung in 4 von 19 Fällen ein freier Griff (\SI{21}{\percent}),
+mit Glättung in 11 von 19 (\SI{58}{\percent}). Die Richtung ist eindeutig, die Größe des Gewinns
+wegen der kleinen Stichprobe nicht.
+
+\subsection{Mehr Daten und DAgger}
+
+Lässt man die Policy bis zum Griff fahren, greift G2c in \SI{60}{\percent} der Lagen frei, G2b in
+\SI{66}{\percent} (\cref{tab:stufen,fig:greif-stufen}). Der Unterschied liegt in der Streuung
+(\cref{sec:g2c}). Nach dem strengen Kriterium sind es \SI{46}{} und \SI{50}{\percent}. Ein Teil der
+freien Griffe ist also knapp.
+
+\begin{table}[H]
+  \centering
+  \caption[Greifgenauigkeit Stufe für Stufe]{Greifgenauigkeit Stufe für Stufe (50 Lagen, je Modell
+  eine Fahrt, Glättung $a = \num{0.5}$, in Klammern der 95-\%-Bereich)}
+  \label{tab:stufen}
+  \small
+  \begin{tabularx}{\textwidth}{@{}X r r@{}}
+    \toprule
+    Stufe & frei & streng \\
+    \midrule
+    G2c (ohne DAgger), Policy bis zum Griff & \SI{60}{\percent} (46--72) & \SI{46}{\percent} \\
+    G2b (mit DAgger), Policy bis zum Griff & \SI{66}{\percent} (52--78) & \SI{50}{\percent} \\
+    G2b + Endabstieg ab \SI{12}{mm} & \SI{88}{\percent} (76--94) & \SI{72}{\percent} \\
+    G2b + Endabstieg ab \SI{20}{mm} & \SI{86}{\percent} (74--93) & \SI{78}{\percent} \\
+    G2c + Endabstieg ab 12 / \SI{20}{mm} & 76 / \SI{80}{\percent} & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{greif_stufen.pdf}
+  \caption[Greifgenauigkeit Stufe für Stufe]{Anteil der Griffe auf 50 Lagen, Fehlerbalken:
+  95-\%-Bereich}
+  \label{fig:greif-stufen}
+\end{figure}
+
+\section{Geplanter Endabstieg}
+\label{sec:endabstieg}
+
+Die Policy ist bis etwa \SIrange{10}{15}{\milli\metre} über der Oberkante zuverlässig und springt
+darunter zwischen Lösungen (\cref{sec:g2c}). Beim geplanten Endabstieg führt sie deshalb nur bis in
+eine Höhe $h$ über der Oberkante. Dann senkt der Planer senkrecht auf die Greifhöhe ab und schließt.
+Lage und Drehung bestimmt allein die Policy. Der Planer braucht nur die Tischhöhe aus den
+Tischpunkten und keine Objektlage. Die Wirkung lässt sich aus den Vergleichsfahrten nachrechnen: Für
+jede Fahrt wird die Lage des \ac{tcp} in der Höhe $h$ genommen und geprüft, ob ein senkrechter
+Abstieg von dort gelänge. \Cref{fig:greif-hoehe} zeigt das Ergebnis.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{greif_hoehe.pdf}
+  \caption[Griffe über der Starthöhe des Endabstiegs]{Anteil freier Griffe über der Starthöhe des
+  geplanten Endabstiegs (50 Lagen), gestrichelt: Policy bis zum Griff}
+  \label{fig:greif-hoehe}
+\end{figure}
+
+Mit Endabstieg ab \SIrange{10}{20}{\milli\metre} greift G2b in \SIrange{84}{88}{\percent} der Lagen
+frei und streng in \SIrange{68}{78}{\percent}. Das ist der deutlichste Schritt aller Maßnahmen. Ab
+\SIrange{10}{12}{\milli\metre} verliert der Abstieg bei G2b keinen Griff, den die Policy allein
+geschafft hätte. Er gewinnt 10 bis 11 Lagen hinzu. Zwischen \SI{10}{} und \SI{20}{\milli\metre} gibt
+es keine scharf beste Höhe. Darunter wird es schlechter, vor allem weil die Drehung wegläuft. Ein
+weiterer Modus korrigiert auf einen bekannten Greifpunkt, etwa von Modul~1, wenn dieser höchstens
+\SI{6}{\milli\metre} und \ang{5} neben der Policy liegt. Nachgerechnet hebt das den Anteil auf etwa
+\SI{95}{\percent}, ist aber nicht mehr reine Policy.
+
+\entscheidung{Endabstieg}{Policy bis \SI{12}{\milli\metre} über der Oberkante, dann senkrecht
+geplant}{Policy bis zum Griff, weitere DAgger-Runden oder auf einen gemessenen Greifpunkt
+korrigieren}{Die Policy ist über dem Bauteil zuverlässig und darunter unsicher, weil die Daten dort
+keine Korrekturen enthalten. Der Abstieg übernimmt nur den Teil, in dem die Policy nichts beiträgt.
+Ab \SIrange{10}{12}{\milli\metre} verliert er keinen Griff und braucht keine Objektlage. Weitere
+DAgger-Runden hatten keinen Gewinn gezeigt.}
+
+Der Endabstieg umgeht damit eine Grenze des Ansatzes, statt sie zu lösen: Wo die Daten keine
+Korrekturen enthalten, wird die Policy nicht genau.
+
+\section{Wo die Fehlgriffe liegen}
+\label{sec:fehlgriffe}
+
+Die verbleibenden Fehlgriffe sind meist knapp. Der Versatz quer zu den Backen liegt im Median bei rund
+\SI{1.8}{\milli\metre}, bei \SI{2.45}{\milli\metre} Spiel je Backe. Die Fehlgriffe von G2b liegen
+überwiegend in der normalen Streuung (robuste Streuung quer \SI{1.2}{\milli\metre}) und nicht bei
+Ausreißern. Schon \SIrange{0.5}{1}{\milli\metre} weniger Streuung würde mehrere Fehlgriffe zu
+Griffen machen. Im Vergleich nach DAgger-Runde~2 war eine Randreihe des Rasters
+($y = \SI{-263}{\milli\metre}$) für alle sechs Modelle schwer, während G2b die Lagen mit
+$y \geq \SI{-104}{\milli\metre}$ durchweg griff. Die Policy ist dort am besten, wo die
+Demonstrationen dicht liegen.
+
+\paragraph{Grenzen der Messung.} Jedes Modell fuhr je Lage nur einmal. Unterschiede unter etwa zehn
+Prozentpunkten sind deshalb nicht deutbar. Den Endabstieg gibt es nur nachgerechnet, unter der
+Annahme, dass der Abstieg Lage und Drehung genau hält. Die Fahrten mit echtem Endabstieg liefen ohne
+bekannte Lage. Bewertet wird die Geometrie, nicht ob das Bauteil danach im Greifer sitzt. Ein
+Vergleich mit dem programmierten Greifen von Modul~2 auf denselben Lagen wurde nicht durchgeführt
+und bleibt offen.

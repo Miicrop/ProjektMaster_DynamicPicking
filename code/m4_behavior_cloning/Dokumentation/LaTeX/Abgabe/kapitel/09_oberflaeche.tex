@@ -1,0 +1,59 @@
+﻿\chapter{Bedienoberfläche und Einbindung}
+\label{ch:oberflaeche}
+
+Alle Schritte der Kette lassen sich ohne Kommandozeile aus einer Oberfläche bedienen, als eigenes
+Fenster oder als Reiter in der Gesamtoberfläche der Gruppe (\cref{fig:gui}). Eine Leiste über allen
+Reitern wählt Backend und Override. Ihre Farbe zeigt die Antwort der Steuerung, rot steht für die
+reale Anlage. Ohne den Haken \enquote{Reale Anlage freigeben} verweigert der Adapter jede Bewegung,
+sobald sich die Steuerung nicht als Simulation meldet. \Cref{tab:reiter} beschreibt die Reiter.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gui_comparison.png}
+  \caption[Bedienoberfläche von Modul~4]{Bedienoberfläche von Modul~4 als eigenes Fenster, hier
+  ohne Verbindung zur Steuerung mit geöffnetem Reiter \enquote{Vergleich}. Oben die Leiste für
+  Backend und Override, darunter die sechs Reiter.}
+  \label{fig:gui}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Reiter der Bedienoberfläche}
+  \label{tab:reiter}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{24mm} X@{}}
+    \toprule
+    Reiter & Inhalt \\
+    \midrule
+    Systemcheck & Prüfungen ohne Hardware, verbunden ohne Bewegung und mit Bewegung, als Bericht
+      gespeichert \\ \trenn
+    Aufnahme & Kameras mit Vorschau, Ablauf mit Touch-up eines Punkts aus der aktuellen Armstellung
+      oder Teachen per Handführung, Einstellungen für Rauschen, Tempo, Lagen und Versatz, Metadaten.
+      Eine Karte zeigt die schon aufgenommenen Lagen. Die Aufnahme läuft mit Zurücklegen und
+      Umlegen automatisch. \\ \trenn
+    Training & Auswahl der Aufnahmen, Export mit Prüfung, Training mit Anzeige der Validierung \\ \trenn
+    Vergleich & mehrere Modelle auf einem Raster von Lagen mit automatischem Umlegen und
+      Griffprüfung (\cref{sec:vergleich}) \\ \trenn
+    Betrieb & Fahrten mit Live-Ansicht von Bildern, \ac{tcp}-Spur und Vorhersagen, außerdem
+      Probegriff, Experte, DAgger-Aufnahme und geplanter Endabstieg \\ \trenn
+    Konsole & Befehle aus der Dokumentation einfügen und starten, mit Ausgabe und Eingabezeile für
+      Rückfragen des laufenden Programms \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\entscheidung{Vergleich an der Anlage als Werkzeug}{eigener Reiter, der Modelle automatisch auf
+denselben Lagen und unter demselben Licht fahren lässt}{Modelle einzeln von Hand fahren oder nur in
+der \ac{vm} vergleichen}{Die \ac{vm} sagt die Anlage nicht vorher (\cref{sec:replay}). Von Hand
+gefahrene Fahrten unterscheiden sich in Lage, Licht und Tag. Erst der automatische Vergleich machte
+über 400 bewertete Anlagenfahrten in wenigen Sitzungen möglich (\cref{ch:genauigkeit}).}
+
+\section{Einbindung in das Gesamtsystem}
+\label{sec:einbindung}
+
+Im Ablauf des Gesamtsystems wählt die Konfiguration mit \code{grasper: robot} oder
+\code{grasper: bc}, ob Modul~2 oder Modul~4 greift. Weil Modul~4 eine andere Python-Version und
+andere Bibliotheken braucht, läuft die Policy als eigener Prozess in eigener Umgebung. Sie wird aus
+dem Ablauf gestartet und überwacht. Roboter und Draufsichtkamera schaltet die Gesamtoberfläche
+automatisch zwischen den Modulen um. Die Übergabe an Modul~2 ist in der \ac{vm} getestet. Der
+vollständig automatische Gesamtablauf mit Modul~4 als Greifer an der Anlage ist noch offen.

@@ -1,0 +1,113 @@
+\chapter{Idee: Greifen durch Nachahmen}
+\label{ch:idee}
+
+\section{Warum Imitation Learning?}
+\label{sec:warum-il}
+
+Der klassische Weg zum Greifen, wie ihn Modul~1 und Modul~2 gehen, ist eine Kette aus
+Einzelschritten: Kamera kalibrieren, Bauteil im Bild finden, Pose in Roboterkoordinaten
+umrechnen, Greifpose ableiten, Bahn planen und fahren. Jeder Schritt muss für sich stimmen und
+jeder Fehler pflanzt sich bis zum Greifer fort. Imitation Learning ersetzt diese Kette durch eine
+einzige gelernte Abbildung von Bildern und Roboterzustand auf Bewegungsbefehle
+\cite{argall2009,osa2018}. Das Netz lernt aus Demonstrationen, welche Bewegung zu welchem Bild
+gehört. \Cref{tab:il-vergleich} stellt beide Ansätze gegenüber.
+
+\begin{table}[H]
+  \centering
+  \caption{Klassischer Ansatz und Imitation Learning beim Greifen}
+  \label{tab:il-vergleich}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{30mm} X X@{}}
+    \toprule
+    & klassisch (Modul~1 + 2) & Imitation Learning (Modul~4) \\
+    \midrule
+    Kalibrierung & Kamera und Kamera--Roboter nötig & keine, die Zuordnung steckt in den
+      Daten \\ \trenn
+    Korrektur während der Fahrt & keine, die Bahn steht vor dem Start fest & in jedem Takt aus
+      dem aktuellen Bild \\ \trenn
+    neue Aufgabe & neue Bildverarbeitung und neue Bahnlogik & neue Demonstrationen, gleiche
+      Kette \\ \trenn
+    Aufwand & Entwicklung der Algorithmen & Aufnahme, Rechenzeit fürs Training \\ \trenn
+    Nachvollziehbarkeit & jeder Schritt prüfbar & Verhalten nur über Versuche prüfbar \\ \trenn
+    Empfindlichkeit & gegen Kalibrierfehler & gegen alles, was sich gegenüber der Aufnahme
+      ändert: Licht, Weißabgleich, Kameralage, Tempo \\ \trenn
+    Genauigkeit & so gut wie Kalibrierung und Erkennung & so gut wie die Daten, die den
+      jeweiligen Zustand abdecken \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Der wichtigste Nachteil steht in der vorletzten Zeile: Die Policy lernt die Bedingungen der
+Aufnahme mit. Was zwischen Aufnahme und Ausführung anders ist, verschiebt die Eingangsdaten,
+ohne dass ein Fehler gemeldet wird. Deshalb werden in Modul~4 alle Einstellungen der Aufnahme
+mit dem Modell gespeichert und vor jeder Fahrt geprüft (\cref{sec:training}).
+
+Neben dem Greifen selbst war das zweite Ziel eine vollständige, lokal betriebene Kette aus
+Aufnahme, Training, Ausführung und Vergleich, die sich in Folgeprojekten für andere Aufgaben
+wiederverwenden lässt. Dafür sind Roboter und Kameras hinter Schnittstellen gekapselt
+(\cref{ch:stufen}).
+
+\section{Behavior Cloning und sein Grundproblem}
+\label{sec:bc}
+
+Behavior Cloning ist die einfachste Form des Imitation Learning. Aus Demonstrationen entsteht ein
+Datensatz von Paaren aus Beobachtung $o_t$ (Bilder und Zustand) und Aktion $a_t$ (Sollstellung).
+Eine Policy $\pi_\theta$ wird darauf wie ein gewöhnliches Regressionsproblem
+trainiert~\cite{pomerleau1989}:
+\begin{equation}
+  \theta^* = \argmin_\theta \; \E_{(o,a) \sim \mathcal{D}} \big[\, \ell(\pi_\theta(o), a) \,\big].
+  \label{eq:bc}
+\end{equation}
+
+\paragraph{Fehlerfortpflanzung.} Beim Training sieht die Policy nur Zustände, die der
+Demonstrator erzeugt hat. Bei der Ausführung macht sie kleine Fehler. Dadurch gerät sie in
+Zustände, die in den Daten nicht vorkommen. Dort werden die Fehler größer. Ross et~al.\ zeigen, dass der
+Fehler dadurch im ungünstigen Fall quadratisch mit der Länge der Aufgabe wächst~\cite{ross2011}.
+Für Modul~4 heißt das: Eine Policy, die nur auf ideal gefahrenen Bahnen trainiert wurde, weiß
+nicht, wie sie von einer leicht versetzten Bahn zurückfindet.
+
+\paragraph{Gegenmittel 1: eingespeistes Rauschen.} Bei \ac{dart}~\cite{laskey2017} wird der
+Demonstrator während der Aufnahme gezielt gestört. Gespeichert werden der gestörte Zustand und
+als Aktion das, was der Demonstrator dort tun \emph{sollte}. Die Daten enthalten so von Anfang an
+Korrekturbeispiele. In Modul~4 ist der Demonstrator ein Bahnplaner, der die ideale Bahn kennt.
+Die Aktion zum gestörten Zustand ist deshalb immer bekannt (\cref{sec:rauschen}).
+
+\paragraph{Gegenmittel 2: DAgger.} Bei \ac{dagger}~\cite{ross2011} fährt die trainierte Policy
+selbst und ein Experte liefert für die so erreichten Zustände die richtige Aktion. Die neuen
+Paare kommen in den Datensatz und die Policy wird nachtrainiert. Damit lernt sie genau dort, wo
+sie selbst Fehler macht. In Modul~4 übernimmt der Planer in einer festen Höhe über dem Bauteil die
+Rolle des Experten. Er korrigiert auf die bekannte Lage und greift. Die Aktionen der Policy-Fahrt
+werden anschließend auf die ideale Bahn umgeschrieben (\cref{sec:dagger}).
+
+\section{Diffusion Policy}
+\label{sec:dp}
+
+\paragraph{Mehrdeutige Aktionen.} Mit einem quadratischen Verlust in \cref{eq:bc} lernt das
+Netz den Mittelwert aller Aktionen, die in einer Situation vorkommen. Gibt es zwei gleich gute
+Lösungen, liegt der Mittelwert dazwischen und ist falsch. Bei einem Parallelgreifer ist das der
+Normalfall: Ein Bauteil kann um \ang{180} gedreht gleich gut gegriffen werden. Auch \enquote{noch
+stehen bleiben} und \enquote{losfahren} sind an Haltepunkten zwei Lösungen für fast denselben
+Zustand.
+
+\paragraph{Prinzip.} Eine Diffusion Policy~\cite{chi2024} erzeugt die Aktionen deshalb nicht in
+einem Schritt, sondern wie ein Diffusionsmodell für Bilder~\cite{ho2020}: Ausgehend von
+Zufallsrauschen wird eine Folge von Aktionen schrittweise entrauscht, bedingt auf die
+Beobachtung. Das Ergebnis ist eine Stichprobe aus der gelernten Verteilung, also eine der
+Lösungen und nicht ihr Mittelwert. Bei der Ausführung reichen mit dem Verfahren nach
+Song et~al.~\cite{song2021} zehn statt hundert Entrauschungsschritte.
+
+\paragraph{Aktionsfolgen.} Die Policy sagt nicht nur die nächste Sollstellung voraus, sondern eine
+ganze Folge davon (Action Chunking~\cite{zhao2023}). Das glättet die Bewegung und macht die Policy
+unempfindlicher gegen einzelne schlechte Vorhersagen. Länge der Folgen und Ausführung beschreibt
+\cref{sec:ausfuehrung}.
+
+\paragraph{Bibliothek.} Verwendet wird die Implementierung aus LeRobot~\cite{lerobot} mit zwei
+ResNet18-Bildkodierern~\cite{he2016} und einem faltungsbasierten U-Net~\cite{ronneberger2015}
+für die Entrauschung.
+
+\entscheidung{Modell}{Diffusion Policy (LeRobot)}{einfache Regression (MLP oder
+Transformer mit quadratischem Verlust), andere Policy-Typen aus LeRobot}{Greifen mit
+Parallelgreifer ist mehrdeutig (\ang{180}-Symmetrie, Halten oder Losfahren). Die Diffusion
+Policy bildet mehrere Lösungen ab, statt sie zu mitteln. Für Manipulation mit Kamerabildern ist
+sie gut belegt~\cite{chi2024}. LeRobot liefert eine gepflegte Implementierung und ein
+Datenformat. An der Anlage zeigte sich die Mehrdeutigkeit tatsächlich (\cref{sec:drehbias}).}
