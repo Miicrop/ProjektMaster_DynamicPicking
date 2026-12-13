@@ -278,55 +278,618 @@ wobei die Diagonalmatrix $\mathbf{D} = \operatorname{diag}\bigl(1, \det(\mathbf{
 \section{Industrierobotik und Greifen}
 \label{sec:robotik}
 
-\subsection{Kinematik und Koordinatensysteme}
+Dieser Abschnitt legt die Grundlagen der Robotik, auf denen die Robotersteuerung in
+\cref{ch:robotersteuerung} aufbaut. Er folgt dabei den Fragen, die sich beim Programmieren
+eines Greifvorgangs stellen: Wie ist ein Roboter aufgebaut, und wie beschreibt man, wo sich
+sein Werkzeug befindet? Wie werden aus einer Zielpose Gelenkwinkel? Wie bewegt sich der
+Roboter dorthin, und wer gibt ihm den Befehl? Was unterscheidet einen kollaborativen Roboter
+von einem klassischen Industrieroboter? Und was ist beim Greifen zu beachten, wenn das Teil
+nicht immer an derselben Stelle liegt?
 
-Ein Industrieroboter mit sechs Drehgelenken ist eine offene kinematische Kette aus Gliedern,
-die über Gelenke verbunden sind~\cite{siciliano2016}. Die Stellung aller Gelenke, der
-Gelenkwinkelvektor, legt eindeutig fest, wo sich das Werkzeug befindet. Die Berechnung dieser
-Lage aus den Gelenkwinkeln heißt \emph{Vorwärtskinematik}. Für Aufgaben wie das Greifen ist
-meist die umgekehrte Frage wichtig: Welche Gelenkwinkel führen das Werkzeug an eine gewünschte
-Lage? Diese \emph{inverse Kinematik} hat im Allgemeinen mehrere Lösungen, und die Steuerung
-wählt eine davon, meist die nächstgelegene zur aktuellen Stellung.
+% ------------------------------------------------------------------------------
+\subsection{Aufbau eines Industrieroboters}
+\label{sec:rob-aufbau}
 
-Für die Beschreibung von Lagen werden mehrere \ac{ks} verwendet. Das Basis-\ac{ks} ist fest
-mit dem Sockel des Roboters verbunden. Das Werkzeug-\ac{ks} liegt im \ac{tcp}, dem
-Arbeitspunkt des Werkzeugs, bei einem Greifer typischerweise zwischen den Greiferbacken.
-Eine Pose des Werkzeugs besteht aus der Position des \ac{tcp} im Basis-\ac{ks} und der
-Orientierung des Werkzeug-\ac{ks}, die häufig durch drei Drehwinkel (Roll, Nick, Gier)
-angegeben wird.
+Ein typischer Industrieroboter ist ein serieller Knickarmroboter. Er besteht aus starren
+Gliedern, die über Drehgelenke zu einer offenen kinematischen Kette verbunden
+sind~\cite{siciliano2009,weber2022}. Die meisten Knickarmroboter haben sechs Achsen. Die
+ersten drei, die Grundachsen (\cref{fig:rob-lara}), bestimmen im Wesentlichen die Position des Werkzeugs, die
+letzten drei, die Handachsen, seine Orientierung. Sechs Achsen sind nötig, um eine beliebige
+Pose mit drei Freiheitsgraden der Position und drei der Orientierung anfahren zu können.
 
-\subsection{Bewegungsarten}
+Zu einem Robotersystem gehören neben dem Arm (Manipulator) mit Antrieben und Gelenkgebern die
+Robotersteuerung im Steuerschrank, ein Bedienhandgerät und das Werkzeug am Flansch, also am
+Ende der kinematischen Kette~\cite{weber2022}. In diesem Projekt ist das Werkzeug ein
+Parallelgreifer (\cref{sec:rob-greifer}).
 
-Steuerungen bieten im Wesentlichen zwei Arten an, eine Zielpose anzufahren:
+Die Menge aller Punkte, die das Werkzeug erreichen kann, heißt Arbeitsraum. Er wird durch die
+Gliedlängen und die Bewegungsbereiche der Gelenke begrenzt. Für den im Projekt eingesetzten
+LARA liegt die Reichweite mit senkrecht nach unten zeigendem Werkzeug je nach Höhe bei einem
+Radius von etwa \SI{700}{\milli\metre} bis \SI{740}{\milli\metre}; das ist bei der Lage der
+Stationen in \cref{sec:m2-posen} berücksichtigt.
+
+Wichtig für das Verständnis der folgenden Abschnitte ist: Die Gelenkgeber messen den Winkel
+jedes Gelenks. Die Steuerung kennt damit jederzeit die Gelenkstellung, aber nicht unmittelbar
+die Lage des Werkzeugs im Raum. Diese muss erst berechnet werden.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figures/m2/lara_achsen.png}
+  \caption[Aufbau des LARA mit Achsen und Greifer]{Der im Projekt eingesetzte LARA mit den Achsen~1 bis~6 und dem Parallelgreifer am Flansch; der \acs{tcp} liegt \SI{197.5}{\milli\metre} unter dem Flansch (gerendert aus dem Robotermodell des Herstellers)}
+  \label{fig:rob-lara}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\subsection{Koordinatensysteme und Posen}
+\label{sec:rob-ks}
+
+Um zu beschreiben, wo sich etwas befindet, werden in der Robotik mehrere \ac{ks} verwendet
+(\cref{fig:rob-ks})~\cite{siciliano2009,weber2022}:
 \begin{description}
-  \item[\ac{ptp}-Bewegung] Alle Gelenke fahren von ihrer Start- zu ihrer Zielstellung. Der Weg
-    des \ac{tcp} im Raum ist dabei nicht festgelegt, dafür ist die Bewegung schnell und frei
-    von Problemen durch singuläre Stellungen. Sie eignet sich für Wege durch freien Raum.
-  \item[\ac{lin}-Bewegung] Der \ac{tcp} bewegt sich auf einer Geraden zur Zielpose. Die
-    Steuerung berechnet dafür laufend die inverse Kinematik. Die Bewegung ist vorhersehbar
-    und eignet sich zum Anfahren und Verlassen von Greif- und Ablagepositionen.
+  \item[Basis-\ac{ks}] Fest mit dem Sockel des Roboters verbunden. Alle Zielposen, die die
+    Robotersteuerung in \cref{ch:robotersteuerung} an den Roboter schickt, sind in diesem
+    System angegeben.
+  \item[Flansch-\ac{ks}] Liegt am Ende der kinematischen Kette, auf der Anschlussfläche für
+    das Werkzeug.
+  \item[Werkzeug-\ac{ks}] Liegt im \ac{tcp}, dem Arbeitspunkt des Werkzeugs. Bei einem Greifer
+    liegt er typischerweise zwischen den Greiferbacken.
+  \item[Welt- und Objekt-\ac{ks}] Beschreiben die Lage der Zelle bzw.\ eines Werkstücks und
+    werden bei Bedarf hinzugenommen.
+\end{description}
+In diesem Projekt kommen das Kamera- und das Arbeitsbereichs-\ac{ks} hinzu; wie sie
+zusammenhängen, beschreibt \cref{sec:koordinatensysteme}.
+
+Der Versatz vom Flansch zum \ac{tcp} wird als Werkzeugdaten in der Steuerung hinterlegt. Alle
+Posen beziehen sich auf den \ac{tcp} des gerade ausgewählten Werkzeugs. Stimmen die
+Werkzeugdaten nicht, ist jede angefahrene Pose um diesen Fehler verschoben. Die
+Robotersteuerung prüft die Werkzeugdaten deshalb vor jeder Bewegung (\cref{sec:m2-api}).
+
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
+    frame/.style={->, thick}, link/.style={line width=5pt, black!35, line cap=round, line join=round}]
+  % Tisch
+  \fill[black!8] (-1.2,-0.25) rectangle (7.2,0);
+  \draw[thick] (-1.2,0) -- (7.2,0);
+  % Roboter (schematisch)
+  \fill[black!45] (-0.45,0) rectangle (0.45,0.35);
+  \draw[link] (0,0.35) -- (0,2.6) -- (2.8,3.3) -- (4.6,3.3) -- (4.6,2.5);
+  \foreach \p in {(0,0.8),(0,2.6),(2.8,3.3),(4.6,3.3)} \fill[white] \p circle (2.2pt);
+  % Greifer
+  \fill[black!60] (4.25,2.5) rectangle (4.95,2.15);
+  \fill[black!60] (4.3,2.15) rectangle (4.42,1.55);
+  \fill[black!60] (4.78,2.15) rectangle (4.9,1.55);
+  % Werkstück
+  \draw[fill=violet!25] (5.9,0) rectangle (6.9,0.35);
+  % Basis-KS
+  \begin{scope}[shift={(0,0.35)}]
+    \draw[frame] (0,0) -- (0.9,0) node[below] {$x$};
+    \draw[frame] (0,0) -- (0,0.9) node[left] {$z$};
+    \draw[frame] (0,0) -- (-0.5,-0.35) node[left] {$y$};
+  \end{scope}
+  \node[anchor=east, align=right] at (-0.7,1.0) {Basis-\acs{ks}};
+  % Flansch-KS
+  \begin{scope}[shift={(4.6,2.5)}]
+    \draw[frame, blue!60!black] (0,0) -- (0.7,0);
+    \draw[frame, blue!60!black] (0,0) -- (0,-0.55);
+  \end{scope}
+  \node[anchor=west, blue!60!black] at (5.35,2.55) {Flansch-\acs{ks}};
+  % TCP-KS
+  \begin{scope}[shift={(4.6,1.7)}]
+    \fill[red!70!black] (0,0) circle (1.8pt);
+    \draw[frame, red!70!black] (0,0) -- (0.7,0);
+    \draw[frame, red!70!black] (0,0) -- (0,-0.7) node[left] {$z$};
+  \end{scope}
+  \node[anchor=west, red!70!black, align=left] at (5.35,1.65) {Werkzeug-\acs{ks}\\im \acs{tcp}};
+  % Objekt-KS
+  \begin{scope}[shift={(6.4,0.35)}]
+    \draw[frame, green!45!black] (0,0) -- (0.6,0);
+    \draw[frame, green!45!black] (0,0) -- (0,0.5);
+  \end{scope}
+  \node[anchor=north, green!45!black] at (6.4,-0.3) {Objekt-\acs{ks}};
+  % Transformationskette
+  \draw[->, dashed, thick, black!70] (0.15,0.5) to[bend left=25]
+    node[pos=0.55, above, sloped] {$\mathbf{T}_{0,\text{F}}(\mathbf{q})$} (4.45,2.55);
+  \draw[->, dashed, thick, black!70] (4.15,2.45) to[bend right=35]
+    node[left, pos=0.5, xshift=-1mm] {$\mathbf{T}_{\text{F},\text{TCP}}$} (4.45,1.72);
+\end{tikzpicture}
+  \caption[Koordinatensysteme am Roboter]{Koordinatensysteme am Roboter (schematisch): Die Pose des Flanschs im Basis-\acs{ks} hängt von den Gelenkwinkeln ab, der Versatz vom Flansch zum \acs{tcp} ist fest}
+  \label{fig:rob-ks}
+\end{figure}
+
+Eine \emph{Pose} besteht aus der Position des \ac{tcp} $(x, y, z)$ und der Orientierung des
+Werkzeug-\ac{ks}. Die Orientierung lässt sich als Drehmatrix $\mathbf{R}$ oder kompakter durch
+drei Drehwinkel angeben, etwa die Roll-, Pitch- und Yaw-Winkel $(r_x, r_y, r_z)$. Um welche Achsen
+und in welcher Reihenfolge gedreht wird, legt jeder Hersteller selbst fest; KUKA bezeichnet
+die Winkel zum Beispiel mit $A$, $B$, $C$, die Schnittstelle des LARA mit roll, pitch und
+yaw~\cite{siciliano2009,corke2023}. Wie in \cref{sec:transformationen} für die Ebene gezeigt,
+lassen sich Position und Orientierung zu einer homogenen Transformation
+\begin{equation}
+  \mathbf{T} = \begin{pmatrix} \mathbf{R} & \mathbf{t} \\ \mathbf{0}^\top & 1 \end{pmatrix}
+  \label{eq:rob-pose}
+\end{equation}
+mit der $3 \times 3$-Drehmatrix $\mathbf{R}$ und dem Verschiebungsvektor $\mathbf{t}$
+zusammenfassen. Hintereinander ausgeführte Transformationen ergeben sich als Produkt dieser
+Matrizen. Daneben gibt es weitere Darstellungen, etwa über Exponentialkoordinaten, die hier
+aber nicht benötigt werden~\cite{lynch2017}.
+
+Die Darstellung durch Winkel ist nicht eindeutig: $r_z$ und $r_z \pm \ang{360}$ beschreiben
+dieselbe Orientierung. Üblich ist es, Winkel auf den Bereich von \ang{-180} bis \ang{180} zu
+normieren (\cref{sec:m2-greifpose}).
+
+% ------------------------------------------------------------------------------
+\subsection{Vorgabe von Zielposen}
+\label{sec:rob-ziel}
+
+Das Ziel einer Bewegung wird als Pose im Basis-\ac{ks} vorgegeben. Sie kann vorher am Roboter
+eingelernt (geteacht), aus einem Modell berechnet oder zur Laufzeit von einem Sensor geliefert
+werden. Die Antriebe können aber nur Gelenkwinkel einstellen. Zwischen Pose und Gelenkwinkeln
+muss deshalb in beide Richtungen umgerechnet werden: Die Vorwärtskinematik
+(\cref{sec:rob-fk}) berechnet aus den Gelenkwinkeln die Pose, die inverse Kinematik
+(\cref{sec:rob-ik}) aus der Pose die Gelenkwinkel.
+
+Bei festen Abläufen werden alle Posen einmal geteacht und dabei automatisch auf Erreichbarkeit
+geprüft. Liegt das Teil dagegen jedes Mal anders, wie in diesem Projekt, kommt die Pose zur
+Laufzeit von der Kamera. Sie muss zuerst in das Basis-\ac{ks} umgerechnet werden und ist vorher
+nie angefahren worden. Ob sie erreichbar ist und welche Gelenkstellung sich ergibt, zeigt sich
+erst bei der Ausführung. Was daraus für die Programmlogik folgt, fasst \cref{sec:rob-logik}
+zusammen.
+
+% ------------------------------------------------------------------------------
+\subsection{Vorwärtskinematik}
+\label{sec:rob-fk}
+
+Bei der Vorwärtskinematik ist der Gelenkwinkelvektor $\mathbf{q} = (q_1, \dots, q_6)^\top$
+gegeben, gesucht ist die Pose des \ac{tcp}. Jedes Gelenk trägt eine Transformation
+$\mathbf{A}_i(q_i)$ bei, die die Drehung um seine Achse und den festen Versatz bis zum nächsten
+Gelenk beschreibt. Die Pose des \ac{tcp} im Basis-\ac{ks} ist das Produkt dieser
+Transformationen und des Werkzeugversatzes~\cite{siciliano2009}:
+\begin{equation}
+  \mathbf{T}_{0,\text{TCP}}(\mathbf{q}) = \mathbf{A}_1(q_1)\,\mathbf{A}_2(q_2) \cdots
+  \mathbf{A}_6(q_6)\,\mathbf{T}_{\text{F},\text{TCP}} .
+  \label{eq:rob-fk}
+\end{equation}
+Die Gelenktransformationen lassen sich systematisch mit den Denavit-Hartenberg-Parametern
+beschreiben~\cite{denavit1955}; Hersteller stellen die Kinematik heute häufig auch als
+Robotermodell im URDF-Format bereit, wie es für den LARA vorliegt.
+
+Die Vorwärtskinematik ist eindeutig: Zu jeder Gelenkstellung gehört genau eine Pose, und sie
+lässt sich direkt ausrechnen. Die Steuerung nutzt sie zum Beispiel, um die aktuelle Pose des
+\ac{tcp} anzuzeigen, die die Robotersteuerung beim Teachen der festen Posen übernimmt
+(\cref{sec:m2-posen}).
+
+% ------------------------------------------------------------------------------
+\subsection{Inverse Kinematik}
+\label{sec:rob-ik}
+
+Für das Greifen ist meist die umgekehrte Frage entscheidend: Gegeben ist die Zielpose
+$\mathbf{T}_\text{Ziel}$, gesucht sind Gelenkwinkel $\mathbf{q}$ mit
+$\mathbf{T}_{0,\text{TCP}}(\mathbf{q}) = \mathbf{T}_\text{Ziel}$. Das ist die \ac{ik}
+\cite{siciliano2009}. Weil die Gelenkwinkel über Sinus- und Kosinusterme gekoppelt in
+\cref{eq:rob-fk} eingehen, ist das Gleichungssystem nichtlinear. Es kann keine, eine oder
+mehrere Lösungen haben:
+\begin{itemize}
+  \item \emph{Keine Lösung} gibt es, wenn das Ziel außerhalb der Reichweite liegt oder nur mit
+        Gelenkwinkeln außerhalb der zulässigen Bereiche erreichbar wäre.
+  \item \emph{Mehrere Lösungen} entstehen, weil der Arm dieselbe Pose in verschiedenen
+        Konfigurationen erreichen kann, etwa mit dem Ellbogen oben oder unten oder mit
+        gekippter Hand. Ein allgemeiner Roboter mit sechs Drehgelenken kann bis zu 16 Lösungen
+        haben~\cite{raghavan1993}. Hat ein Gelenk einen Bewegungsbereich von mehr als
+        \ang{360}, wie die Achse~6 des LARA, kommen weitere Lösungen hinzu, die sich nur um eine
+        volle Umdrehung dieses Gelenks unterscheiden.
+\end{itemize}
+\Cref{fig:rob-ik-loesungen} zeigt zwei Gelenkstellungen des LARA für denselben \ac{tcp}; das
+Beispiel greift \cref{sec:m2-ik} wieder auf.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.65\textwidth]{figures/m2/ik_zwei_loesungen.png}
+  \caption[Zwei Lösungen der inversen Kinematik]{Zwei Lösungen der inversen Kinematik für dieselbe Zielpose über der Prüfvorrichtung: Ellbogen oben (Lösung~A) und Ellbogen unten (Lösung~B), berechnet mit dem Robotermodell des LARA}
+  \label{fig:rob-ik-loesungen}
+\end{figure}
+
+Zur Lösung gibt es zwei Wege. Bei vielen Industrierobotern schneiden sich die drei Handachsen
+in einem Punkt (Zentralhand). Dann lassen sich Position und Orientierung getrennt behandeln,
+und die \ac{ik} ist geschlossen, also mit einer Formel lösbar~\cite{siciliano2009}. Viele
+Cobots haben dagegen versetzte Handachsen, für die es keine einfache geschlossene Lösung
+gibt~\cite{abbes2024}. Hier und allgemein werden numerische Verfahren eingesetzt, die sich
+schrittweise an die Lösung herantasten (\cref{sec:rob-dls}).
+
+Numerische Verfahren finden immer nur eine Lösung, und welche das ist, hängt vom Startwert ab.
+In der Praxis startet man deshalb bei der aktuellen Gelenkstellung. So wird die Lösung
+gefunden, die der jetzigen Stellung am nächsten liegt, und der Arm klappt nicht unerwartet in
+eine andere Konfiguration um. Je nach Startwert kann ein Löser aber auch ganz scheitern,
+obwohl eine Lösung existiert~\cite{beeson2015}. Wie die Robotersteuerung die aktuelle Stellung
+übergibt, beschreibt \cref{sec:m2-ik}.
+
+% ------------------------------------------------------------------------------
+\subsection{Jacobi-Matrix und Singularitäten}
+\label{sec:rob-jacobi}
+
+Die Jacobi-Matrix $\mathbf{J}(\mathbf{q})$ verknüpft die Geschwindigkeiten der Gelenke mit der
+Geschwindigkeit des \ac{tcp}~\cite{whitney1969,siciliano2009}:
+\begin{equation}
+  \dot{\mathbf{x}} = \mathbf{J}(\mathbf{q})\,\dot{\mathbf{q}} .
+  \label{eq:rob-jacobi}
+\end{equation}
+Dabei enthält $\dot{\mathbf{x}} = (v_x, v_y, v_z, \omega_x, \omega_y, \omega_z)^\top$ die drei
+Geschwindigkeiten und die drei Drehgeschwindigkeiten des \ac{tcp} im Basis-\ac{ks}, und
+$\dot{\mathbf{q}}$ die Geschwindigkeiten der sechs Gelenke. Ausgeschrieben lautet
+\cref{eq:rob-jacobi}
+\begin{equation}
+  \begin{pmatrix} v_x \\ v_y \\ v_z \\ \omega_x \\ \omega_y \\ \omega_z \end{pmatrix}
+  =
+  \begin{pmatrix}
+    J_{11} & J_{12} & J_{13} & J_{14} & J_{15} & J_{16} \\
+    J_{21} & J_{22} & J_{23} & J_{24} & J_{25} & J_{26} \\
+    J_{31} & J_{32} & J_{33} & J_{34} & J_{35} & J_{36} \\
+    J_{41} & J_{42} & J_{43} & J_{44} & J_{45} & J_{46} \\
+    J_{51} & J_{52} & J_{53} & J_{54} & J_{55} & J_{56} \\
+    J_{61} & J_{62} & J_{63} & J_{64} & J_{65} & J_{66}
+  \end{pmatrix}
+  \begin{pmatrix} \dot{q}_1 \\ \dot{q}_2 \\ \dot{q}_3 \\ \dot{q}_4 \\ \dot{q}_5 \\ \dot{q}_6 \end{pmatrix} .
+  \label{eq:rob-jacobi-voll}
+\end{equation}
+Jede Zeile gehört zu einer Bewegungsrichtung des \ac{tcp}, jede Spalte zu einem Gelenk. Die
+ersten drei Zeilen sind die partiellen Ableitungen der \ac{tcp}-Position nach den
+Gelenkwinkeln, also zum Beispiel $J_{32} = \partial z / \partial q_2$. Die unteren drei Zeilen
+geben an, wie schnell sich das Werkzeug um die Achsen des Basis-\ac{ks} dreht; bei einem
+Drehgelenk ist das die Richtung seiner Drehachse~\cite{siciliano2009}.
+
+Zwei Elemente machen die Bedeutung anschaulich:
+\begin{itemize}
+  \item $J_{32}$ gibt an, wie stark sich die Höhe $z$ des \ac{tcp} ändert, wenn sich nur die
+        Achse~2 (Schulter) ein wenig dreht. Für eine kleine Drehung gilt
+        $\Delta z \approx J_{32}\,\Delta q_2$. Der Wert entspricht ungefähr dem waagerechten
+        Abstand des \ac{tcp} von der Achse~2, wirkt also wie ein Hebelarm: Steht der \ac{tcp}
+        etwa \SI{0.5}{\metre} vor der Achse~2, hebt oder senkt ihn eine Drehung um \ang{1}
+        ($\approx \SI{0.0175}{\radian}$) um rund \SI{9}{\milli\metre}. Bei ausgestrecktem Arm ist
+        der Wert groß, bei angezogenem Arm klein.
+  \item $J_{61}$ gibt an, wie schnell sich das Werkzeug um die senkrechte Achse dreht, wenn
+        sich die Achse~1 dreht. Weil die Achse~1 senkrecht steht, ist $J_{61} = 1$ und
+        $J_{41} = J_{51} = 0$: Eine Drehung der Achse~1 dreht das Werkzeug um denselben Winkel
+        um die Hochachse, unabhängig von der übrigen Stellung.
+\end{itemize}
+Die Spalte~$i$ fasst also zusammen, wie weit und in welche Richtung sich der \ac{tcp} bewegt und
+dreht, wenn sich nur Gelenk~$i$ ein kleines Stück dreht. Die Matrix hängt von der aktuellen
+Stellung ab und muss für jede Stellung neu bestimmt werden.
+
+Umgekehrt liefert $\dot{\mathbf{q}} = \mathbf{J}^{-1}\dot{\mathbf{x}}$ die Gelenkgeschwindigkeiten,
+die für eine gewünschte Bewegung des \ac{tcp} nötig sind~\cite{whitney1969}. Darauf beruhen
+die numerische \ac{ik} (\cref{sec:rob-dls}) und die geradlinige Bewegung (\cref{sec:rob-bewegung}).
+
+In bestimmten Stellungen verliert die Jacobi-Matrix ihren vollen Rang, ihre Determinante wird
+null. Solche Stellungen heißen \emph{Singularitäten}. In ihnen kann sich der \ac{tcp} in
+bestimmte Richtungen nicht bewegen, und in ihrer Nähe sind für kleine Bewegungen des \ac{tcp}
+sehr große Gelenkgeschwindigkeiten nötig. Typische Fälle sind die Handsingularität, bei der
+die Achsen~4 und~6 auf einer Linie liegen, der gestreckte Ellbogen am Rand des Arbeitsraums
+und der \ac{tcp} direkt über der Achse~1~\cite{siciliano2009}. Wie weit eine Stellung von einer
+Singularität entfernt ist, lässt sich mit der Manipulierbarkeit
+$w = \sqrt{\det(\mathbf{J}\mathbf{J}^\top)}$ beschreiben~\cite{yoshikawa1985}.
+
+% ------------------------------------------------------------------------------
+\subsection{Numerische Lösung der inversen Kinematik}
+\label{sec:rob-dls}
+
+Ein verbreitetes numerisches Verfahren ist die Methode der gedämpften kleinsten Quadrate
+(Damped Least Squares)~\cite{wampler1986,nakamura1986}. Sie läuft in vier Schritten ab:
+\begin{enumerate}
+  \item Startwert $\mathbf{q}_0$ wählen, üblicherweise die aktuelle Gelenkstellung.
+  \item Mit der Vorwärtskinematik die Pose für $\mathbf{q}_k$ berechnen und den Fehler
+        $\mathbf{e}$ zur Zielpose bestimmen (Abweichung in Position und Orientierung).
+  \item Die Jacobi-Matrix $\mathbf{J}(\mathbf{q}_k)$ bestimmen.
+  \item Die Gelenkwinkel korrigieren:
+        \begin{equation}
+          \Delta\mathbf{q} = \mathbf{J}^\top\bigl(\mathbf{J}\mathbf{J}^\top + \lambda^2\mathbf{I}\bigr)^{-1}\mathbf{e},
+          \qquad \mathbf{q}_{k+1} = \mathbf{q}_k + \Delta\mathbf{q} .
+          \label{eq:rob-dls}
+        \end{equation}
+        Die Schritte~2 bis~4 werden wiederholt, bis der Fehler klein genug ist.
+\end{enumerate}
+Ohne Dämpfung ($\lambda = 0$) entspricht \cref{eq:rob-dls} der Pseudoinversen der
+Jacobi-Matrix. In der Nähe einer Singularität führt das zu sehr großen Schritten. Der
+Dämpfungsfaktor $\lambda$ begrenzt die Schrittweite; der Preis dafür ist eine kleine
+Restabweichung, solange der Roboter nahe der Singularität steht~\cite{wampler1986,nakamura1986}.
+Das Verfahren wurde an Industrierobotern erprobt und um eine veränderliche Dämpfung
+erweitert~\cite{chiaverini1994}; einen gut nachvollziehbaren Vergleich mit anderen
+Jacobi-basierten Verfahren gibt~\cite{buss2005}.
+
+Nachgerechnet mit dem Robotermodell des LARA braucht das Verfahren von der Ruheposition zur
+Vorposition über der Prüfvorrichtung vier Iterationen (\cref{fig:rob-ik-iter}). Zu Beginn liegt
+der \ac{tcp} \SI{248}{\milli\metre} vom Ziel entfernt und ist um \ang{23} verdreht. Nach der
+ersten Iteration stimmt die Orientierung, der Abstand beträgt noch \SI{78}{\milli\metre}, nach
+der zweiten \SI{8.0}{\milli\metre}, nach der dritten \SI{0.1}{\milli\metre} und nach der vierten
+weniger als \SI{0.05}{\milli\metre}. Der Fehler nimmt also von Schritt zu Schritt immer
+schneller ab.
+
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[font=\small, x=1.6cm, y=0.9cm]
+  % logarithmische y-Achse: y = log10(Abstand in mm)
+  \foreach \e/\l in {-1/{0{,}1}, 0/1, 1/10, 2/100} {
+    \draw[black!15] (0,\e) -- (4.3,\e);
+    \node[left] at (0,\e) {\l};
+  }
+  \draw[->] (0,-1.5) -- (4.4,-1.5) node[below, yshift=-5mm, xshift=-10mm] {Iteration};
+  \draw[->] (0,-1.5) -- (0,2.8) node[above] {Abstand \acs{tcp}--Ziel in mm};
+  \foreach \i in {0,...,4} \draw (\i,-1.5) -- (\i,-1.6) node[below] {\i};
+  \draw[thick, orange!80!black] (0,2.394) -- (1,1.892) -- (2,0.903) -- (3,-1) -- (4,-1.4);
+  \foreach \i/\y/\t in {0/2.394/{248\,mm, \ang{23.0}}, 1/1.892/{78\,mm}, 2/0.903/{8{,}0\,mm},
+                        3/-1/{0{,}1\,mm}, 4/-1.4/{${<}\,0{,}05$\,mm}} {
+    \fill[orange!80!black] (\i,\y) circle (2pt);
+    \node[above right, font=\footnotesize] at (\i,\y) {\t};
+  }
+\end{tikzpicture}
+  \caption[Konvergenz der numerischen inversen Kinematik]{Abstand des \acs{tcp} zur Zielpose über den Iterationen des Verfahrens der gedämpften kleinsten Quadrate (logarithmische Achse; Start in der Ruheposition, Ziel \SI{80}{\milli\metre} über der Prüfvorrichtung, $\lambda^2 = 10^{-4}$)}
+  \label{fig:rob-ik-iter}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\subsection{Bewegungsarten}
+\label{sec:rob-bewegung}
+
+Robotersteuerungen bieten im Wesentlichen zwei Arten an, eine Zielpose anzufahren
+(\cref{tab:rob-bewegung})~\cite{weber2022,biagiotti2008}. Die Namen unterscheiden sich je nach
+Hersteller: Die Bewegung im Gelenkraum heißt bei ABB und bei der Schnittstelle des LARA
+Joint-Bewegung (\texttt{MoveJ} bzw.\ \texttt{move\_joint}), bei KUKA und in vielen
+deutschsprachigen Lehrbüchern \ac{ptp}-Bewegung~\cite{weber2022}. Gemeint ist in beiden Fällen
+dasselbe. In dieser Arbeit wird der Begriff Joint-Bewegung verwendet.
+\begin{description}
+  \item[Joint-Bewegung] Die \ac{ik} wird nur einmal für den Zielpunkt gelöst. Danach fahren
+    alle Gelenke von ihrer Start- zu ihrer Zielstellung. Wie die Achsen dabei zueinander
+    abgestimmt werden, unterscheidet drei Varianten (\cref{fig:rob-profile})~\cite[Abschn.~4.2]{weber2022}: Bei der
+    \emph{asynchronen} Bewegung fährt jede Achse mit ihrer höchsten Geschwindigkeit und kommt
+    unterschiedlich früh an. Bei der \emph{synchronen} Bewegung wird jede Achse so verlangsamt,
+    dass alle gleichzeitig mit der Achse ankommen, die am längsten braucht. Bei der
+    \emph{vollsynchronen} Bewegung beginnen und enden zusätzlich auch die Beschleunigungs- und
+    Bremsphasen aller Achsen gleichzeitig. Festgelegt sind bei allen drei Varianten nur
+    Start- und Zielstellung; welchen Weg der \ac{tcp} dazwischen im Raum nimmt, ergibt sich
+    aus der Kinematik und ist im Allgemeinen keine Gerade~\cite{siciliano2009,weber2022}. Da
+    unterwegs keine \ac{ik} berechnet wird, ist die Bewegung schnell und unempfindlich
+    gegenüber Singularitäten. Sie eignet sich
+    für Wege durch freien Raum.
+  \item[\ac{lin}-Bewegung] Der \ac{tcp} bewegt sich auf einer Geraden zur Zielpose, die
+    Orientierung wird dabei mitgeführt. Die Steuerung berechnet dazu in jedem Takt die
+    Gelenkwinkel für den nächsten Bahnpunkt. Liegt auf der Strecke eine Singularität oder eine
+    Gelenkgrenze, bricht die Bewegung ab~\cite{siciliano2009}. Dafür ist der Weg vorhersehbar,
+    was beim Anfahren und Verlassen von Greif- und Ablagepositionen wichtig ist.
+\end{description}
+Daneben gibt es Kreisbewegungen und das Überschleifen, bei dem Zwischenpunkte nicht genau
+angefahren, sondern in einem Bogen verbunden werden. Beides wird im Projekt nicht genutzt.
+Alle Bewegungen folgen einem Geschwindigkeitsprofil aus Beschleunigen, Fahren mit konstanter
+Geschwindigkeit und Bremsen. Im einfachsten Fall ist es trapezförmig; ruckbegrenzte Profile
+runden die Übergänge ab und schonen so die Mechanik~\cite{biagiotti2008}. Über den sogenannten Override lässt sich die
+Geschwindigkeit aller Bewegungen gemeinsam verringern, was beim Testen genutzt wird
+(\cref{sec:m2-sicherheit}).
+
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=1.6mm]}, x=0.5cm, y=1cm]
+  % je Diagramm: Achse 1 (langer Weg) schwarz, Achse 2 (kurzer Weg) blau
+  \foreach \col/\title/\b in {0/asynchron/0, 1/synchron/1, 2/vollsynchron/2} {
+    \begin{scope}[xshift=\col*5.1cm]
+      \draw[->] (0,0) -- (8.6,0) node[below left] {$t$};
+      \draw[->] (0,0) -- (0,1.55) node[left] {$\dot q$};
+      \node[anchor=south, font=\small\bfseries] at (4.2,1.6) {\title};
+      \draw[thick] (0,0) -- (1.5,1.2) -- (6.5,1.2) -- (8,0);
+    \end{scope}
+  }
+  % asynchron: gleiche Beschleunigung und Höchstgeschwindigkeit, Achse 2 früher fertig
+  \draw[thick, blue!70!black, dashed] (0,0) -- (1.5,1.2) -- (2.5,1.2) -- (4,0);
+  % synchron: Achse 2 langsamer, gleiche Beschleunigung, gleiche Endzeit
+  \begin{scope}[xshift=5.1cm]
+    \draw[thick, blue!70!black, dashed] (0,0) -- (0.55,0.44) -- (7.45,0.44) -- (8,0);
+  \end{scope}
+  % vollsynchron: Achse 2 skaliert, Rampen gleich lang
+  \begin{scope}[xshift=10.2cm]
+    \draw[thick, blue!70!black, dashed] (0,0) -- (1.5,0.5) -- (6.5,0.5) -- (8,0);
+  \end{scope}
+  % Legende
+  \draw[thick] (0,-0.55) -- (1.2,-0.55) node[right] {Achse 1 (langer Weg)};
+  \draw[thick, blue!70!black, dashed] (17,-0.55) -- (18.2,-0.55) node[right] {Achse 2 (kurzer Weg)};
+\end{tikzpicture}
+  \caption[Asynchrone, synchrone und vollsynchrone Joint-Bewegung]{Geschwindigkeitsprofile zweier Achsen bei einer Joint-Bewegung (schematisch, nach~\cite{weber2022}): asynchron, synchron und vollsynchron}
+  \label{fig:rob-profile}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vergleich von Joint- und \acs{lin}-Bewegung}
+  \label{tab:rob-bewegung}
+  \begin{tabularx}{\textwidth}{@{}l X X@{}}
+    \toprule
+    & Joint (\acs{ptp}) & \ac{lin} \\
+    \midrule
+    Interpoliert wird & im Gelenkraum & im kartesischen Raum \\
+    Weg des \ac{tcp} & nicht festgelegt & Gerade \\
+    \ac{ik} & einmal für den Zielpunkt & für jeden Bahnpunkt \\
+    Singularitäten & unterwegs unkritisch & Abbruch möglich \\
+    Einsatz im Projekt & Wege zwischen den Stationen & Absenken und Anheben am Bauteil \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\subsection{Robotersteuerung und Kommunikation}
+\label{sec:rob-steuerung}
+
+Die Robotersteuerung arbeitet in mehreren Ebenen: Sie führt das Roboterprogramm aus, plant
+daraus die Bahn, berechnet für jeden Bahnpunkt die Gelenkwinkel und regelt die Antriebe in
+einem festen Takt im Millisekundenbereich~\cite{weber2022,siciliano2009}. Die unterste Ebene
+muss in Echtzeit laufen; ein verspäteter Sollwert führt zu ruckelnden Bewegungen.
+
+Programmiert wird ein Industrieroboter klassisch auf drei Wegen~\cite{pan2012}: durch Teachen
+mit dem Bedienhandgerät, offline in einer Simulation oder textuell in der Sprache des
+Herstellers, etwa KRL bei KUKA oder RAPID bei ABB. Diese Sprachen sind auf Bewegungen
+zugeschnitten, aber an Steuerung und Hersteller gebunden. Es gibt nur wenige Bibliotheken, und
+übliche Werkzeuge der Softwareentwicklung wie automatische Tests lassen sich kaum
+nutzen~\cite{muehe2010}.
+
+Mit der Umgebung tauscht die Steuerung Signale über digitale Ein- und Ausgänge aus, an denen
+etwa ein Greifer hängt. Für die Anbindung an andere Geräte gibt es grob zwei Wege:
+\begin{description}
+  \item[Feldbus über eine SPS] Roboter und weitere Geräte hängen an einer speicherprogrammierbaren
+    Steuerung (SPS), die über einen Feldbus wie PROFINET oder EtherCAT Signale und Variablen
+    austauscht. Dafür sind zusätzliche Hardware und eine passende Konfiguration auf beiden Seiten
+    nötig.
+  \item[Ethernet mit TCP/IP] Ein externer Rechner ist über ein gewöhnliches Netzwerk mit der
+    Steuerung verbunden. Auf der Steuerung läuft ein Dienst (Server), mit dem sich der Rechner
+    als Client verbindet. Jedes Gerät hat eine IP-Adresse, und beide müssen im selben
+    Adressbereich (Subnetz) liegen; über die Portnummer wird der Dienst auf der Steuerung
+    angesprochen. Der Rechner schickt eine Anfrage und erhält eine Antwort. Ein Beispiel ist der
+    Variablenzugriff auf eine KUKA-Steuerung über TCP/IP~\cite{sanfilippo2015}.
 \end{description}
 
-\subsection{Greifer und Greifstrategie}
+Soll ein Roboter auf Daten einer Bildverarbeitung reagieren, ergibt sich klassisch folgender
+Aufbau: Ein Bildverarbeitungsrechner bestimmt die Lage des Teils und übergibt sie über eine
+der genannten Schnittstellen an die Steuerung. Dort läuft ein Programm in der Herstellersprache,
+das die Werte übernimmt und den Roboter fährt. Es gibt also zwei Programme in zwei Sprachen mit
+einer Schnittstelle dazwischen (\cref{fig:rob-architektur}, links), und jede weitere Peripherie erfordert eigenen
+Integrationsaufwand~\cite{abdeetedal2019}.
 
-Industrielle Greifer halten Werkstücke mechanisch mit Backen, über Unterdruck mit
-Saugnäpfen oder magnetisch~\cite{siciliano2016}. Ein Parallelgreifer hat zwei Backen, die sich
-parallel zueinander schließen, und hält ein Werkstück an zwei gegenüberliegenden Flächen.
+Als Alternative bieten sich offene Programmierschnittstellen an. Dazu gehören
+objektorientierte \ac{api}s in Standardsprachen~\cite{angerer2010}, herstellerübergreifende
+Middleware wie ROS~2~\cite{macenski2022}, Python-Bibliotheken für die
+Robotik~\cite{corke2021} und Hersteller-\ac{api}s wie NeuraPy für den
+LARA~\cite{neura2025neurapy}. Bei allen diesen Wegen bleiben Bahnplanung, \ac{ik} und Regelung
+auf der Steuerung. Der externe Rechner schickt nur Ziele und Befehle und liest Zustände; er ist
+nicht Teil des Echtzeit-Regelkreises. Warum im Projekt dieser Weg gewählt wurde und welche
+Grenzen er hat, beschreibt \cref{sec:m2-python}.
 
-Für einen Griff müssen Greifposition und Greiforientierung festgelegt werden. Bei flach
-liegenden Teilen und einem von oben greifenden Werkzeug reduziert sich das auf die Position in
-der Ebene, die Greifhöhe und die Drehung des Greifers um die senkrechte Achse. Die Anfahrt
-erfolgt üblicherweise über eine Vorposition oberhalb des Teils, von der aus der Greifer
-geradlinig abgesenkt wird, damit er das Teil nicht seitlich verschiebt.
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]}, node distance=7mm,
+    box/.style={draw, fill=white, align=center, minimum height=9mm, text width=#1, rounded corners=1pt},
+    box/.default=46mm]
+  % links: klassisch
+  \node[font=\bfseries] (h1) at (0,0) {klassisch};
+  \node[box, below=4mm of h1] (bv) {Bildverarbeitungs-PC (z.\,B. C++, Python)};
+  \node[box, below=of bv] (sps) {SPS mit Feldbus oder\\Variablenschnittstelle};
+  \node[box, below=of sps] (krl) {Roboterprogramm in der\\Herstellersprache (z.\,B. KRL)};
+  \node[box, below=of krl] (rs1) {Robotersteuerung};
+  \draw[->, thick] (bv) -- node[right, font=\footnotesize] {Pose} (sps);
+  \draw[->, thick] (sps) -- node[right, font=\footnotesize] {Variablen} (krl);
+  \draw[->, thick] (krl) -- (rs1);
+  \node[below=2mm of rs1, font=\footnotesize, text=black!60] {zwei Programme, zwei Sprachen};
+  % rechts: Projekt
+  \node[font=\bfseries] (h2) at (7.4,0) {Projekt};
+  \node[box=23mm, font=\footnotesize, below=11mm of h2, xshift=-12.5mm] (m1) {Kameras, M1};
+  \node[box=23mm, font=\footnotesize, right=2mm of m1] (m3) {Prüfung, M3};
+  \node[box=23mm, font=\footnotesize, below=2mm of m1] (m4) {KI-Greifen, M4};
+  \node[box=23mm, font=\footnotesize, below=2mm of m3] (m2) {Roboter, M2\\(NeuraPy)};
+  \node[draw, rounded corners=2pt, inner sep=2mm, fit=(m1)(m3)(m4)(m2), label={[font=\small\bfseries]above:ein Python-Programm (Laptop)}] (py) {};
+  \node[box, below=24mm of py] (rs2) {Robotersteuerung\\(NeuraPy-Server)};
+  \draw[->, thick] (py.south -| rs2) -- node[right, font=\footnotesize, align=left]
+    {Ziele als JSON über TCP/IP,\\ein \acs{lan}-Kabel} (rs2);
+  \node[below=2mm of rs2, font=\footnotesize, text=black!60] {ein Programm, eine Sprache};
+  \draw[black!30] (3.7,0.3) -- (3.7,-9.0);
+\end{tikzpicture}
+  \caption[Klassischer Aufbau und Projektaufbau]{Klassische Anbindung einer Bildverarbeitung an einen Roboter (links) und Aufbau im Projekt (rechts)}
+  \label{fig:rob-architektur}
+\end{figure}
 
-\subsection{Kollaborative Roboter}
+% ------------------------------------------------------------------------------
+\subsection{Industrieroboter und kollaborative Roboter}
+\label{sec:rob-cobot}
 
-Kollaborative Roboter (\ac{cobot}s) sind dafür ausgelegt, ohne trennende Schutzeinrichtung in
-der Nähe von Menschen zu arbeiten. Sie begrenzen dazu Kräfte und Geschwindigkeiten und
-erkennen Kollisionen, etwa über Drehmomentsensoren in den Gelenken~\cite{siciliano2016}. Die
-Anforderungen an solche Anwendungen sind in Normen festgelegt; ob eine Anwendung sicher ist,
-hängt aber nicht allein vom Roboter ab, sondern auch von Werkzeug, Werkstück und
-Bewegungsablauf und muss für jede Anwendung beurteilt werden.
+Kollaborative Roboter (\ac{cobot}s) und klassische Industrieroboter haben dieselbe
+kinematische Grundstruktur und werden mit denselben Begriffen beschrieben: Posen, Joint-
+und \ac{lin}-Bewegung, Werkzeug und \ac{ik}. Sie unterscheiden sich vor allem darin, wie Menschen
+geschützt werden (\cref{tab:rob-cobot})~\cite{matheson2019,villani2018}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Typische Unterschiede zwischen Industrieroboter und \acs{cobot}}
+  \label{tab:rob-cobot}
+  \begin{tabularx}{\textwidth}{@{}l X X@{}}
+    \toprule
+    & Industrieroboter & \ac{cobot} \\
+    \midrule
+    Traglast und Geschwindigkeit & hoch & gering bis mittel \\
+    Schutzkonzept & trennende Schutzeinrichtung (Zaun, Lichtgitter) & Begrenzung von Kraft
+      und Leistung, Überwachung von Geschwindigkeit und Abstand \\
+    Sensorik & Gelenkgeber & zusätzlich Gelenkmomentsensoren, Kollisionserkennung \\
+    Programmierung & Bedienhandgerät, Herstellersprache & zusätzlich Handführung, grafische
+      Oberflächen, \ac{api}s \\
+    Typischer Einsatz & hohe Stückzahlen, abgetrennte Zelle & kleinere Stückzahlen, Arbeit
+      neben dem Menschen \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Die Normen unterscheiden vier Arten der Zusammenarbeit: den sicherheitsbewerteten überwachten
+Halt, die Handführung, die Geschwindigkeits- und Abstandsüberwachung sowie die Leistungs- und
+Kraftbegrenzung~\cite{isots15066,rosenstrauch2017}. Die Arten lassen sich auch
+kombinieren~\cite{lucci2020}. Die Sicherheitsanforderungen an Industrieroboter und ihre
+Anwendungen sind in ISO~10218 festgelegt~\cite{iso10218-1,iso10218-2}; für den Kontakt
+zwischen Mensch und Roboter nennt ISO/TS~15066 biomechanische Grenzwerte~\cite{isots15066},
+die auf Untersuchungen zu Verletzungen durch Roboter aufbauen~\cite{haddadin2009,haddadin2016}.
+
+Entscheidend ist: Ob eine Anwendung kollaborativ und sicher betrieben werden kann, hängt nicht
+allein vom Roboter ab, sondern auch von Werkzeug, Werkstück und Bewegungsablauf. Ein Cobot mit
+einem scharfkantigen Werkstück ist nicht automatisch sicher~\cite{iso10218-2,isots15066}.
+Umgekehrt ist die Steuerungslogik eines Greifvorgangs nicht an einen Cobot gebunden. Darauf
+baut die Übertragbarkeit der Robotersteuerung auf einen klassischen Industrieroboter in
+\cref{sec:m2-uebertragbarkeit} auf.
+
+% ------------------------------------------------------------------------------
+\subsection{Greifer und Greifstrategien}
+\label{sec:rob-greifer}
+
+Greifer halten Werkstücke mechanisch mit Backen oder Fingern, über Unterdruck mit Saugern,
+magnetisch oder durch Adhäsion~\cite{monkman2007,fantoni2014}. Ein Parallelgreifer hat zwei
+Backen, die sich parallel zueinander schließen. Er hält das Werkstück durch Kraft- oder
+Formschluss an zwei gegenüberliegenden Flächen; der Hub der Backen begrenzt, wie breit das
+Teil sein darf. Im Projekt wird ein elektrischer Parallelgreifer Zimmer LWR50
+eingesetzt~\cite{zimmer_lwr50l,zimmer_lwr50f}. Angesteuert werden solche Greifer meist binär
+über digitale Ausgänge der Steuerung (auf oder zu). Weil der Greifer eine gewisse Zeit
+braucht, muss das Programm diese abwarten, bevor sich der Roboter weiterbewegt
+(\cref{sec:m2-api}).
+
+Für einen Griff müssen Greifpunkt, Greiforientierung und Annäherungsrichtung festgelegt
+werden. Dafür gibt es analytische Verfahren, die etwa Kräfte und Kontaktpunkte betrachten,
+und empirische bzw.\ datengetriebene Verfahren~\cite{bicchi2000,sahbani2012,bohg2014}.
+Lernbasierte Verfahren, wie sie in \cref{ch:kigreifen} eingesetzt werden, beschreibt
+\cref{sec:ki-greifen-grundlagen}.
+
+Wie aufwendig die Greifplanung ist, hängt davon ab, wie das Teil bereitgestellt wird. Bei
+einer festen Abholposition, etwa auf einem Werkstückträger, wird die Greifpose einmal geteacht.
+Liegt das Teil jedes Mal anders, muss die Pose von einem Bildverarbeitungssystem bestimmt
+werden; der Roboter ist dann bildgeführt~\cite{perez2016}. Der schwierigste Fall sind
+ungeordnet liegende Teile in einer Kiste (Bin-Picking)~\cite{buchholz2016}. Das Projekt liegt
+dazwischen: Ein einzelnes Teil liegt flach auf dem Tisch, gesucht sind nur seine Position in
+der Ebene und sein Drehwinkel $\theta$. Bei einem senkrecht von oben greifenden Werkzeug
+reduziert sich die Greifpose damit auf die Position in der Ebene, die Greifhöhe und die
+Drehung des Greifers um die Hochachse.
+
+% ------------------------------------------------------------------------------
+\subsection{Programmlogik ohne feste Abholposition}
+\label{sec:rob-logik}
+
+Ohne feste Abholposition muss das Programm Dinge berücksichtigen, die sonst beim Teachen
+einmal von Hand geklärt werden:
+\begin{itemize}
+  \item \emph{Greiforientierung aus dem Bauteilwinkel:} Der Greifer muss so gedreht werden, dass
+        die Backen an den richtigen Flächen anliegen. Ein rechteckiges Teil sieht nach einer
+        halben Drehung gleich aus. Soll es in einer bestimmten Lage abgelegt werden, braucht es
+        ein Merkmal, das die Richtung eindeutig macht (im Projekt die Fase, \cref{sec:m2-greifpose}).
+  \item \emph{Gelenkstellung, nicht nur Pose:} Eine Drehung des Greifers um die Hochachse dreht
+        vor allem die Achse~6. Je nach Bauteilwinkel kommt sie in die Nähe ihrer Grenzen, und
+        die Steuerung wählt unter Umständen eine ganz andere Gelenkstellung
+        (\cref{sec:rob-ik}).
+  \item \emph{Werkzeugdaten und Montagewinkel:} Der Versatz zum \ac{tcp} und der Winkel, um den
+        der Greifer am Flansch montiert ist, gehen direkt in jede Greifpose ein.
+  \item \emph{Erreichbarkeit vor der Fahrt prüfen:} Jede berechnete Pose muss im Arbeitsraum
+        liegen. Eine fehlerhafte Erkennung darf nicht zu einer Fahrt außerhalb des vorgesehenen
+        Bereichs führen (\cref{sec:m2-sicherheit}).
+  \item \emph{Annäherung:} Der Greifer fährt zunächst auf eine Vorposition über dem Teil und wird
+        dann geradlinig (\ac{lin}) abgesenkt, damit er das Teil nicht seitlich verschiebt
+        (\cref{sec:m2-sequenz}).
+  \item \emph{Ablegen:} Wie tief das Teil im Greifer hängt, bestimmt, in welcher Höhe der Greifer
+        über der Ablage öffnen muss.
+\end{itemize}
+
+
 
 
 % ==============================================================================

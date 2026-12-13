@@ -6,41 +6,179 @@ Die Robotersteuerung setzt die Bewegungsaufträge des Orchestrators am Roboter u
 das Bauteil an der erkannten Pose, legt es an der Prüfposition ab, nimmt es dort nach der
 Prüfung wieder auf und legt es auf der Ablage für Gut- bzw.\ Schlechtteile ab. Nach außen
 bietet sie dafür die Schnittstelle \texttt{RobotController} aus \cref{sec:schnittstellen}
-an. Kenntnis über Kameras oder Prüfergebnisse benötigt sie nicht.
+mit den Funktionen \texttt{connect}, \texttt{home}, \texttt{pick}, \texttt{place},
+\texttt{stop} und \texttt{reset} an. Kenntnis über Kameras oder Prüfergebnisse benötigt sie
+nicht. Wird das lernbasierte Greifen aus \cref{ch:kigreifen} eingesetzt, übernimmt dieses das
+Greifen; das Ablegen erledigt weiterhin die hier beschriebene Robotersteuerung
+(\cref{sec:m4-integration}).
+
+Das Kapitel greift die Grundlagen aus \cref{sec:robotik} auf. Es begründet zunächst, weshalb
+der Roboter direkt aus Python und nicht klassisch in einer Herstellersprache programmiert wird
+(\cref{sec:m2-python}), und beschreibt dann die Anbindung an den Roboter, die Berechnung der
+Greifpose mit dem Greifwinkel $r_z$, die Rolle der inversen Kinematik und den Ablauf von Greifen
+und Ablegen. Den Abschluss bilden Kalibrierung, Sicherheit, die Übertragbarkeit auf andere
+Roboter und die Inbetriebnahme.
+
+% ------------------------------------------------------------------------------
+\section{Python als Programmierumgebung}
+\label{sec:m2-python}
+
+Klassisch würde die Aufgabe so gelöst, wie es \cref{sec:rob-steuerung} beschreibt: Ein
+Bildverarbeitungsrechner bestimmt die Lage des Bauteils und übergibt sie über eine
+Schnittstelle an die Steuerung, auf der ein Programm in der Sprache des Herstellers den Roboter
+fährt. Es gäbe zwei Programme in zwei Sprachen, und Datenformat und Ablauf müssten auf beiden
+Seiten gepflegt werden~\cite{sanfilippo2015,abdeetedal2019}.
+
+Im Projekt läuft stattdessen ein einziges Python-Programm auf dem Laptop
+(\cref{fig:rob-architektur}, rechts). Es enthält die
+Ansteuerung der Kameras, die Objekterkennung, die Sichtprüfung mit Texterkennung, das
+lernbasierte Greifen, die Bedienoberfläche, den Ablauf und die Robotersteuerung. Den Roboter
+spricht es über die Python-Bibliothek NeuraPy des Herstellers an~\cite{neura2025neurapy}, die
+die Befehle über das Netzwerk an die Steuerung schickt (\cref{sec:m2-verbindung}). Auf der
+Steuerung selbst wird kein eigenes Programm geschrieben.
+
+Diese Lösung hat mehrere Vorteile:
+\begin{itemize}
+  \item \emph{Keine zweite Datenhaltung:} Kamera, Robotersteuerung und Prüfung tauschen ihre
+        Daten als gemeinsame Python-Objekte aus (\texttt{ObjectPose}, \texttt{RobotTarget},
+        \cref{sec:schnittstellen}). Es muss nichts in ein zweites Format übersetzt werden.
+  \item \emph{Testbar ohne Roboter:} Der gesamte Ablauf lässt sich mit einer Nachbildung des
+        Roboters, einer eigenen Nachbildung der Steuerung oder der virtuellen Maschine des
+        Herstellers testen (\cref{sec:teststrategie}). Automatische Tests und
+        Versionsverwaltung funktionieren wie bei jeder anderen Software.
+  \item \emph{Austauschbarer Roboter:} Ein anderer Roboter braucht nur eine neue Klasse hinter
+        der Schnittstelle \texttt{RobotController}, ähnlich wie bei objektorientierten
+        Roboter-\ac{api}s~\cite{angerer2010} (\cref{sec:m2-uebertragbarkeit}).
+  \item \emph{Eine Sprache im Team:} Python ist in der Robotik und Bildverarbeitung weit
+        verbreitet~\cite{corke2021}. Jedes Teammitglied kann am Gesamtprogramm mitarbeiten,
+        ohne eine Herstellersprache lernen zu müssen.
+  \item \emph{Einfacher Aufbau:} Zwischen Laptop und Steuerung genügt ein \ac{lan}-Kabel. Eine SPS,
+        ein Feldbus oder zusätzliche Software auf der Steuerung sind nicht nötig
+        (\cref{sec:m2-verbindung}).
+  \item \emph{Jeder Rechner kann Steuerungs-PC sein:} Das gesamte Projekt liegt in einem
+        GitHub-Repository. Jedes Teammitglied kann es auf den eigenen Rechner laden, die
+        Netzwerkverbindung zum Roboter einrichten und den eigenen Rechner als Steuerungs-PC
+        nutzen. Eine feste Installation auf einem bestimmten Rechner gibt es nicht.
+\end{itemize}
+
+Der Ansatz hat auch Grenzen. Python ist nicht echtzeitfähig. Das ist unkritisch, solange nur
+Ziele geschickt werden und Bahnplanung, \ac{ik} und Regelung auf der Steuerung laufen
+(\cref{sec:rob-steuerung}). Müssen dagegen Sollwerte in einem festen Takt kommen, wie beim
+lernbasierten Greifen, zeigen sich die Grenzen (\cref{sec:m4-zittern}). Außerdem hängt das
+Projekt vom Funktionsumfang und der Dokumentation der NeuraPy-Schnittstelle ab, und alle
+Sicherheitsfunktionen bleiben Aufgabe der Steuerung (\cref{sec:m2-sicherheit}).
 
 % ------------------------------------------------------------------------------
 \section{Roboter und Programmierschnittstelle}
 \label{sec:m2-api}
 
-Eingesetzt wird ein Neura Robotics LARA, ein kollaborativer Roboter (\ac{cobot}) mit sechs
-Achsen (\cref{sec:robotik}). Die Steuerung läuft mit der Softwareversion~5.0.8. Für die
-Ansteuerung von einem externen Rechner stellt der Hersteller die Python-Bibliothek NeuraPy
-bereit~\cite{neura2025neurapy}. Sie sendet Befehle als JSON-Nachrichten über eine
-TCP-Verbindung an die Steuerung und erhält deren Antworten auf demselben Weg.
+Eingesetzt wird ein Neura Robotics LARA, ein \ac{cobot} mit sechs Achsen
+(\cref{sec:rob-aufbau}). Die Steuerung läuft mit der Softwareversion~5.0.8. NeuraPy sendet die
+Befehle als JSON-Nachrichten über eine TCP-Verbindung an die Steuerung und erhält deren
+Antworten auf demselben Weg~\cite{neura2025neurapy}.
 
 Kartesische Posen werden in NeuraPy als $[x, y, z, \text{roll}, \text{pitch}, \text{yaw}]$
 in Metern und Radiant angegeben. Innerhalb des Projekts werden dagegen durchgängig
 Millimeter und Grad verwendet (\cref{sec:schnittstellen}); die Umrechnung erfolgt
 ausschließlich in der Robotersteuerung.
 
+\subsection{Verbindung zwischen Laptop und Roboter}
+\label{sec:m2-verbindung}
+
+Die Verbindung zwischen dem Laptop mit dem Python-Programm und der Steuerung des LARA besteht
+aus einem einzigen \ac{lan}-Kabel (\cref{fig:m2-verbindung}). Es wird in der Control Box des Roboters an die Buchse
+\enquote{Ethernet RJ45} gesteckt und direkt mit dem Laptop verbunden; bei Laptops ohne
+\ac{lan}-Buchse genügt ein \ac{usb}-\ac{lan}-Adapter. Switch, Router, SPS oder Feldbuskarte
+werden nicht benötigt.
+
+Damit beide Geräte sich erreichen, müssen sie im selben Adressbereich liegen
+(\cref{sec:rob-steuerung}). Die Steuerung hat die feste Adresse 192.168.2.13, dem Laptop wird
+von Hand die Adresse 192.168.2.50 mit der Subnetzmaske 255.255.255.0 zugewiesen. Auf der
+Steuerung läuft ein NeuraPy-Server, der auf dem TCP-Port~65432 Verbindungen annimmt. Die
+Robotersteuerung verbindet sich als Client mit diesem Server, schickt jeden Befehl als
+JSON-Nachricht und wartet auf die Antwort. Die Adresse der Steuerung steht in der
+Konfiguration; ist die Steuerung nicht erreichbar, meldet die Robotersteuerung einen Fehler,
+und der Ablauf startet nicht.
+
+Über diese eine Verbindung läuft alles, was die Robotersteuerung braucht: Bewegungsbefehle,
+Anfragen an die \ac{ik} der Steuerung, das Lesen der aktuellen Pose und Gelenkwinkel, die Wahl
+des Werkzeugs und das Schalten der digitalen Ausgänge für den Greifer. Der Greifer selbst
+braucht deshalb keine eigene Verbindung zum Laptop, er hängt an der Steuerung. Die Kameras sind
+per \ac{usb} direkt am Laptop angeschlossen.
+
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
+    box/.style={draw, fill=white, align=center, rounded corners=1pt, inner sep=2mm}]
+  \node[box, text width=38mm] (pc) at (0,0) {\textbf{Laptop}\\[1mm]Python-Programm\\(M1--M4, Oberfläche,\\Ablauf, NeuraPy-Client)\\[1mm]\footnotesize 192.168.2.50};
+  \node[box, text width=38mm] (cb) at (7.4,0) {\textbf{Control Box LARA}\\[1mm]NeuraPy-Server\\(Port 65432)\\Bahnplanung, \acs{ik}, Regelung\\[1mm]\footnotesize 192.168.2.13};
+  \node[box, text width=34mm] (rob) at (7.4,-3.0) {\textbf{Roboter}\\Antriebe,\\Gelenkgeber};
+  \node[box, text width=24mm] (gr) at (11.6,-3.0) {\textbf{Greifer}\\Zimmer LWR50};
+  \node[box, text width=36mm] (cam) at (0,-3.0) {\textbf{Kameras}\\Draufsicht, Prüfung};
+  \draw[very thick, <->] (pc) -- node[above] {ein \acs{lan}-Kabel} node[below, font=\footnotesize, align=center] {TCP/IP, JSON\\Anfrage $\leftrightarrow$ Antwort} (cb);
+  \draw[thick, <->] (cb) -- node[right, font=\footnotesize] {Motorleitungen} (rob);
+  \draw[thick, ->] (cb.east) -| node[pos=0.3, above, font=\footnotesize] {DO\_0 bis DO\_3} (gr.north);
+  \draw[thick, <->] (pc) -- node[right, font=\footnotesize] {\acs{usb}} (cam);
+\end{tikzpicture}
+  \caption[Verbindung zwischen Laptop und Roboter]{Hardware-Aufbau der Robotersteuerung: Laptop und Control Box sind über ein einziges \acs{lan}-Kabel verbunden, der Greifer hängt an den digitalen Ausgängen der Control Box}
+  \label{fig:m2-verbindung}
+\end{figure}
+
+Die Inbetriebnahme der Verbindung besteht aus drei Schritten: Kabel stecken, feste Adresse am
+Laptop einstellen und die Verbindung testen. Für den Test reichen Bordmittel des
+Betriebssystems: Ein \texttt{ping} prüft, ob die Steuerung im Netz erreichbar ist, ein
+Verbindungstest auf Port~65432, ob der NeuraPy-Server läuft. Ein typischer Stolperstein ist ein
+WLAN, das ebenfalls Adressen der Form 192.168.2.x vergibt; es muss während der Arbeit am
+Roboter abgeschaltet werden.
+
+Die virtuelle Maschine des Herstellers, die für die Tests ohne Roboter genutzt wird
+(\cref{sec:m2-inbetriebnahme}), wird auf demselben Weg angesprochen. Sie läuft auf dem Laptop in
+VirtualBox mit einem internen Netz und verhält sich für die Robotersteuerung wie die echte
+Steuerung. Für den Wechsel zwischen Simulation und Roboter muss deshalb kein Code geändert
+werden.
+
+Der Aufbau ist bewusst einfach: Ein Laptop und ein Kabel genügen, die Robotersteuerung ist in
+wenigen Minuten auf einem anderen Rechner lauffähig, und es müssen keine Signale in zwei
+Steuerungen konfiguriert werden, wie es bei einem Feldbus über eine SPS nötig wäre. Die
+Grenzen liegen in der Art der Kommunikation: Anfrage und Antwort über TCP reichen für
+Zielvorgaben, aber nicht für Sollwerte in einem festen Takt (\cref{sec:m4-zittern}). Außerdem
+ist der Laptop während des Betriebs über das Kabel an die Zelle gebunden.
+
+\subsection{Vorbereitung des Roboters}
+
 Bevor der Roboter Bewegungen ausführt, wird er vorbereitet: Die Antriebe werden
 eingeschaltet, die Steuerung wird bei Bedarf vom Handbetrieb in den Automatikbetrieb
-umgeschaltet, das Werkzeug des Greifers wird ausgewählt, und Geschwindigkeitsbegrenzungen
-werden gesetzt. Abschließend wird auf der Steuerung ein Bewegungsprogramm gestartet, ohne das
-keine Bewegungsbefehle angenommen werden. Diese Vorbereitung läuft beim Verbinden, nach
-jedem Stopp und nach einer Fahrt des lernbasierten Greifens (\cref{sec:m4-integration})
-erneut ab, da dieses eigene Einstellungen an der Steuerung vornimmt.
+umgeschaltet, das Werkzeug des Greifers wird ausgewählt, Geschwindigkeitsbegrenzungen werden
+gesetzt und der Greifer wird freigegeben. Abschließend wird auf der Steuerung ein
+Bewegungsprogramm gestartet, ohne das keine Bewegungsbefehle angenommen werden. Weil die
+Steuerung diesen Wechsel kurz nach dem Einschalten der Antriebe gelegentlich ablehnt, wird er
+bis zu dreimal versucht. Die Vorbereitung läuft beim Verbinden, nach jedem Stopp und nach einer
+Fahrt des lernbasierten Greifens (\cref{sec:m4-integration}) erneut ab, da dieses eigene
+Einstellungen an der Steuerung vornimmt.
 
 Beim Verbinden vergleicht die Robotersteuerung außerdem den \ac{tcp} des ausgewählten Werkzeugs
-mit dem in der Konfiguration erwarteten Wert. Weichen beide um mehr als \SI{1}{\milli\metre}
-voneinander ab, verweigert sie jede Bewegung. Alle Posen beziehen sich auf den \ac{tcp}; ein
-falscher Werkzeugeintrag würde jede Zielpose um die Differenz verschieben.
+mit dem in der Konfiguration erwarteten Wert von \SI{197.5}{\milli\metre} in $z$-Richtung. Weichen
+beide um mehr als \SI{1}{\milli\metre} voneinander ab, verweigert sie jede Bewegung. Alle Posen
+beziehen sich auf den \ac{tcp} (\cref{sec:rob-ks}); ein falscher Werkzeugeintrag würde jede
+Zielpose um die Differenz verschieben.
 
-Für die Bewegungen werden zwei Bewegungsarten genutzt (\cref{sec:robotik}):
+\subsection{Ansteuerung des Greifers}
+
+Der Parallelgreifer Zimmer LWR50 (\cref{sec:rob-greifer}) hängt an vier digitalen Ausgängen der
+Steuerung: DO\_0 öffnet, DO\_1 schließt, DO\_3 gibt den Greifer frei und ein Impuls von
+\SI{1}{\second} auf DO\_2 setzt einen Fehlerzustand des Greifers zurück. Öffnen und Schließen
+sind nie gleichzeitig aktiv. Nach jedem Schalten wartet die Robotersteuerung \SI{1}{\second}, bis
+die Backen ihre Endlage erreicht haben. Eine Rückmeldung, ob tatsächlich ein Bauteil zwischen den
+Backen liegt, gibt es nicht.
+
+\subsection{Bewegungsbefehle}
+
+Für die Bewegungen werden die beiden Bewegungsarten aus \cref{sec:rob-bewegung} genutzt:
 \begin{itemize}
-  \item \textbf{\ac{ptp}-Bewegung} für die großen Wege zwischen den Stationen. Aus der
-        kartesischen Zielpose werden mit der inversen Kinematik der Steuerung die
-        Gelenkwinkel berechnet, die dann in einer Gelenkbewegung angefahren werden.
+  \item \textbf{Joint-Bewegung} für die großen Wege zwischen den Stationen. Die
+        Robotersteuerung lässt die Steuerung aus der kartesischen Zielpose die Gelenkwinkel
+        berechnen und fährt diese anschließend mit einer Gelenkbewegung an
+        (\cref{sec:m2-ik}).
   \item \textbf{\ac{lin}-Bewegung} für das Absenken auf das Bauteil und das Abheben. Der
         \ac{tcp} bewegt sich dabei auf einer Geraden, sodass der Greifer senkrecht auf das
         Bauteil zufährt.
@@ -51,46 +189,174 @@ Für die Bewegungen werden zwei Bewegungsarten genutzt (\cref{sec:robotik}):
 \label{sec:m2-greifpose}
 
 Aus der \texttt{ObjectPose} der Objekterkennung wird eine Zielpose für den Greifer
-abgeleitet. Die Position übernimmt $x$ und $y$ direkt; die Höhe ergibt sich aus der
-Tischhöhe plus einer festen Greifhöhe, die von Bauteil und Greifer abhängt. Der Greifer zeigt
-immer senkrecht nach unten. Dazu wird die Orientierung der Ruheposition übernommen und nur um
-die Hochachse des Roboters gedreht, und zwar um den erkannten Bauteilwinkel $\theta$ plus
-einen festen Greifer-Offset. Der Offset setzt sich aus drei Teilen zusammen: \ang{90} sorgen
-dafür, dass sich die Greiferbacken quer zur Längsachse schließen, also an den beiden langen
-Seiten des Bauteils anliegen. Weitere \ang{23} gleichen aus, dass der Greifer gegenüber dem
-Flansch verdreht montiert ist. Zusätzlich wird das Bauteil um \ang{180} gedreht gegriffen,
-sodass beim Ablegen an der Prüfposition Fase und Seriennummer zur Seitenkamera zeigen. Der
-Offset beträgt damit $\ang{90} + \ang{23} - \ang{180} = \ang{-67}$. Der resultierende Winkel
-wird auf den Bereich \ang{-180} bis \ang{180} normiert.
+abgeleitet. Das ist der Kern der Steuerung ohne feste Abholposition (\cref{sec:rob-logik}).
 
-Die Drehung um \ang{180} beim Greifen statt an den Ablagen hat einen kinematischen Grund. An
-den Ablagen steht der Greifer bei $r_z = \ang{-157}$, Achse~6 also nahe \ang{0}. Mit
-$r_z = \ang{23}$ stünde Achse~6 bei etwa \ang{178}, nahe ihrer Bereichsgrenze; von dort fand die
-Steuerung keine Lösung der inversen Kinematik zu den Ablagen oder lieferte eine umgeklappte
-Gelenkstellung.
+\subsection{Position}
+
+Die Objekterkennung liefert die Position des Bauteils bereits im Basis-\ac{ks} des Roboters
+(\cref{sec:m1-transformation}). Die Robotersteuerung übernimmt $x$ und $y$ direkt. Die Höhe
+ergibt sich aus der Tischhöhe von \SI{2.1}{\milli\metre} aus der Kalibrierung
+(\cref{sec:m2-kalibrierung}) plus einer festen Greifhöhe von \SI{5}{\milli\metre}, die von
+Bauteil und Greifer abhängt, also $z = \SI{7.1}{\milli\metre}$. Der Greifer zeigt immer
+senkrecht nach unten. Dazu werden die Winkel $r_x = \ang{180}$ und $r_y = \ang{0}$ der
+Ruheposition übernommen.
+
+\subsection{Bauteilwinkel}
+
+Der Bauteilwinkel $\theta$ entsteht in mehreren Schritten, die in der Objekterkennung
+ablaufen (\cref{sec:m1-transformation}):
+\begin{enumerate}
+  \item In der entzerrten Draufsicht wird der Winkel der Längsachse des Bauteils bestimmt.
+        Die Fase legt fest, in welche Richtung die Längsachse zeigt, sodass der Winkel im
+        ganzen Bereich von \ang{0} bis \ang{360} eindeutig ist. Ohne dieses Merkmal wäre er nur
+        bis auf eine halbe Drehung bestimmt (\cref{sec:rob-logik}).
+  \item Im Bild zeigt die $y$-Achse nach unten, im Arbeitsbereich nach oben. Der Drehsinn
+        kehrt sich dadurch um: $\theta_\text{AB} = -\theta_\text{Bild} \bmod \ang{360}$.
+  \item Die Kalibrierung dreht den Arbeitsbereich um \ang{0.35} gegenüber dem Basis-\ac{ks}
+        (\cref{sec:m2-kalibrierung}). Dieser Winkel wird addiert:
+        $\theta = \theta_\text{AB} + \ang{0.35}$.
+\end{enumerate}
+
+\subsection{Herleitung des Greifwinkels}
+
+Aus dem Bauteilwinkel berechnet die Robotersteuerung den Greifwinkel $r_z$, also die Drehung
+des Greifers um die Hochachse:
+\begin{equation}
+  r_z = \operatorname{wrap}\bigl(r_{z,\text{Home}} + \theta + \varphi_\text{Offset}\bigr) .
+  \label{eq:m2-rz}
+\end{equation}
+Die einzelnen Summanden haben folgende Bedeutung:
+\begin{description}
+  \item[$r_{z,\text{Home}} = \ang{180}$] Greifwinkel der Ruheposition. Auf diese Lage der Backen
+    beziehen sich die übrigen Winkel.
+  \item[$\theta$] Bauteilwinkel. Ist das Bauteil gedreht, dreht sich der Greifer um denselben
+    Winkel mit.
+  \item[$\varphi_\text{Offset} = \ang{-67}$] Fester Greifer-Offset aus drei Teilen. \ang{90}
+    sorgen dafür, dass sich die Backen quer zur Längsachse schließen, also an den beiden langen
+    Seiten des Bauteils anliegen. Weitere \ang{23} gleichen aus, dass der Greifer gegenüber dem
+    Flansch verdreht montiert ist; dieser Winkel wurde im Labor bestimmt. Zusätzlich wird das
+    Bauteil um \ang{180} gedreht gegriffen, sodass Fase und Seriennummer beim Ablegen an der
+    Prüfposition zur Seitenkamera zeigen. Zusammen ergibt sich
+    $\varphi_\text{Offset} = \ang{90} + \ang{23} - \ang{180} = \ang{-67}$.
+  \item[$\operatorname{wrap}$] Normiert das Ergebnis auf den Bereich von \ang{-180} bis
+    \ang{180} (\cref{sec:rob-ks}).
+\end{description}
+
+\Cref{tab:m2-rz} zeigt die gesamte Rechenkette an einem Bauteil aus dem Laborversuch,
+\cref{fig:m2-rz} die zugehörige Lage von Bauteil und Greiferbacken. Der
+Bildwinkel von \ang{167.5} ergibt einen Greifwinkel von \ang{-54.1}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Rechenkette vom Bildwinkel zum Greifwinkel an einem Beispiel}
+  \label{tab:m2-rz}
+  \begin{tabularx}{\textwidth}{@{}l X r@{}}
+    \toprule
+    Schritt & Rechnung & Ergebnis \\
+    \midrule
+    Bildwinkel & Längsachse in der Draufsicht, Richtung über die Fase & \ang{167.5} \\
+    Arbeitsbereich & $-\ang{167.5} \bmod \ang{360}$ & \ang{192.5} \\
+    Basis-\ac{ks} & $\ang{192.5} + \ang{0.35}$ & \ang{192.9} \\
+    Summe & $\ang{180} + \ang{192.9} - \ang{67}$ & \ang{305.9} \\
+    Greifwinkel $r_z$ & $\ang{305.9} - \ang{360}$ (wrap) & \ang{-54.1} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]}]
+  % Basis-KS (Draufsicht)
+  \draw[->, thick] (0,0) -- (3.0,0) node[below] {$x_\text{Basis}$};
+  \draw[->, thick] (0,0) -- (0,2.7) node[left] {$y_\text{Basis}$};
+  % Bauteil, Längsachse unter theta = 192,9 Grad
+  \begin{scope}[rotate=192.9]
+    \draw[fill=violet!20, thick] (-1.6,-0.55) -- (1.25,-0.55) -- (1.6,-0.2) -- (1.6,0.55) -- (-1.6,0.55) -- cycle;
+    \draw[->, very thick, violet!70!black] (0,0) -- (2.5,0) coordinate (la);
+    \fill[black!65] (-0.6,0.72) rectangle (0.6,0.95);
+    \fill[black!65] (-0.6,-0.72) rectangle (0.6,-0.95);
+    \draw[->, thick] (0,1.4) -- (0,1.0);
+    \draw[->, thick] (0,-1.4) -- (0,-1.0);
+    \coordinate (fa) at (1.5,-0.55);
+  \end{scope}
+  \node[violet!70!black, anchor=east] at (la) {Längsachse\ };
+  \draw[violet!70!black, thin] (fa) -- ++(0.3,0.75) node[above, font=\footnotesize] {Fase};
+  \draw[->, thick, orange!80!black] (2.0,0) arc[start angle=0, end angle=192.9, radius=2.0];
+  \node[orange!80!black, fill=white, inner sep=1pt] at (60:2.0) {$\theta = \ang{192.9}$};
+  \node[font=\footnotesize, align=left, anchor=north west] at (-2.4,-1.5) {Greiferbacken schließen quer\\zur Längsachse};
+  % Rechenweg
+  \node[anchor=west, align=left] at (3.6,0.9) {%
+    $r_z = \operatorname{wrap}\bigl(r_{z,\text{Home}} + \theta + \varphi_\text{Offset}\bigr)$\\[2mm]
+    $\phantom{r_z} = \operatorname{wrap}(\ang{180} + \ang{192.9} - \ang{67})$\\[1mm]
+    $\phantom{r_z} = \operatorname{wrap}(\ang{305.9}) = \ang{-54.1}$\\[3mm]
+    \footnotesize $\varphi_\text{Offset} = \ang{90}$ (Backen quer) $+ \ang{23}$ (Montage)\\
+    \footnotesize $\phantom{\varphi_\text{Offset} =}\ - \ang{180}$ (Fase zur Kamera) $= \ang{-67}$};
+\end{tikzpicture}
+  \caption[Herleitung des Greifwinkels am Beispiel]{Greifwinkel am Beispiel aus \cref{tab:m2-rz}: Bauteilwinkel $\theta$ im Basis-\acs{ks} (Draufsicht), Lage der Greiferbacken und Berechnung von $r_z$ nach \cref{eq:m2-rz}}
+  \label{fig:m2-rz}
+\end{figure}
 
 Die Drehrichtung wurde in der \ac{vm} mit einem Achsentest geprüft: Eine positive Drehung um
 die Hochachse dreht das nach unten zeigende Werkzeug von oben gesehen gegen den Uhrzeigersinn,
-passend zur Formel.
+passend zu \cref{eq:m2-rz}. Zeigetests am realen Roboter mit der endgültigen Kamera bestätigten
+den Greifwinkel. Der dabei gemessene Lageversatz wird in der Objekterkennung korrigiert
+(\cref{sec:m1-korrektur}).
 
-Zeigetests am realen Roboter mit der endgültigen Kamera bestätigten den Greifwinkel. Der dabei
-gemessene Lageversatz wird in der Objekterkennung korrigiert (\cref{sec:m1-korrektur}).
+% ------------------------------------------------------------------------------
+\section{Inverse Kinematik in der Robotersteuerung}
+\label{sec:m2-ik}
+
+Die Greifpose aus \cref{sec:m2-greifpose} ist eine kartesische Pose. Damit der Roboter sie
+anfahren kann, müssen daraus Gelenkwinkel werden (\cref{sec:rob-ik}). Diese Rechnung übernimmt
+die Steuerung des LARA, nicht das Python-Programm.
+
+\subsection{Aufteilung der Berechnung}
+
+Für eine Joint-Bewegung fragt die Robotersteuerung bei der Steuerung die Lösung der \ac{ik}
+für die Zielpose an und übergibt dabei die aktuellen Gelenkwinkel als Referenzstellung
+(\cref{sec:rob-ik}). Die berechneten Gelenkwinkel
+werden anschließend mit einer Gelenkbewegung angefahren. Steht der Roboter bereits auf diesen
+Gelenkwinkeln, wird keine Bewegung gesendet. Bei einer \ac{lin}-Bewegung berechnet die
+Steuerung die \ac{ik} selbstständig für jeden Bahnpunkt (\cref{sec:rob-bewegung}).
+
+Findet die Steuerung keine Lösung, lehnt sie den Befehl ab. Die Robotersteuerung meldet dann
+einen Fehler, und der Ablauf hält an, statt eine andere Bewegung zu versuchen.
+
+\subsection{Mehrdeutigkeit am Beispiel}
+
+Wie mehrdeutig die \ac{ik} ist, zeigt die Vorposition \SI{80}{\milli\metre} über der
+Prüfvorrichtung. Mit dem Robotermodell des LARA nachgerechnet, erreichen unter anderem die
+Gelenkstellungen
+\begin{align*}
+  \mathbf{q}_A &= [21, 22, 80, 0, 78, 88]^\circ && \text{(Ellbogen oben)}, \\
+  \mathbf{q}_B &= [21, 107, -80, 0, 153, 88]^\circ && \text{(Ellbogen unten)}
+\end{align*}
+denselben \ac{tcp} mit derselben Orientierung. Insgesamt ergeben sich 16 Gelenkstellungen: acht
+Konfigurationen von Arm und Hand, jeweils zweimal, weil die Achse~6 mehr als eine volle
+Umdrehung zulässt. Diese Zahl ist nicht mit den bis zu 16 Lösungen eines allgemeinen Roboters
+mit sechs Drehgelenken~\cite{raghavan1993} zu verwechseln (\cref{fig:rob-ik-loesungen}).
 
 % ------------------------------------------------------------------------------
 \section{Greif- und Ablegesequenz}
 \label{sec:m2-sequenz}
 
-Greifen und Ablegen laufen nach demselben Muster ab: Der Roboter fährt zunächst eine
-Vorposition oberhalb des Ziels an, senkt sich dann geradlinig ab, schließt bzw.\ öffnet den
-Greifer und hebt wieder auf die Vorposition an (\cref{fig:m2-pick}). Die Vorposition liegt
-\SI{80}{\milli\metre} über dem Ziel, sodass der Roboter bei der schnelleren Gelenkbewegung
-nicht mit dem Bauteil oder dem Tisch kollidiert.
+Greifen und Ablegen laufen nach demselben Muster ab, das der üblichen Greifstrategie aus
+\cref{sec:rob-greifer} entspricht (\cref{fig:m2-pick}):
+\begin{enumerate}
+  \item Vor dem Greifen wird der Greifer geöffnet. Zielpose und Vorposition werden gegen die
+        Arbeitsraumgrenzen geprüft (\cref{sec:m2-sicherheit}).
+  \item Der Roboter fährt mit einer Joint-Bewegung auf eine Vorposition
+        \SI{80}{\milli\metre} über dem Ziel. Durch diesen Abstand kollidiert er bei der
+        schnelleren Gelenkbewegung nicht mit dem Bauteil oder dem Tisch.
+  \item Mit einer \ac{lin}-Bewegung senkt er sich senkrecht auf das Ziel ab.
+  \item Der Greifer schließt bzw.\ öffnet; danach wartet die Robotersteuerung \SI{1}{\second}.
+  \item Mit einer \ac{lin}-Bewegung hebt der Roboter wieder auf die Vorposition an.
+\end{enumerate}
 
 Das Absenken erfolgt in zwei Stufen. Bis \SI{20}{\milli\metre} über dem Ziel fährt der
 Roboter mit \SI{0.10}{\metre\per\second}, den Rest mit \SI{0.03}{\metre\per\second}. Beim
 Anheben ist es umgekehrt. So bleibt die Annäherung an Bauteil und Tisch langsam, während
-der größte Teil des Wegs zügig zurückgelegt wird. Nach dem Schließen und Öffnen des Greifers
-wird eine kurze Zeit gewartet, bis der Greifer seine Endlage erreicht hat.
+der größte Teil des Wegs zügig zurückgelegt wird.
 
 \begin{figure}[htbp]
   \centering
@@ -113,7 +379,7 @@ wird eine kurze Zeit gewartet, bis der Greifer seine Endlage erreicht hat.
       \draw[densely dotted] (4.8,0.3) -- (5.55,0.3);
       \draw[pap arr, dashed] (S) .. controls (1.8,4.3) and (3.6,3.9) .. (V);
       \node[stepnr] at (2.5,3.95) {1};
-      \node[font=\scriptsize, anchor=south] at (2.5,4.1) {\acs{ptp}};
+      \node[font=\scriptsize, anchor=south] at (2.5,4.1) {Joint};
       \draw[pap arr] (4.6,2.6) -- (4.6,1.05);
       \draw[pap arr] (5.0,1.05) -- (5.0,2.6);
       \draw[very thick, black!55] (4.52,1.45) -- (4.68,1.45);
@@ -138,7 +404,7 @@ wird eine kurze Zeit gewartet, bis der Greifer seine Endlage erreicht hat.
       \midrule
       vorab & $Z$ aus erkannter Pose, $V$ und $Z$ prüfen, Greifer öffnen
             & $Z$ = benannte Pose, $V$ und $Z$ prüfen \\
-      \stepmark{1} & \multicolumn{2}{l}{\acs{ptp} nach $V$} \\
+      \stepmark{1} & \multicolumn{2}{l}{Joint nach $V$} \\
       \stepmark{2} & \multicolumn{2}{l}{\acs{lin} nach $Z$, ab $s$ langsam} \\
       \stepmark{3} & Greifer schließen, warten & Greifer öffnen, warten \\
       \stepmark{4} & \multicolumn{2}{l}{\acs{lin} zurück nach $V$, bis $s$ langsam} \\
@@ -152,6 +418,11 @@ wird eine kurze Zeit gewartet, bis der Greifer seine Endlage erreicht hat.
   \label{fig:m2-pick}
 \end{figure}
 
+Beim Ablegen öffnet der Greifer nicht genau auf der geteachten Pose, sondern
+\SI{1}{\milli\metre} darüber (\cref{sec:m2-posen}). Ein anfangs eingestellter Abstand von
+\SI{8}{\milli\metre} war zu groß; das Bauteil fiel hörbar auf die Prüfvorrichtung und konnte
+dort verrutschen.
+
 Das Greifen an der Prüfposition nutzt dieselbe Sequenz. Statt einer erkannten Pose wird
 dabei die fest hinterlegte Pose der Prüfposition übergeben, da das Bauteil dort in bekannter
 Lage liegt. Nach dem Ablegen an der Prüfposition fährt der Roboter nicht in die
@@ -159,11 +430,10 @@ Ruheposition, sondern bleibt auf der Vorposition über der Prüfvorrichtung steh
 Greifer nicht im Bild der Seitenkamera, und nach der Prüfung kann der Roboter ohne
 Gelenkbewegung direkt wieder absenken.
 
-Am realen Roboter greift die Sequenz das Bauteil zuverlässig. Eine Rückmeldung, ob nach dem
-Schließen tatsächlich ein Bauteil zwischen den Backen liegt, wird nicht ausgewertet. Sollte
-ein Griff fehlschlagen, ist die wahrscheinlichste Ursache ein Versatz der erkannten Pose durch
-die Parallaxe (\cref{sec:m1-transformation}); das lässt sich erst mit der endgültigen
-Top-down-Kamera prüfen.
+Am realen Roboter greift die Sequenz das Bauteil zuverlässig. Da der Greifer nicht meldet, ob
+ein Bauteil zwischen den Backen liegt (\cref{sec:m2-api}), würde ein Fehlgriff erst an der
+Prüfposition auffallen. Die wahrscheinlichste Ursache für einen Fehlgriff wäre ein Versatz der
+erkannten Pose, etwa durch die Parallaxe (\cref{sec:m1-transformation}).
 
 % ------------------------------------------------------------------------------
 \section{Feste Posen}
@@ -173,11 +443,11 @@ Neben der erkannten Bauteilpose fährt der Roboter vier feste Posen an
 (\cref{tab:m2-posen}). Die drei Ablagen wurden am realen Aufbau angefahren
 (geteacht) und in die Konfiguration übernommen. Jede Pose ist die genaue Ablegepose
 einschließlich ihrer Höhe; an der Prüfposition liegt sie auf der Auflage der Prüfvorrichtung.
-Geteacht wurde mit einem gegriffenen Bauteil, das auf der Fläche aufsitzt. Beim Ablegen öffnet
-der Greifer deshalb nur \SI{1}{\milli\metre} über der geteachten Pose. Bei größerem Abstand
-fällt das Bauteil hörbar auf die Prüfvorrichtung und kann dort verrutschen.
-Die Ruheposition ist als benannter Punkt auf der Steuerung gespeichert und wird direkt in
-Gelenkkoordinaten angefahren.
+Alle drei Ablagen, also Prüfposition, Ablage für Gutteile und Ablage für Schlechtteile, sind
+geteacht. Geteacht wurde mit einem gegriffenen Bauteil, das auf der Fläche aufsitzt. Beim Ablegen öffnet
+der Greifer deshalb nur \SI{1}{\milli\metre} über der geteachten Pose (\cref{sec:m2-sequenz}).
+Alle Ablagen haben denselben Greifwinkel $r_z = \ang{-157}$. Die Ruheposition ist als benannter Punkt auf der Steuerung
+gespeichert und wird direkt in Gelenkkoordinaten angefahren.
 
 \begin{table}[htbp]
   \centering
@@ -202,7 +472,8 @@ Gelenkkoordinaten angefahren.
 
 Geteacht wird über eine eigene Seite der Bedienoberfläche oder das Prüfprogramm
 (\cref{sec:m2-inbetriebnahme}): Der Bediener fährt den Greifer im Tippbetrieb an die
-gewünschte Stelle, und die aktuelle \ac{tcp}-Pose wird unter dem Namen der Pose übernommen.
+gewünschte Stelle, und die aktuelle \ac{tcp}-Pose, die die Steuerung über die
+Vorwärtskinematik berechnet (\cref{sec:rob-fk}), wird unter dem Namen der Pose übernommen.
 
 Die Sichtprüfung setzt voraus, dass das Bauteil an der Prüfposition immer gleich liegt. Eine
 eigene Messung der Wiederholgenauigkeit gab es nicht; in allen vollständigen Zyklen der
@@ -213,54 +484,106 @@ Evaluation lag das Bauteil aber so, dass alle Prüfmerkmale gefunden wurden
 \section{Kalibrierung zwischen Kamera und Roboter}
 \label{sec:m2-kalibrierung}
 
-Die Robotersteuerung stellt für die Kalibrierung aus \cref{sec:koordinatensysteme} die
-Werkzeuge bereit: Tippbetrieb, das Übernehmen der \ac{tcp}-Position an jedem Marker und den
-Zeigetest, bei dem der Greifer über einem erkannten Bauteil stehen bleibt, ohne zu greifen.
-Die Transformation selbst rechnet ein gemeinsames Paket der Software aus, sodass
-Objekterkennung und Robotersteuerung dieselben Werte verwenden.
+Damit die Pose aus dem Kamerabild im Basis-\ac{ks} des Roboters vorliegt, muss die
+Transformation zwischen beiden Systemen bekannt sein (\cref{sec:koordinatensysteme}). In der
+Literatur wird dafür meist eine Hand-Auge-Kalibrierung verwendet. Sie bestimmt die gesuchte
+Transformation aus mehreren Roboterstellungen, in denen ein Kalibrierkörper aufgenommen wird,
+und führt auf eine Gleichung der Form $\mathbf{AX} = \mathbf{XB}$~\cite{tsai1989,shiu1989,park1994};
+bei einer fest montierten Kamera kommt eine zweite Unbekannte hinzu
+($\mathbf{AX} = \mathbf{YB}$)~\cite{zhuang1994}.
 
-Am realen Aufbau wurde die Transformation eingemessen. Sie besteht aus einer Drehung um
-\ang{0.35}, einer Verschiebung um $(205{,}1;\ -319{,}7)$~\si{\milli\metre} und einer Tischhöhe
-von \SI{2,1}{\milli\metre} im Roboter-\ac{ks}.
+Im Projekt geht es einfacher, weil die Kamera fest montiert ist und alle Bauteile in einer
+Ebene liegen. Gesucht wird deshalb nur eine ebene Starrkörpertransformation aus Drehung und
+Verschiebung. Dazu fährt der Bediener den \ac{tcp} nacheinander auf die Mitten der Marker
+des Arbeitsbereichs, deren Lage auch im Kamerabild bekannt ist. Aus den Punktpaaren wird die
+Transformation nach \cref{sec:transformationen} berechnet~\cite{umeyama1991}.
 
-Der Zeigetest mit dieser Transformation ergab ohne weitere Korrektur einen Versatz, der zum Rand
-des Arbeitsbereichs hin auf bis zu \SI{8}{\milli\metre} anwächst. Die Ursache liegt nicht in der
-Transformation, sondern in der Bildverarbeitung (Parallaxe und Verzeichnung). Er wird deshalb
-in der Objekterkennung ausgeglichen (\cref{sec:m1-korrektur}). Danach war in neun von elf
-Kontrollmessungen kein Versatz mehr sichtbar, in den übrigen beiden höchstens
-\SI{2}{\milli\metre}.
+Die Robotersteuerung stellt dafür die Werkzeuge bereit: Tippbetrieb, das Übernehmen der
+\ac{tcp}-Position an jedem Marker und den Zeigetest, bei dem der Greifer über einem erkannten
+Bauteil stehen bleibt, ohne zu greifen. Die Transformation selbst rechnet ein gemeinsames Paket
+der Software aus, sodass Objekterkennung und Robotersteuerung dieselben Werte verwenden.
 
+Am realen Aufbau ergab sich eine Drehung um \ang{0.35}, eine Verschiebung um
+\SI{205.1}{\milli\metre} in $x$ und \SI{-319.7}{\milli\metre} in $y$ sowie eine Tischhöhe von \SI{2,1}{\milli\metre} im
+Roboter-\ac{ks}. Der Zeigetest mit dieser Transformation ergab ohne weitere Korrektur einen
+Versatz, der zum Rand des Arbeitsbereichs hin auf bis zu \SI{8}{\milli\metre} anwächst. Die
+Ursache liegt nicht in der Transformation, sondern in der Bildverarbeitung (Parallaxe und
+Verzeichnung). Er wird deshalb in der Objekterkennung ausgeglichen (\cref{sec:m1-korrektur}).
+Danach war in neun von elf Kontrollmessungen kein Versatz mehr sichtbar, in den übrigen beiden
+höchstens \SI{2}{\milli\metre}.
 
 % ------------------------------------------------------------------------------
 \section{Sicherheitskonzept}
 \label{sec:m2-sicherheit}
 
-Die Anlage ist nicht sicherheitszertifiziert und wird nur unter Aufsicht betrieben. Die
-Robotersteuerung ergänzt die Schutzfunktionen des \ac{cobot}s um mehrere
-Softwaremaßnahmen:
+Die Anlage ist nicht als kollaborative Anwendung nach ISO~10218 und ISO/TS~15066 bewertet
+(\cref{sec:rob-cobot}) und wird nur unter Aufsicht betrieben~\cite{iso10218-2,isots15066}. Die
+Schutzfunktionen des \ac{cobot}s bleiben dabei Aufgabe der Steuerung; die Software kann sie
+nicht ersetzen. Die Robotersteuerung ergänzt sie um mehrere Maßnahmen:
 
 \begin{description}
-  \item[Reduzierte Geschwindigkeit] Im Testbetrieb sind die globale Geschwindigkeit der
-    Steuerung und die Gelenkgeschwindigkeit auf \SI{20}{\percent} begrenzt. Geradlinige
+  \item[Reduzierte Geschwindigkeit] Im Testbetrieb sind der Override der Steuerung auf
+    \SI{20}{\percent} und die Gelenkgeschwindigkeit auf \SI{20}{\percent} begrenzt. Geradlinige
     Bewegungen fahren höchstens \SI{0.10}{\metre\per\second}, die letzten
     \SI{20}{\milli\metre} vor Bauteil und Tisch \SI{0.03}{\metre\per\second}.
   \item[Werkzeugprüfung] Stimmt der \ac{tcp} des Werkzeugs in der Steuerung nicht mit der
     Konfiguration überein, werden keine Bewegungen ausgeführt (\cref{sec:m2-api}).
   \item[Arbeitsraumgrenzen] Vor jeder Bewegung wird geprüft, ob die Zielpose und die
-    Vorposition innerhalb eines festgelegten Quaders im Roboter-\ac{ks} liegen. Liegt eine
-    Pose außerhalb, wird die Bewegung nicht ausgeführt, und die Robotersteuerung meldet einen
-    Fehler. Dadurch führt auch eine fehlerhafte Pose der Objekterkennung nicht zu einer
-    Bewegung außerhalb des vorgesehenen Bereichs.
+    Vorposition innerhalb eines Quaders im Roboter-\ac{ks} liegen ($x$ von 100 bis
+    \SI{900}{\milli\metre}, $y$ von $-500$ bis \SI{500}{\milli\metre}, $z$ von $-10$ bis
+    \SI{600}{\milli\metre}). Liegt eine Pose außerhalb, wird die Bewegung nicht ausgeführt, und die
+    Robotersteuerung meldet einen Fehler. Dadurch führt auch eine fehlerhafte Pose der
+    Objekterkennung nicht zu einer Bewegung außerhalb des vorgesehenen Bereichs
+    (\cref{sec:rob-logik}).
+  \item[Rückfrage] Am realen Roboter fragt jede Bewegung aus dem Prüfprogramm und der
+    Bedienoberfläche vorher nach (\cref{sec:m2-inbetriebnahme}).
   \item[Stopp mit Quittierung] Ein Stopp beendet das Bewegungsprogramm auf der Steuerung.
     Danach werden alle Bewegungsbefehle abgelehnt, bis der Bediener den Stopp quittiert und
     der Roboter erneut vorbereitet wird (\cref{sec:m2-api}). Das Wiederanlaufen geschieht
     bewusst nicht automatisch.
-  \item[Not-Halt] Der Hardware-Not-Halt des Roboters ist jederzeit in Reichweite.
+  \item[Abgeschlossenes Netz] Laptop und Steuerung sind direkt über ein Kabel verbunden
+    (\cref{sec:m2-verbindung}). Aus dem Hochschulnetz oder dem Internet ist die Steuerung
+    nicht erreichbar. Bricht die Verbindung ab, schickt der Laptop keine neuen Ziele mehr; der
+    Roboter führt keine unkontrollierte Bewegung aus.
+  \item[Not-Halt] Der Hardware-Not-Halt des Roboters ist jederzeit in Reichweite und wirkt
+    unabhängig vom Laptop.
 \end{description}
+
+% ------------------------------------------------------------------------------
+\section{Übertragbarkeit auf andere Roboter}
+\label{sec:m2-uebertragbarkeit}
+
+Der LARA ist ein \ac{cobot}, die Robotersteuerung nutzt aber keine seiner kollaborativen
+Funktionen. Sie braucht vom Roboter nur Folgendes: die aktuelle Pose lesen, eine Pose per Joint- und
+per \ac{lin}-Bewegung anfahren, ein Werkzeug wählen, digitale Ausgänge schalten und einen Stopp
+auslösen. Das sind Standardfunktionen jedes Industrieroboters
+(\cref{sec:rob-bewegung,sec:rob-steuerung}). Handführung, Kraftregelung oder eine
+Kontaktüberwachung kommen im Ablauf nicht vor.
+
+Um auf einen klassischen Industrieroboter zu wechseln, wird eine neue Klasse hinter der
+Schnittstelle \texttt{RobotController} geschrieben. Sie spricht den Roboter über dessen
+Schnittstelle an, etwa über eine Variablen- oder Sensorschnittstelle per
+TCP/IP~\cite{sanfilippo2015} oder über ein kleines Empfangsprogramm in der Herstellersprache, das
+die Ziele entgegennimmt. Auch die Verbindung bleibt dabei im Prinzip gleich: Industriesteuerungen
+haben ebenfalls Ethernet-Schnittstellen für externe Rechner, sodass sich oft nur Adresse und
+Nachrichtenformat ändern. Zu prüfen ist außerdem die Winkelkonvention der Orientierung, die
+zwischen Herstellern abweicht (\cref{sec:rob-ks}).
+
+Greifpose, Greifwinkel, Sequenz, Arbeitsraumprüfung, Kalibrierung und der Zustandsautomat des
+Orchestrators bleiben unverändert. Was sich ändert, ist das Schutzkonzept der Zelle: Ein
+Industrieroboter braucht in der Regel eine trennende Schutzeinrichtung oder eine Abstandsüberwachung
+statt des Betriebs neben dem Menschen~\cite{iso10218-2}. Dafür könnten die Geschwindigkeiten
+steigen und die Zykluszeit sinken.
 
 % ------------------------------------------------------------------------------
 \section{Inbetriebnahme}
 \label{sec:m2-inbetriebnahme}
+
+Vor dem Einsatz am Roboter wurde der gesamte Programmpfad in mehreren Stufen getestet
+(\cref{sec:teststrategie}). Eine einfache Nachbildung des Roboters prüft den Ablauf ohne
+Netzwerk. Eine eigene Nachbildung der Steuerung prüft die Nachrichten über die Netzwerkverbindung,
+rechnet aber keine Kinematik. Die \ac{vm} des Herstellers rechnet die echte \ac{ik} des LARA,
+hat aber keinen Greifer. Erst danach folgte der reale Roboter im Labor.
 
 Für die schrittweise Inbetriebnahme am realen Roboter gibt es ein Prüfprogramm, das die
 Funktionen einzeln ausführt: Verbindung und Statusabfrage, Lesen der aktuellen Pose, Anfahren
@@ -274,19 +597,24 @@ der Bedienoberfläche zur Verfügung, gegliedert in die Seiten \enquote{Erste Sc
 nach; nur beim Tippen kann der Bediener diese Rückfrage für die laufende Sitzung abschalten,
 um viele kleine Schritte zügig fahren zu können.
 
-Vor dem Einsatz am Roboter wurde der gesamte Programmpfad zunächst gegen die eigene
-Nachbildung der Steuerung und dann gegen die \ac{vm} des Herstellers getestet
-(\cref{sec:teststrategie}).
-
-Die Steuerung ist im Labornetz unter der Adresse 192.168.2.13 erreichbar.
-
 % ------------------------------------------------------------------------------
 \section{Zwischenfazit}
+\label{sec:m2-fazit}
 
-Die Robotersteuerung ist am realen Roboter in Betrieb genommen. Werkzeug, feste Posen und
-Kalibrierung sind eingerichtet, ein vollständiger Ablauf mit Erkennung und Prüfung auf
-Testbildern lief durch, und der Roboter greift das Bauteil zuverlässig. Bei der
-Inbetriebnahme zeigten sich mehrere Punkte, die in die beschriebene Lösung eingeflossen sind:
+Die Robotersteuerung ist am realen Roboter in Betrieb. Werkzeug, feste Posen und Kalibrierung
+sind eingerichtet, und mit den echten Kameras gelangen Greifen und Ablegen an der
+Prüfposition in allen 32 Arbeitszyklen der Evaluation (\cref{sec:eval-zyklus}). Die Lage des
+Bauteils an der Prüfposition war dabei so reproduzierbar, dass die Sichtprüfung in jedem
+vollständigen Zyklus Seriennummer, Loch und Kerbe fand.
+
+Der Ansatz, den Roboter direkt aus dem Python-Programm über ein \ac{lan}-Kabel anzusteuern, hat
+sich bewährt: Alle Module arbeiten in einem Programm, der Ablauf ließ sich vollständig ohne
+Roboter testen, und der Aufbau besteht nur aus Laptop, Kabel und Roboter. Über das GitHub-Repository kann
+jeder Rechner im Team zum Steuerungs-PC werden. Die Grenze liegt bei
+Aufgaben, die Sollwerte in Echtzeit erfordern (\cref{sec:m4-zittern}).
+
+Bei der Inbetriebnahme zeigten sich mehrere Punkte, die in die beschriebene Lösung eingeflossen
+sind:
 \begin{itemize}
   \item Der Greifer ist um \ang{23} verdreht montiert, und das Bauteil wird um \ang{180} gedreht
         gegriffen, damit Fase und Seriennummer zur Seitenkamera zeigen (Offset \ang{-67}).
@@ -297,7 +625,8 @@ Inbetriebnahme zeigten sich mehrere Punkte, die in die beschriebene Lösung eing
         nicht fällt.
 \end{itemize}
 
-Mit den echten Kameras gelangen Greifen und Ablegen an der Prüfposition in allen 32
-Arbeitszyklen der Evaluation (\cref{sec:eval-zyklus}). Die Lage des Bauteils an der Prüfposition
-war dabei so reproduzierbar, dass die Sichtprüfung in jedem vollständigen Zyklus Seriennummer,
-Loch und Kerbe fand; eine eigene Messung der Wiederholgenauigkeit wurde nicht durchgeführt.
+Offen bleiben eine Kontrolle, ob nach dem Schließen tatsächlich ein Bauteil im Greifer liegt,
+eine Messung der Wiederholgenauigkeit an der Prüfposition und eine Prüfung der Bahnen auf
+Kollisionen vorab, etwa mit der Offline-Simulation des Herstellers~\cite{neura2024offlinesim}.
+Die Übertragbarkeit auf einen klassischen Industrieroboter ist durch die Schnittstelle
+\texttt{RobotController} vorbereitet (\cref{sec:m2-uebertragbarkeit}).
