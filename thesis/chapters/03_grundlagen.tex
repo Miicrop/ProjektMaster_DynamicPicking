@@ -499,7 +499,7 @@ Numerische Verfahren finden immer nur eine Lösung, und welche das ist, hängt v
 In der Praxis startet man deshalb bei der aktuellen Gelenkstellung. So wird die Lösung
 gefunden, die der jetzigen Stellung am nächsten liegt, und der Arm klappt nicht unerwartet in
 eine andere Konfiguration um. Je nach Startwert kann ein Löser aber auch ganz scheitern,
-obwohl eine Lösung existiert~\cite{beeson2015}. Wie die Robotersteuerung den Startwert
+obwohl eine Lösung existiert~\cite{beeson2015}. Wie die Robotersteuerung die aktuelle Stellung
 übergibt, beschreibt \cref{sec:m2-ik}.
 
 % ------------------------------------------------------------------------------
@@ -601,8 +601,6 @@ ersten Iteration stimmt die Orientierung, der Abstand beträgt noch \SI{78}{\mil
 der zweiten \SI{8.0}{\milli\metre}, nach der dritten \SI{0.1}{\milli\metre} und nach der vierten
 weniger als \SI{0.05}{\milli\metre}. Der Fehler nimmt also von Schritt zu Schritt immer
 schneller ab.
-Welches Verfahren die Steuerung des LARA intern verwendet, ist nicht dokumentiert; das
-Beispiel dient nur dazu, die Arbeitsweise zu zeigen (\cref{sec:m2-ik}).
 
 \begin{figure}[htbp]
   \centering
@@ -639,16 +637,16 @@ dasselbe. In dieser Arbeit wird der Begriff Joint-Bewegung verwendet.
 \begin{description}
   \item[Joint-Bewegung] Die \ac{ik} wird nur einmal für den Zielpunkt gelöst. Danach fahren
     alle Gelenke von ihrer Start- zu ihrer Zielstellung. Wie die Achsen dabei zueinander
-    abgestimmt werden, unterscheidet drei Varianten (\cref{fig:rob-profile})~\cite{weber2022}: Bei der
+    abgestimmt werden, unterscheidet drei Varianten (\cref{fig:rob-profile})~\cite[Abschn.~4.2]{weber2022}: Bei der
     \emph{asynchronen} Bewegung fährt jede Achse mit ihrer höchsten Geschwindigkeit und kommt
     unterschiedlich früh an. Bei der \emph{synchronen} Bewegung wird jede Achse so verlangsamt,
-    dass alle gleichzeitig mit der langsamsten Achse (Leitachse) ankommen. Bei der
+    dass alle gleichzeitig mit der Achse ankommen, die am längsten braucht. Bei der
     \emph{vollsynchronen} Bewegung beginnen und enden zusätzlich auch die Beschleunigungs- und
-    Bremsphasen aller Achsen gleichzeitig. Aktuelle Steuerungen fahren Joint-Bewegungen in der
-    Regel synchron oder vollsynchron, weil der Weg so gleichmäßiger und besser vorhersehbar
-    ist. \todo{Begriffe und Aussage zum Stand der Technik in weber2022 prüfen (Seite)}
-    Der Weg des \ac{tcp} im Raum ist dabei nicht festgelegt und meist gekrümmt. Die
-    Bewegung ist schnell und unterwegs unempfindlich gegenüber Singularitäten. Sie eignet sich
+    Bremsphasen aller Achsen gleichzeitig. Festgelegt sind bei allen drei Varianten nur
+    Start- und Zielstellung; welchen Weg der \ac{tcp} dazwischen im Raum nimmt, ergibt sich
+    aus der Kinematik und ist im Allgemeinen keine Gerade~\cite{siciliano2009,weber2022}. Da
+    unterwegs keine \ac{ik} berechnet wird, ist die Bewegung schnell und unempfindlich
+    gegenüber Singularitäten. Sie eignet sich
     für Wege durch freien Raum.
   \item[\ac{lin}-Bewegung] Der \ac{tcp} bewegt sich auf einer Geraden zur Zielpose, die
     Orientierung wird dabei mitgeführt. Die Steuerung berechnet dazu in jedem Takt die
@@ -667,7 +665,7 @@ Geschwindigkeit aller Bewegungen gemeinsam verringern, was beim Testen genutzt w
 \begin{figure}[htbp]
   \centering
 \begin{tikzpicture}[font=\small, >={Stealth[length=1.6mm]}, x=0.5cm, y=1cm]
-  % je Diagramm: Achse 1 (Leitachse, langer Weg) schwarz, Achse 2 (kurzer Weg) blau
+  % je Diagramm: Achse 1 (langer Weg) schwarz, Achse 2 (kurzer Weg) blau
   \foreach \col/\title/\b in {0/asynchron/0, 1/synchron/1, 2/vollsynchron/2} {
     \begin{scope}[xshift=\col*5.1cm]
       \draw[->] (0,0) -- (8.6,0) node[below left] {$t$};
@@ -687,7 +685,7 @@ Geschwindigkeit aller Bewegungen gemeinsam verringern, was beim Testen genutzt w
     \draw[thick, blue!70!black, dashed] (0,0) -- (1.5,0.5) -- (6.5,0.5) -- (8,0);
   \end{scope}
   % Legende
-  \draw[thick] (0,-0.55) -- (1.2,-0.55) node[right] {Achse 1 (Leitachse, langer Weg)};
+  \draw[thick] (0,-0.55) -- (1.2,-0.55) node[right] {Achse 1 (langer Weg)};
   \draw[thick, blue!70!black, dashed] (17,-0.55) -- (18.2,-0.55) node[right] {Achse 2 (kurzer Weg)};
 \end{tikzpicture}
   \caption[Asynchrone, synchrone und vollsynchrone Joint-Bewegung]{Geschwindigkeitsprofile zweier Achsen bei einer Joint-Bewegung (schematisch, nach~\cite{weber2022}): asynchron, synchron und vollsynchron}
@@ -826,7 +824,6 @@ kombinieren~\cite{lucci2020}. Die Sicherheitsanforderungen an Industrieroboter u
 Anwendungen sind in ISO~10218 festgelegt~\cite{iso10218-1,iso10218-2}; für den Kontakt
 zwischen Mensch und Roboter nennt ISO/TS~15066 biomechanische Grenzwerte~\cite{isots15066},
 die auf Untersuchungen zu Verletzungen durch Roboter aufbauen~\cite{haddadin2009,haddadin2016}.
-\todo{Ausgabe der Normen (2025) und deutsche Fassung prüfen}
 
 Entscheidend ist: Ob eine Anwendung kollaborativ und sicher betrieben werden kann, hängt nicht
 allein vom Roboter ab, sondern auch von Werkzeug, Werkstück und Bewegungsablauf. Ein Cobot mit

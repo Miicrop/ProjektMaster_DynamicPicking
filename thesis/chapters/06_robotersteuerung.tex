@@ -313,33 +313,14 @@ die Steuerung des LARA, nicht das Python-Programm.
 \subsection{Aufteilung der Berechnung}
 
 Für eine Joint-Bewegung fragt die Robotersteuerung bei der Steuerung die Lösung der \ac{ik}
-für die Zielpose an und übergibt dabei die aktuellen Gelenkwinkel als Startwert. Die Steuerung
-liefert so die Lösung, die der aktuellen Stellung am nächsten liegt, und der Arm klappt nicht in
-eine andere Konfiguration um (\cref{sec:rob-ik})~\cite{beeson2015}. Die berechneten Gelenkwinkel
+für die Zielpose an und übergibt dabei die aktuellen Gelenkwinkel als Referenzstellung
+(\cref{sec:rob-ik}). Die berechneten Gelenkwinkel
 werden anschließend mit einer Gelenkbewegung angefahren. Steht der Roboter bereits auf diesen
 Gelenkwinkeln, wird keine Bewegung gesendet. Bei einer \ac{lin}-Bewegung berechnet die
 Steuerung die \ac{ik} selbstständig für jeden Bahnpunkt (\cref{sec:rob-bewegung}).
 
 Findet die Steuerung keine Lösung, lehnt sie den Befehl ab. Die Robotersteuerung meldet dann
 einen Fehler, und der Ablauf hält an, statt eine andere Bewegung zu versuchen.
-
-\subsection{Annahme zum Verfahren der Steuerung}
-
-Wie die Steuerung die \ac{ik} intern löst, ist in der Dokumentation des Herstellers nicht
-beschrieben~\cite{neura2025neurapy}. Bekannt ist nur die Schnittstelle: Die Funktion
-\texttt{compute\_\allowbreak inverse\_\allowbreak kinematics} erwartet neben der Zielpose eine Referenz-Gelenkstellung
-und gibt genau eine Gelenkstellung zurück. Für diese Arbeit wird deshalb angenommen, dass die
-Steuerung die Lösung sucht, die der übergebenen Referenzstellung am nächsten liegt. Das kann auf
-zwei Wegen geschehen: numerisch, indem ein Verfahren wie in \cref{sec:rob-dls} bei der
-Referenzstellung startet, oder analytisch, indem alle Lösungen berechnet werden und die
-nächstgelegene ausgewählt wird.
-
-Für die Robotersteuerung macht es keinen Unterschied, welcher der beiden Wege zutrifft. Wichtig
-ist nur, dass die Lösung in der Nähe der aktuellen Stellung liegt und der Arm nicht in eine
-andere Konfiguration umklappt. Das numerische Verfahren aus \cref{sec:rob-dls}
-dient in dieser Arbeit also nur zur Erklärung, wie eine solche Lösung entsteht; es wird nicht
-behauptet, dass die Steuerung genau dieses Verfahren verwendet.
-\todo{Verfahren bei Neura erfragen; falls Antwort kommt, Annahme ersetzen}
 
 \subsection{Mehrdeutigkeit am Beispiel}
 
@@ -353,8 +334,7 @@ Gelenkstellungen
 denselben \ac{tcp} mit derselben Orientierung. Insgesamt ergeben sich 16 Gelenkstellungen: acht
 Konfigurationen von Arm und Hand, jeweils zweimal, weil die Achse~6 mehr als eine volle
 Umdrehung zulässt. Diese Zahl ist nicht mit den bis zu 16 Lösungen eines allgemeinen Roboters
-mit sechs Drehgelenken~\cite{raghavan1993} zu verwechseln. Nach der obigen Annahme wählt die
-Steuerung im Betrieb die Stellung, die der aktuellen am nächsten liegt (\cref{fig:rob-ik-loesungen}).
+mit sechs Drehgelenken~\cite{raghavan1993} zu verwechseln (\cref{fig:rob-ik-loesungen}).
 
 % ------------------------------------------------------------------------------
 \section{Greif- und Ablegesequenz}
