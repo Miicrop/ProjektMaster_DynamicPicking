@@ -914,7 +914,7 @@ geschützt werden (\cref{tab:rob-cobot})~\cite{matheson2019,villani2018}.
   \centering
   \caption{Typische Unterschiede zwischen Industrieroboter und \acs{cobot}}
   \label{tab:rob-cobot}
-  \begin{tabularx}{\textwidth}{@{}l X X@{}}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{30mm} X X@{}}
     \toprule
     & Industrieroboter & \ac{cobot} \\
     \midrule
@@ -1209,6 +1209,8 @@ Aktionsblöcken (Action Chunking) beschreiben Zhao et al.~\cite{zhao2023}; über
 Vorhersagen für denselben Takt werden dort gewichtet gemittelt, was ruckartige Übergänge zwischen
 zwei Blöcken glättet.
 
+% Seite um zwei Zeilen verlängern, damit das Kapitel nicht mit zwei Zeilen auf einer eigenen Seite endet
+\enlargethispage{2\baselineskip}
 Eine frei verfügbare Umsetzung der Diffusion Policy und weiterer Verfahren enthält die
 Bibliothek LeRobot~\cite{lerobot}. Sie legt außerdem ein Datensatzformat fest, in dem
 Zustände, Aktionen und Kamerabilder einer Demonstration zeitlich zusammengehörig gespeichert

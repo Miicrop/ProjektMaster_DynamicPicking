@@ -31,6 +31,22 @@
 \sisetup{locale=DE}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{placeins}   % \FloatBarrier: Gleitobjekte nicht in den nächsten Abschnitt schieben
+% X-Spalten im Flattersatz statt Blocksatz (keine großen Wortabstände in schmalen Spalten)
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Gleitobjekte: große Abbildungen oben auf die Seite statt auf eine eigene, halbleere Seite
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+% Keine einzelnen Absatzzeilen am Seitenanfang oder -ende (Hurenkinder, Schusterjungen)
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,language=Python,
         numbers=left,numberstyle=\tiny,showstringspaces=false}

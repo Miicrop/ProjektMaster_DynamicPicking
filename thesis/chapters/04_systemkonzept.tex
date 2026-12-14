@@ -341,6 +341,7 @@ den Zustand \texttt{ERROR} reagiert.
   \end{tabularx}
 \end{table}
 
+\FloatBarrier
 % ------------------------------------------------------------------------------
 \section{Koordinatensysteme}
 \label{sec:koordinatensysteme}
@@ -423,34 +424,30 @@ Roboter-\ac{ks}, sodass die Robotersteuerung keine Kenntnis über die Kamera ben
   \label{fig:ks-kette}
 \end{figure}
 
-\subsection*{Kalibrierung zwischen Arbeitsbereich und Roboter}
+\subsection{Kalibrierung zwischen Arbeitsbereich und Roboter}
+\label{sec:kalibrierung-ab-roboter}
 
 Drehung und Verschiebung zwischen Arbeitsbereich und Roboter werden mit dem Roboter selbst
 eingemessen. Der Bediener setzt die Greiferspitze nacheinander auf die Mittelpunkte der vier
 Marker, deren Lage im Arbeitsbereich bekannt ist, und übernimmt jeweils die aktuelle
 \ac{tcp}-Position. Aus den vier Punktpaaren wird nach der Methode der kleinsten Quadrate die
-ebene Starrkörpertransformation bestimmt~\cite{umeyama1991}. Für jeden Marker wird
-anschließend der Restfehler zwischen gemessener und transformierter Position ausgegeben,
-zusammen mit dem quadratischen Mittelwert (\ac{rms}). Liegt dieser über \SI{3}{\milli\metre},
-warnt das Werkzeug; Ursache sind dann meist vertauschte Marker, falsch eingetragene
-Markerpositionen oder ein nicht mittig gesetzter \ac{tcp}. Die Kalibrierung setzt voraus,
-dass der \ac{tcp} des Werkzeugs in der Steuerung stimmt.
+ebene Starrkörpertransformation bestimmt~\cite{umeyama1991}. Als Maß für die Güte gibt das
+Werkzeug den Restfehler jedes Markers nach der Ausgleichsrechnung aus, zusammen mit dem
+quadratischen Mittelwert (\ac{rms}). Bei korrekt zugeordneten und eingemessenen Markern liegt
+dieser bei wenigen Millimetern. Ab \SI{3}{\milli\metre} warnt das Werkzeug; Ursache sind dann
+meist vertauschte Marker, falsch eingetragene Markerpositionen oder ein nicht mittig gesetzter
+\ac{tcp}. Die Kalibrierung setzt voraus, dass der \ac{tcp} des Werkzeugs in der Steuerung
+stimmt.
 
-Geprüft wird das Ergebnis mit einem Zeigetest: Die Objekterkennung bestimmt die Pose eines
-Bauteils, der Roboter fährt den Greifer \SI{30}{\milli\metre} über diese Pose, ohne zu greifen,
-und der Bediener notiert den sichtbaren Versatz. Kalibrierung und Zeigetest stehen in der
+Der \acs{rms} bewertet allerdings nur die Kalibrierung selbst. Die Genauigkeit der gesamten Kette
+aus Erkennung, Kalibrierung und Roboter zeigt erst ein Zeigetest: Die Objekterkennung bestimmt
+die Pose eines Bauteils, der Roboter fährt den Greifer \SI{30}{\milli\metre} über diese Pose,
+ohne zu greifen, und der Bediener notiert den sichtbaren Versatz. Die Bewertung in dieser
+Arbeit beruht deshalb auf den Zeigetests. Kalibrierung und Zeigetest stehen in der
 Bedienoberfläche und als Kommandozeilenwerkzeug zur Verfügung (\cref{sec:m2-inbetriebnahme}).
 
 Der Zeigetest am Aufbau zeigte einen Versatz, der von der Lage des Bauteils im Arbeitsbereich
 abhängt. Er wird in der Objekterkennung empirisch korrigiert (\cref{sec:m1-korrektur}).
-
-Als Maß für die Güte der Kalibrierung gibt das Werkzeug den Restfehler jedes Markers nach der
-Ausgleichsrechnung aus sowie dessen quadratisches Mittel (\acs{rms}). Bei korrekt zugeordneten
-und eingemessenen Markern liegt der \acs{rms} im Bereich weniger Millimeter; ab
-\SI{3}{\milli\metre} warnt das Werkzeug, da dann meist Marker-IDs vertauscht oder die
-Markerpositionen falsch eingemessen sind. Der \acs{rms} bewertet allerdings nur die Kalibrierung
-selbst. Die Genauigkeit der gesamten Kette aus Erkennung, Kalibrierung und Roboter zeigt erst der
-Zeigetest, weshalb die Bewertung in dieser Arbeit auf den Zeigetests beruht.
 
 % ------------------------------------------------------------------------------
 \section{Test- und Inbetriebnahmestrategie}
@@ -467,7 +464,7 @@ Roboter.
   \centering
   \caption{Betriebsstufen der Module}
   \label{tab:stufen}
-  \begin{tabularx}{\textwidth}{@{}l X X X@{}}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{23mm} X X X@{}}
     \toprule
     Stufe & Erkennung (M1) & Roboter (M2) & Prüfung (M3) \\
     \midrule
