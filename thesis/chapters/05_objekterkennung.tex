@@ -93,14 +93,28 @@ des Arbeitsbereichs umgerechnet. Sie zeigt das Quadrat von $330 \times 330$~\si{
 zwischen den Markern, sodass das helle Markerpapier außerhalb liegt. Die Draufsicht hat einen
 festen Maßstab von \SI{2}{Pixel\per\milli\metre}; ein Pixel entspricht also
 \SI{0,5}{\milli\metre} auf dem Tisch, und die Perspektive der schräg montierten Kamera ist
-ausgeglichen. Alle weiteren Schritte arbeiten in dieser Draufsicht. \Cref{fig:m1-debug} zeigt
-ein Kamerabild mit den erkannten Markern und die daraus berechnete Draufsicht.
+ausgeglichen. Alle weiteren Schritte arbeiten in dieser Draufsicht. \Cref{fig:m1-pipeline}
+zeigt die Zwischenbilder der Objekterkennung an einem Zyklus aus dem Labor, darunter das
+Kamerabild mit den erkannten Markern (Teilbild~2) und die daraus berechnete Draufsicht
+(Teilbild~3).
 
 Da die Marker in jedem Bild neu gefunden werden, ist ein Verschieben der Kamera für die
 Objekterkennung unkritisch. Werden dagegen die Marker verschoben, müssen ihre Positionen neu
 vermessen und die Kalibrierung zum Roboter wiederholt werden. Der Code enthält zusätzlich
 einen Rückfall, der den Arbeitsbereich über die Innenkante eines weißen Rahmens findet; im
 aktuellen Aufbau gibt es keinen solchen Rahmen mehr, und es werden nur die Marker verwendet.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{eval/m1_pipeline_20261126.png}
+  \caption[Zwischenbilder der Objekterkennung]{Zwischenbilder der Objekterkennung an einem Zyklus
+  des zweiten Labortags: (1)~Kamerabild, (2)~erkannte ArUco-Marker, (3)~entzerrte Draufsicht des
+  Arbeitsbereichs, (4)~Maske aus Hellwert und Buntheit, (5)~nach Randbeschnitt, Öffnen und
+  Schließen, (6)~Konturen mit Fläche, (7)~Schwerpunkt, Längsachse und Fase (Kreis),
+  (8)~Ergebnis mit der Pose im Arbeitsbereich-\acs{ks}. Die Bilder sind aufgehellt; (4) bis (7)
+  zeigen einen Ausschnitt von $120 \times \SI{120}{\milli\metre}$ um das Bauteil.}
+  \label{fig:m1-pipeline}
+\end{figure}
 
 % ------------------------------------------------------------------------------
 \section{Segmentierung des Bauteils}
@@ -115,7 +129,8 @@ CIELAB-Farbraums (\cref{eq:chroma}).
 Anstelle fester Schwellwerte werden die Grenzen relativ zur Platte bestimmt. Da das Bauteil
 nur einen kleinen Teil des Arbeitsbereichs bedeckt, beschreibt der Median von Hellwert und
 Buntheit über die gesamte Draufsicht die Platte. Ein Pixel gilt als Bauteil, wenn sein
-Hellwert um mehr als 50 oder seine Buntheit um mehr als 20 über dem Wert der Platte liegt.
+Hellwert um mehr als 50 oder seine Buntheit um mehr als 20 über dem Wert der Platte liegt
+(\cref{fig:m1-pipeline}, Teilbild~4).
 Ändert sich das Raumlicht, verschieben sich Platte und Bauteil gemeinsam, und die Schwelle
 wandert mit. Außerdem funktioniert die Segmentierung unabhängig von der Farbe des Bauteils,
 solange es sich in Helligkeit oder Buntheit von der Platte abhebt. Ein globales
@@ -154,9 +169,9 @@ Testfotos korrekt segmentiert.
 Die entstehende Binärmaske wird an einem schmalen Streifen von \SI{5}{\milli\metre} entlang
 des Rands des Arbeitsbereichs beschnitten, damit Reste des Markerpapiers nicht als Bauteil
 erkannt werden, und anschließend morphologisch bereinigt: Ein Öffnen
-entfernt einzelne Störpixel, ein Schließen füllt kleine Lücken im Bauteil. Von den
+entfernt einzelne Störpixel, ein Schließen füllt kleine Lücken im Bauteil (Teilbild~5). Von den
 gefundenen Konturen werden nur solche mit plausibler Fläche betrachtet; die größte davon
-ist das Bauteil. Wird keine passende Kontur gefunden, meldet das Modul \enquote{kein Bauteil},
+ist das Bauteil (Teilbild~6). Wird keine passende Kontur gefunden, meldet das Modul \enquote{kein Bauteil},
 und der Orchestrator kehrt ohne Fehler in den Ruhezustand zurück.
 
 Im Dauerbetrieb am Aufbau zeigte sich, dass die Fläche allein nicht genügt: Eine Hand, die ein
@@ -189,7 +204,8 @@ berechnet. Liegt die am weitesten entfernte Ecke mehr als einen festen Anteil de
 Bauteilbreite außerhalb, gilt die Fase als gefunden, und die Längsachse wird so ausgerichtet,
 dass sie zur Fase zeigt. Der Winkel ist dann im Bereich \ang{0} bis \ang{360} eindeutig. Wird
 keine Fase gefunden, wird der Winkel auf \ang{0} bis \ang{180} begrenzt und die Konfidenz der
-Pose herabgesetzt. \Cref{fig:m1-pose} fasst das Vorgehen zusammen.
+Pose herabgesetzt. \Cref{fig:m1-pose} fasst das Vorgehen zusammen; das Ergebnis am realen
+Bild zeigt \cref{fig:m1-pipeline}, Teilbild~7.
 
 Die Fase verrät außerdem, ob das Bauteil richtig herum liegt. Von oben gesehen erscheint sie bei
 einem gewendeten Bauteil gespiegelt, also auf der anderen Seite der Längsachse. Liegt die Fase
@@ -257,23 +273,6 @@ verschoben, zum Winkel wird der Drehwinkel der Transformation addiert. Als Höhe
 Tischhöhe eingetragen. Das Ergebnis wird zusammen mit der Konfidenz und einem Debug-Bild als
 \texttt{ObjectPose} zurückgegeben.
 
-\begin{figure}[htbp]
-  \centering
-  \begin{minipage}[b]{0.56\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{m1/m1_02_aruco_markers.jpg}
-  \end{minipage}\hfill
-  \begin{minipage}[b]{0.41\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{m1/m1_10_result.jpg}
-  \end{minipage}
-  \caption{Zwischenergebnisse der Objekterkennung an einem Testfoto: Kamerabild mit den vier
-  erkannten Markern (links) und entzerrte Draufsicht des Arbeitsbereichs mit Kontur (rot),
-  umschließendem Rechteck (grün) und Orientierung (Pfeil zur Fase); oben die Pose im
-  Arbeitsbereich-\ac{ks} (rechts).}
-  \label{fig:m1-debug}
-\end{figure}
-
 Die Transformation wird mit dem Roboter eingemessen (\cref{sec:koordinatensysteme}).
 
 % ------------------------------------------------------------------------------
@@ -290,7 +289,8 @@ voneinander ab. Sie kann aber systematisch zur Bildmitte hin oder von ihr weg ve
 und zwar umso mehr, je weiter das Bauteil vom Punkt unter der Kamera entfernt liegt.
 
 Am Aufbau (\cref{fig:m1-aufbau}) wurde der Versatz mit 21 Zeigetests (\cref{sec:koordinatensysteme}) an Rand- und
-Mittelpositionen des Arbeitsbereichs gemessen, zunächst ohne Korrektur. Der Versatz ist nicht
+Mittelpositionen des Arbeitsbereichs gemessen, zunächst ohne Korrektur
+(\cref{fig:m1-zeigetests}, links). Der Versatz ist nicht
 konstant, sondern wächst mit dem Abstand von einem Punkt nahe der Bildmitte: Die erkannte
 Mitte liegt stets weiter außen als die tatsächliche, in $x$ am linken Rand um bis zu
 \SI{8}{\milli\metre}, in $y$ um bis zu \SI{4}{\milli\metre}. Das passt zur Parallaxe der
@@ -317,9 +317,19 @@ verbleibende Fehler des Modells beträgt \SI{0,5}{\milli\metre} in $x$ und
 Konfigurationsdatei und lassen sich dort abschalten.
 
 In elf Kontrollmessungen mit Korrektur war bei neun kein Versatz sichtbar, bei zweien betrug er
-\SI{1}{} bzw.\ \SI{2}{\milli\metre} in $y$. Auch in den vier Ecken des Arbeitsbereichs würde der
-Greifer das Bauteil fassen, teils knapp, weil die geöffneten Backen nur wenig Spiel zur
-\SI{40}{\milli\metre} breiten Seite lassen.
+\SI{1}{} bzw.\ \SI{2}{\milli\metre} in $y$ (\cref{fig:m1-zeigetests}, rechts). Auch in den vier
+Ecken des Arbeitsbereichs würde der Greifer das Bauteil fassen, teils knapp, weil die geöffneten
+Backen nur wenig Spiel zur \SI{40}{\milli\metre} breiten Seite lassen.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{eval/zeigetests_20261112.pdf}
+  \caption[Versatz der erkannten Bauteilmitte ohne und mit Positionskorrektur]{Versatz der
+  erkannten Bauteilmitte in den Zeigetests vom ersten Labortag, Draufsicht auf den
+  Arbeitsbereich. Links ohne Korrektur: Der Versatz zeigt nach außen und wächst mit dem
+  Abstand vom Bezugspunkt. Rechts mit der Korrektur nach \cref{eq:m1-korrektur}.}
+  \label{fig:m1-zeigetests}
+\end{figure}
 
 Die Korrektur gilt nur für diese Kameraposition und diese Bauteilhöhe. Wird die Kamera
 verstellt, müssen die Zeigetests wiederholt werden. Eine allgemeinere Lösung wäre eine

@@ -81,13 +81,18 @@ nicht gefunden, ist die Orientierung nur bis auf \ang{180} bestimmt; das Bauteil
 verdreht liegen, und die Prüfmerkmale zeigen von der Kamera weg. Die Objekterkennung meldet
 diesen Fall mit einer verringerten Konfidenz.
 
+\Cref{fig:m3-pipeline} zeigt die Zwischenbilder der Sichtprüfung an einem Zyklus aus dem
+Labor. Die folgenden Abschnitte beschreiben die einzelnen Schritte.
+
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{m3/m3_14_result.jpg}
-  \caption{Seitenansicht eines Testbilds mit dem Ergebnis der Sichtprüfung: Bauteil-Box (grün),
-  Prüfbereiche für Etikett, Loch und Kerbe, Lochkontur (rot) und erkannte
-  Kerbe (blau). Oben links das Urteil mit Seriennummer, Lochdurchmesser und Kerbe.}
-  \label{fig:m3-rois}
+  \includegraphics[width=\textwidth]{eval/m3_pipeline_20261126.png}
+  \caption[Zwischenbilder der Sichtprüfung]{Zwischenbilder der Sichtprüfung an einem Zyklus des
+  zweiten Labortags: (1)~Bild der Seitenkamera, (2)~Bauteilmaske nach dem Schließen,
+  (3)~umschließendes Rechteck als Bezug für Prüfbereiche und Maßstab, (4)~Etikettbereich für
+  die \acs{ocr}, (5)~Lochmaske mit der durch die Spiegelung ausgesparten Bohrungswand,
+  (6)~Lochkontur mit ihrer Rundheit, (7)~erkannte Kerbe, (8)~Ergebnis}
+  \label{fig:m3-pipeline}
 \end{figure}
 
 
@@ -101,7 +106,7 @@ Pixel mit dem Farbton des Bauteils und ausreichender Sättigung und Helligkeit g
 Bauteil. Das weiße Etikett, das Loch und die Kerbe haben nicht die Farbe des Bauteils und
 erscheinen in der Maske zunächst als Lücken. Ein morphologisches Schließen mit einem
 Strukturelement in der Höhe des Bauteils füllt diese Lücken, sodass das umschließende
-Rechteck die gesamte Seitenfläche erfasst.
+Rechteck die gesamte Seitenfläche erfasst (\cref{fig:m3-pipeline}, Teilbilder~2 und~3).
 
 Die drei Prüfbereiche (\ac{roi}) für Etikett, Loch und Kerbe sind relativ zu diesem Rechteck
 festgelegt, jeweils als Bruchteil von dessen Breite und Höhe. Sie passen sich damit
@@ -123,7 +128,8 @@ gelesen~\cite{easyocr}, einer lernbasierten \ac{ocr}-Bibliothek, die ohne separa
 Installation einer \ac{ocr}-Software auskommt (\cref{sec:ocr}). Tesseract~\cite{smith2007}
 wäre eine Alternative gewesen.
 
-Der Etikettbereich wird ausgeschnitten und auf eine feste Höhe von \SI{300}{px} skaliert.
+Der Etikettbereich (\cref{fig:m3-pipeline}, Teilbild~4) wird ausgeschnitten und auf eine feste
+Höhe von \SI{300}{px} skaliert.
 Zunächst wurde er nur bei geringer Höhe vergrößert. An der 4K-Seitenkamera ist das Etikett aber
 rund \SI{820}{px} hoch, und dort schwankte die Konfidenz von EasyOCR zwischen nahezu gleichen
 Bildern stark, im Extremfall zwischen 0,99 und 0,39. Mit der festen Höhe lag sie auf allen
@@ -145,10 +151,11 @@ bestimmten Farbe des Lochs gesucht, sondern nach allem, was nicht zur hellen Sei
 gehört. Als Referenz für die Helligkeit der Fläche dient ein hohes Perzentil der
 bauteilfarbenen Pixel im Bereich.
 
-Die so gefundenen Regionen werden morphologisch bereinigt und auf eine Mindestgröße gefiltert.
+Die so gefundenen Regionen (\cref{fig:m3-pipeline}, Teilbild~5) werden morphologisch bereinigt
+und auf eine Mindestgröße gefiltert.
 Für jede Region wird ihre Rundheit bestimmt, also das Verhältnis ihrer Fläche zur Fläche des
 kleinsten umschließenden Kreises. Die rundeste Region ist das Loch, sofern ihre Rundheit eine
-Mindestschwelle überschreitet. An ihre Kontur wird ein Kreis nach der Methode der kleinsten
+Mindestschwelle überschreitet (Teilbild~6). An ihre Kontur wird ein Kreis nach der Methode der kleinsten
 Quadrate angepasst (\cref{sec:messtechnik}). Sein Durchmesser in Pixeln wird mit dem Maßstab aus
 \cref{sec:m3-lokalisierung} in Millimeter umgerechnet.
 
@@ -196,7 +203,7 @@ Aus allen Kandidaten werden nur solche betrachtet, die vollständig im Kerbenber
 eine plausible Größe haben und annähernd quadratisch bis mäßig länglich sind. Für jeden wird
 die Rechteckigkeit bestimmt, also das Verhältnis seiner Fläche zur Fläche des kleinsten
 umschließenden Rechtecks. Überschreitet der rechteckigste Kandidat eine Mindestschwelle, gilt
-die Kerbe als vorhanden. Ein Template-Matching gegen ein Referenzbild der Kerbe
+die Kerbe als vorhanden (\cref{fig:m3-pipeline}, Teilbild~7). Ein Template-Matching gegen ein Referenzbild der Kerbe
 (\cref{sec:messtechnik}) wäre eine Alternative, reagiert aber im Allgemeinen empfindlicher
 auf Änderungen von Beleuchtung und Lage.
 

@@ -366,6 +366,62 @@ Der Übergang vom Arbeitsbereich in das Roboter-\ac{ks} ist eine ebene
 Starrkörpertransformation aus Drehung und Verschiebung (\cref{sec:transformationen}), ergänzt
 um die bekannte Tischhöhe. Die Objekterkennung liefert die \texttt{ObjectPose} bereits im
 Roboter-\ac{ks}, sodass die Robotersteuerung keine Kenntnis über die Kamera benötigt.
+\Cref{fig:ks-kette} zeigt die gesamte Kette bis zur Greifpose.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      ks/.style={draw, rounded corners, minimum width=35mm, minimum height=27mm, fill=black!3},
+      arr/.style={-{Stealth[length=2.5mm]}, very thick},
+      ax/.style={-{Stealth[length=1.6mm]}, thick},
+      lbl/.style={font=\scriptsize, align=center, text width=35mm, anchor=north}]
+    % Koordinatensysteme
+    \foreach \name/\x in {bild/0, ab/3.9, basis/7.8}
+      \node[ks] (\name) at (\x,0) {};
+    \node[ks, dashed, fill=white] (greif) at (11.7,0) {};
+    \foreach \name/\title/\coord in {
+        bild/Bild-\acs{ks}/{$(u, v)$ in px},
+        ab/Arbeitsbereich-\acs{ks}/{$(x, y)$ in mm},
+        basis/Basis-\acs{ks}/{$(x, y, z)$ in mm},
+        greif/Greifpose/{$x, y, z, r_x, r_y, r_z$}} {
+      \node[font=\footnotesize\bfseries, anchor=north] at ([yshift=-1.5mm]\name.north) {\title};
+      \node[font=\scriptsize, anchor=north] at ([yshift=-6.5mm]\name.north) {\coord};
+    }
+    % Achsenkreuze
+    \begin{scope}[shift={(-0.55,0.05)}]  % Bild: Ursprung oben links, v nach unten
+      \draw[ax] (0,0) -- (1.0,0) node[right, font=\scriptsize] {$u$};
+      \draw[ax] (0,0) -- (0,-0.9) node[below, font=\scriptsize, inner sep=1pt] {$v$};
+    \end{scope}
+    \begin{scope}[shift={(3.35,-1.0)}]   % Arbeitsbereich: y nach oben
+      \draw[ax] (0,0) -- (1.0,0) node[right, font=\scriptsize] {$x$};
+      \draw[ax] (0,0) -- (0,0.9) node[left, font=\scriptsize] {$y$};
+    \end{scope}
+    \begin{scope}[shift={(7.25,-1.0)}]  % Basis: z aus der Ebene
+      \draw[ax] (0,0) -- (1.0,0) node[right, font=\scriptsize] {$x$};
+      \draw[ax] (0,0) -- (0,0.9) node[left, font=\scriptsize] {$y$};
+      \draw[thick] (0,0) circle (1.1mm); \fill (0,0) circle (0.35mm);
+      \node[font=\scriptsize] at (-0.3,-0.25) {$z$};
+    \end{scope}
+    \node[font=\scriptsize, align=center] at ([yshift=-3mm]greif.center) {Greifer senkrecht,\\Backen quer zum\\Bauteil};
+    % Übergänge
+    \draw[arr] (bild) -- (ab);
+    \draw[arr] (ab) -- (basis);
+    \draw[arr] (basis) -- (greif);
+    \node[lbl] at ($(bild.south)!0.5!(ab.south) + (0,-2mm)$)
+      {\textbf{Homographie} $\mathbf{H}$\\[1mm]aus den vier Markern,\\bei jeder Aufnahme\\(M1, \cref{sec:m1-arbeitsbereich})};
+    \node[lbl] at ($(ab.south)!0.5!(basis.south) + (0,-2mm)$)
+      {\textbf{Drehung} $\mathbf{R}$\textbf{,}\\\textbf{Verschiebung} $\mathbf{t}$\\[1mm]einmalig eingemessen,\\vorher Positionskorrektur\\(M1, \cref{sec:m1-transformation})};
+    \node[lbl] at ($(basis.south)!0.5!(greif.south) + (0,-2mm)$)
+      {\textbf{Greifhöhe} $z$\textbf{,}\\\textbf{Greifwinkel} $r_z$\\[1mm]aus Tischhöhe und\\Bauteilwinkel\\(M2, \cref{sec:m2-greifpose})};
+    % Schnittstelle
+    \node[font=\scriptsize, fill=white, inner sep=1pt] at ([yshift=4mm]basis.north) {\texttt{ObjectPose}};
+  \end{tikzpicture}
+  \caption[Kette der Koordinatensysteme]{Kette der Koordinatensysteme vom Kamerabild bis zur
+  Greifpose. Die Objekterkennung (M1) liefert die Pose des Bauteils im Basis-\acs{ks} als
+  \texttt{ObjectPose}; daraus berechnet die Robotersteuerung (M2) die Greifpose.}
+  \label{fig:ks-kette}
+\end{figure}
 
 \subsection*{Kalibrierung zwischen Arbeitsbereich und Roboter}
 
