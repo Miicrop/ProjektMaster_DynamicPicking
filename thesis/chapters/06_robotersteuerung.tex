@@ -234,9 +234,9 @@ Die einzelnen Summanden haben folgende Bedeutung:
   \item[$\varphi_\text{Offset} = \ang{-67}$] Fester Greifer-Offset aus drei Teilen. \ang{90}
     sorgen dafür, dass sich die Backen quer zur Längsachse schließen, also an den beiden langen
     Seiten des Bauteils anliegen. Weitere \ang{23} gleichen aus, dass der Greifer gegenüber dem
-    Flansch verdreht montiert ist; dieser Winkel wurde im Labor bestimmt. Zusätzlich wird das
-    Bauteil um \ang{180} gedreht gegriffen, sodass Fase und Seriennummer beim Ablegen an der
-    Prüfposition zur Seitenkamera zeigen. Zusammen ergibt sich
+    Flansch verdreht montiert ist; dieser Winkel wurde im Labor bestimmt. Die letzten \ang{-180}
+    legen fest, auf welcher Seite die Fase im Greifer liegt: So zeigen Fase und Seriennummer
+    beim Ablegen an der Prüfposition zur Seitenkamera. Zusammen ergibt sich
     $\varphi_\text{Offset} = \ang{90} + \ang{23} - \ang{180} = \ang{-67}$.
   \item[$\operatorname{wrap}$] Normiert das Ergebnis auf den Bereich von \ang{-180} bis
     \ang{180} (\cref{sec:rob-ks}).
@@ -616,8 +616,8 @@ Aufgaben, die Sollwerte in Echtzeit erfordern (\cref{sec:m4-zittern}).
 Bei der Inbetriebnahme zeigten sich mehrere Punkte, die in die beschriebene Lösung eingeflossen
 sind:
 \begin{itemize}
-  \item Der Greifer ist um \ang{23} verdreht montiert, und das Bauteil wird um \ang{180} gedreht
-        gegriffen, damit Fase und Seriennummer zur Seitenkamera zeigen (Offset \ang{-67}).
+  \item Der Greifer ist um \ang{23} verdreht montiert; dieser Winkel geht in den Greifer-Offset
+        ein.
   \item Eine durchgehend langsame Annäherung kostet zu viel Zeit (zweistufiges Absenken).
   \item Der Arm muss nicht in die Ruheposition fahren, um das Bild der Seitenkamera
         freizugeben (Warten über der Prüfvorrichtung).

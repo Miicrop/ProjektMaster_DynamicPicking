@@ -475,8 +475,8 @@ stammt; Teile, die bei ihrem Eintreffen schon vorbei sind, verfallen. Reicht kei
 bis zum aktuellen Takt, wird die Fahrt beendet.
 
 Weil alle zwei Takte neu vorhergesagt wird und jede Folge acht nutzbare Aktionen hat, liegen für
-einen Takt bis zu vier Vorhersagen vor. Ausgeführt wird ihr Mittelwert, wie von Zhao et al.\
-vorgeschlagen~\cite{zhao2023}. Das glättet den Übergang, wenn eine neue Vorhersage eintrifft.
+einen Takt bis zu vier Vorhersagen vor. Ausgeführt wird ihr Mittelwert, angelehnt an Zhao et
+al.~\cite{zhao2023}, die die Vorhersagen exponentiell gewichten; hier sind alle Gewichte gleich. Das glättet den Übergang, wenn eine neue Vorhersage eintrifft.
 Varianten mit seltenerer Neuvorhersage oder stärkerer Gewichtung der neuesten Folge waren in der
 \ac{vm} in fast allen Kennzahlen schlechter. Zwischen zwei Takten werden je drei Zwischenwerte
 linear interpoliert und die Sollwerte mit \SI{60}{\hertz} über den Befehl \texttt{servo\_j} an die

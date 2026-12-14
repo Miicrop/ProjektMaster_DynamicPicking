@@ -822,8 +822,10 @@ Halt, die Handführung, die Geschwindigkeits- und Abstandsüberwachung sowie die
 Kraftbegrenzung~\cite{isots15066,rosenstrauch2017}. Die Arten lassen sich auch
 kombinieren~\cite{lucci2020}. Die Sicherheitsanforderungen an Industrieroboter und ihre
 Anwendungen sind in ISO~10218 festgelegt~\cite{iso10218-1,iso10218-2}; für den Kontakt
-zwischen Mensch und Roboter nennt ISO/TS~15066 biomechanische Grenzwerte~\cite{isots15066},
-die auf Untersuchungen zu Verletzungen durch Roboter aufbauen~\cite{haddadin2009,haddadin2016}.
+zwischen Mensch und Roboter nennt ISO/TS~15066 biomechanische Grenzwerte, die vor allem auf
+gemessenen Schmerzschwellen beruhen~\cite{isots15066}. Wie gefährlich Kollisionen mit einem
+Roboter für den Menschen sind, wurde unter anderem in Crashversuchen
+untersucht~\cite{haddadin2009,haddadin2016}.
 
 Entscheidend ist: Ob eine Anwendung kollaborativ und sicher betrieben werden kann, hängt nicht
 allein vom Roboter ab, sondern auch von Werkzeug, Werkstück und Bewegungsablauf. Ein Cobot mit
@@ -990,7 +992,7 @@ zur Mitte eines Zeichens gehört und wie wahrscheinlich er zwischen zwei zusamme
 Zeichen liegt, und setzt daraus Wortbereiche zusammen. Für die Erkennung verarbeitet ein
 Convolutional Recurrent Neural Network (CRNN)~\cite{shi2017} den Textausschnitt zunächst mit
 einem faltenden Netz (\ac{cnn}), liest die entstehenden Merkmale anschließend mit einem
-rekurrenten Netz von links nach rechts und gibt die Zeichenfolge aus, ohne dass die einzelnen
+bidirektionalen rekurrenten Netz in beide Richtungen und gibt die Zeichenfolge aus, ohne dass die einzelnen
 Zeichen vorher getrennt werden müssen. Die Bibliothek EasyOCR~\cite{easyocr} kombiniert diese
 beiden Verfahren mit vortrainierten Modellen. Solche Verfahren kommen auch mit Text in
 natürlichen Szenen, unterschiedlichen Schriftarten und ungleichmäßiger Beleuchtung zurecht.
@@ -1091,7 +1093,7 @@ die Bewegung über mehrere Takte gleichmäßig macht.
 Ausgeführt wird jeweils nur der vordere Teil der vorhergesagten Folge. Danach wird mit einer
 neuen Beobachtung erneut vorhergesagt. Dieses Vorgehen mit überlappenden
 Aktionsblöcken (Action Chunking) beschreiben Zhao et al.~\cite{zhao2023}; überlappende
-Vorhersagen für denselben Takt werden dort gemittelt, was ruckartige Übergänge zwischen
+Vorhersagen für denselben Takt werden dort gewichtet gemittelt, was ruckartige Übergänge zwischen
 zwei Blöcken glättet.
 
 Eine frei verfügbare Umsetzung der Diffusion Policy und weiterer Verfahren enthält die

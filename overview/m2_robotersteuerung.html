@@ -202,17 +202,16 @@ rz   = wrap(home.rz + pose.theta_deg + gripper_angle_offset_deg)   <span class="
     <li><b>90°</b>: Die Backen sollen <i>quer</i> zur Längsachse schließen, also an den langen Seiten anliegen.</li>
     <li><b>23°</b>: Der Zimmer-Greifer ist mechanisch um 23° verdreht auf dem Flansch montiert. Das wurde
       im Labor am 06.10. festgestellt (bei Home + 23° schließen die Backen entlang Basis-x).</li>
-    <li><b>−180°</b> (seit 12.11.): Mit 113° kam das Teil an der Prüfstation mit der Fasen- und Etikettseite <i>von</i>
-      der Seitenkamera weg an. Man hätte die Ablageposen um 180° drehen können, aber mit rz = 23° stünde Achse 6
-      dort bei 178°, also am Anschlag, und die IK fände keine Lösung zu den Ablagen. Stattdessen greift der Roboter
-      das Teil um 180° gedreht. Für die Backen ist das gleichwertig, sie schließen in derselben Richtung.</li>
+    <li><b>−180°</b>: Legt fest, auf welcher Seite die Fase im Greifer liegt. So zeigen Fase und Etikett beim
+      Ablegen an der Prüfstation zur Seitenkamera. Für die Backen macht das keinen Unterschied, sie schließen in
+      derselben Richtung.</li>
   </ul>
   <div class="demo">
     <div class="dh"><h4>Greiferwinkel: Draufsicht im Roboter-Basis-KS</h4></div>
     <div class="controls">
       <label>Bauteilwinkel θ <input type="range" id="gTh" min="0" max="359" value="37"> <span id="gThV"></span></label>
       <label><input type="radio" name="gOff" value="-67" checked> −67° (aktuell)</label>
-      <label><input type="radio" name="gOff" value="113"> 113° (bis 11.11.)</label>
+      <label><input type="radio" name="gOff" value="113"> 113° (Fase andersherum)</label>
       <label><input type="radio" name="gOff" value="90"> 90° (ohne Einbauwinkel)</label>
     </div>
     <div class="grid2" style="align-items:center">
@@ -641,10 +640,10 @@ pytest m2_robot_control</code></pre></div>
   <details class="qa"><summary>Woher kommt der Greifer-Offset von −67°?</summary><div class="a">
     <p>90° ergeben sich aus der Geometrie: θ beschreibt die Längsachse, die Backen sollen aber quer dazu schließen. Die
       zusätzlichen 23° kommen vom Aufbau: Der Greifer ist auf dem Flansch verdreht montiert. Das haben wir im Labor
-      gemessen. Bei Home + 23° schließen die Backen genau entlang Basis-x. Das ergab zunächst 113°. Damit kam das Teil
-      aber mit dem Etikett von der Seitenkamera weg an der Prüfstation an. Die Ablageposen um 180° zu drehen ging nicht,
-      weil Achse 6 dann bei 178° am Anschlag stünde und es keine IK-Lösung gab. Deshalb greifen wir das Teil 180°
-      gedreht: 113° − 180° = −67°. Ein Test stellt sicher, dass Greif- und Ablage-rz zusammenpassen.</p></div></details>
+      gemessen. Bei Home + 23° schließen die Backen genau entlang Basis-x. Die letzten −180° legen fest, auf welcher
+      Seite die Fase im Greifer liegt: So zeigen Fase und Seriennummer beim Ablegen an der Prüfstation zur
+      Seitenkamera. Zusammen: 90° + 23° − 180° = −67°. Ein Test stellt sicher, dass Greif- und Ablage-rz
+      zusammenpassen.</p></div></details>
   <details class="qa"><summary>Wie wird der Greifer angesteuert?</summary><div class="a">
     <p>Über zwei Digitalausgänge der Robotersteuerung: <code>DO_0</code> öffnet, <code>DO_1</code> schließt, nie beide
       gleichzeitig. <code>DO_3</code> muss als Enable dauerhaft an sein, ein Impuls auf <code>DO_2</code> setzt einen
