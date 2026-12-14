@@ -69,6 +69,49 @@ Strukturelements, etwa eines kleinen Quadrats:
         die kleiner als das Strukturelement sind.
 \end{itemize}
 
+Öffnen und Schließen ergänzen sich (\cref{fig:morphologie}): Das Öffnen entfernt Störpixel,
+lässt aber Lücken im Objekt bestehen, das Schließen füllt die Lücken, lässt aber die
+Störpixel stehen. Hintereinander ausgeführt ergeben sie eine bereinigte Maske, wie sie die
+Objekterkennung verwendet (\cref{sec:m1-segmentierung}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=2mm, y=-2mm, font=\footnotesize]
+    \begin{scope}[xshift=0mm]
+      \fill[violet!55] (1,1) rectangle (11,2) (14,1) rectangle (15,2) (1,2) rectangle (11,3) (1,3) rectangle (11,4) (1,4) rectangle (5,5) (6,4) rectangle (11,5) (1,5) rectangle (11,6) (1,6) rectangle (11,7) (1,7) rectangle (6,8) (7,7) rectangle (11,8) (14,7) rectangle (15,8) (14,8) rectangle (15,9);
+      \draw[black!15] (0,0) grid (16,10);
+      \draw[black!60] (0,0) rectangle (16,10);
+      \node[anchor=south] at (8.0,0) {(a) Maske};
+    \end{scope}
+    \begin{scope}[xshift=37mm]
+      \fill[violet!55] (1,1) rectangle (11,2) (1,2) rectangle (11,3) (1,3) rectangle (11,4) (1,4) rectangle (5,5) (6,4) rectangle (11,5) (1,5) rectangle (11,6) (1,6) rectangle (11,7) (1,7) rectangle (6,8) (7,7) rectangle (11,8);
+      \fill[red!30] (14,1) rectangle (15,2) (14,7) rectangle (15,8) (14,8) rectangle (15,9);
+      \draw[black!15] (0,0) grid (16,10);
+      \draw[black!60] (0,0) rectangle (16,10);
+      \node[anchor=south] at (8.0,0) {(b) Öffnen};
+    \end{scope}
+    \begin{scope}[xshift=74mm]
+      \fill[violet!55] (1,1) rectangle (11,2) (14,1) rectangle (15,2) (1,2) rectangle (11,3) (1,3) rectangle (11,4) (1,4) rectangle (11,5) (1,5) rectangle (11,6) (1,6) rectangle (11,7) (1,7) rectangle (11,8) (14,7) rectangle (15,8) (14,8) rectangle (15,9);
+      \fill[teal!70] (5,4) rectangle (6,5) (6,7) rectangle (7,8);
+      \draw[black!15] (0,0) grid (16,10);
+      \draw[black!60] (0,0) rectangle (16,10);
+      \node[anchor=south] at (8.0,0) {(c) Schließen};
+    \end{scope}
+    \begin{scope}[xshift=111mm]
+      \fill[violet!55] (1,1) rectangle (11,2) (1,2) rectangle (11,3) (1,3) rectangle (11,4) (1,4) rectangle (11,5) (1,5) rectangle (11,6) (1,6) rectangle (11,7) (1,7) rectangle (11,8);
+      \fill[red!30] (14,1) rectangle (15,2) (14,7) rectangle (15,8) (14,8) rectangle (15,9);
+      \fill[teal!70] (5,4) rectangle (6,5) (6,7) rectangle (7,8);
+      \draw[black!15] (0,0) grid (16,10);
+      \draw[black!60] (0,0) rectangle (16,10);
+      \node[anchor=south] at (8.0,0) {(d) Öffnen, dann Schließen};
+    \end{scope}
+  \end{tikzpicture}
+  \caption[Öffnen und Schließen einer Binärmaske]{Öffnen und Schließen einer Binärmaske mit
+  einem Strukturelement von $3 \times 3$~Pixeln, berechnet mit OpenCV. Violett: Objektpixel,
+  rot: entfernte Störpixel, türkis: gefüllte Lücken.}
+  \label{fig:morphologie}
+\end{figure}
+
 \subsection{Konturen und Bildmomente}
 \label{sec:momente}
 
@@ -147,6 +190,21 @@ Achse,
 und wird anders als die Sättigung nicht auf die Helligkeit bezogen. Ein schwacher Farbstich
 auf einer dunklen Fläche ergibt deshalb auch nur eine geringe Buntheit. OpenCV speichert
 $a^*$ und $b^*$ bei 8-Bit-Bildern um 128 verschoben und skaliert $L^*$ auf 0 bis 255.
+
+\Cref{fig:s-vs-c} zeigt den Unterschied an einem Testfoto des Aufbaus. Auf der dunklen Platte
+liegt ein schwacher bläulicher Reflex, der im Foto kaum auffällt. In der Sättigung erreicht er
+dennoch ähnliche Werte wie das Bauteil und überschreitet auf einer größeren Fläche als das
+Bauteil die Schwelle; in der Buntheit hebt sich nur das Bauteil ab. Die Objekterkennung
+segmentiert deshalb über die Buntheit (\cref{sec:m1-segmentierung}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grundlagen/saettigung_buntheit.pdf}
+  \caption[Sättigung und Buntheit an einem Testfoto]{Sättigung und Buntheit an einem Testfoto
+  des Aufbaus (entzerrte Draufsicht). Türkis: Bereiche über der Schwelle (Median der Platte plus
+  40 bzw.\ plus 20). Der Reflex unten links überschreitet nur die Schwelle der Sättigung.}
+  \label{fig:s-vs-c}
+\end{figure}
 
 % ==============================================================================
 \section{Kameramodell und Kalibrierung}
@@ -234,7 +292,62 @@ Mit der Umkehrung von $\mathbf{H}$ lässt sich jedes Kamerabild in eine Draufsic
 umrechnen, in der Längen und Winkel unabhängig von der Kameraperspektive sind. Das gilt jedoch
 nur für Punkte in der Ebene selbst. Punkte oberhalb der Ebene, etwa die Oberseite eines
 Objekts, werden in der Draufsicht versetzt abgebildet (Parallaxe), und zwar umso stärker, je
-höher sie liegen und je weiter sie von dem Punkt direkt unter der Kamera entfernt sind.
+höher sie liegen und je weiter sie von dem Punkt direkt unter der Kamera entfernt sind
+(\cref{fig:parallaxe}). Der Sehstrahl zu einem Punkt in der Höhe $h$ trifft die Ebene erst
+hinter dem Punkt; liegt dieser waagerecht im Abstand $d$ vom Lot unter einer Kamera in der
+Höhe $H$, beträgt der Versatz nach den Strahlensätzen
+\begin{equation}
+  \Delta = \frac{d\,h}{H - h} .
+  \label{eq:parallaxe}
+\end{equation}
+Er zeigt vom Lot weg, also zum Bildrand hin, und wächst linear mit dem Abstand $d$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, >={Stealth[length=2mm]}, x=1.15cm, y=1.15cm]
+    % Tisch und Lot
+    \fill[black!8] (-0.6,-0.25) rectangle (9.4,0);
+    \draw[thick] (-0.6,0) -- (9.4,0);
+    \node[anchor=north, font=\scriptsize] at (4.77,-0.3) {Tischebene};
+    \draw[dashed, black!50] (0,0) -- (0,4.75);
+    \node[anchor=north, font=\scriptsize] at (0,-0.25) {Lot};
+    % Kamera
+    \fill[black!70] (-0.25,5.25) rectangle (0.25,5.6);
+    \fill[black!70] (-0.12,5.25) -- (0.12,5.25) -- (0.18,5.0) -- (-0.18,5.0) -- cycle;
+    \node[anchor=east, font=\scriptsize] at (-0.3,5.4) {Kamera};
+    \coordinate (O) at (0,5);
+    \draw[<->] (-0.45,0) -- node[left, font=\scriptsize] {$H$} (-0.45,5);
+    % Bauteile (Höhe überzeichnet)
+    \foreach \xm/\lab in {2.1/near, 7.1/far} {
+      \fill[violet!25, draw=violet!70!black] (\xm-0.5,0) rectangle (\xm+0.5,0.7);
+      \fill (\xm,0.7) circle (1.4pt);
+      \draw[densely dotted] (\xm,0.7) -- (\xm,0);
+    }
+    % Sehstrahlen durch die Oberseite bis zur Tischebene
+    \draw[orange!85!black] (O) -- (2.442,0);
+    \draw[orange!85!black] (O) -- (8.256,0);
+    \fill[orange!85!black] (2.442,0) circle (1.4pt);
+    \fill[orange!85!black] (8.256,0) circle (1.4pt);
+    \fill (2.1,0) circle (1.4pt);
+    \fill (7.1,0) circle (1.4pt);
+    % Versatz
+    \draw[|<->|, orange!85!black] (2.1,-0.45) -- node[below left=0pt and -2pt, font=\scriptsize] {$\Delta$ klein} (2.442,-0.45);
+    \draw[|<->|, orange!85!black] (7.1,-0.45) -- node[below, font=\scriptsize] {$\Delta$ groß} (8.256,-0.45);
+    % Maße am fernen Bauteil
+    \draw[<->] (0,1.35) -- node[above, font=\scriptsize] {$d$} (7.1,1.35);
+    \draw[<->] (6.45,0) -- node[left, font=\scriptsize] {$h$} (6.45,0.7);
+    % Legende
+    \node[anchor=west, font=\scriptsize, align=left] at (3.6,4.3)
+      {\tikz[baseline=-0.6ex]\draw[orange!85!black, thick] (0,0) -- (4mm,0); Sehstrahl zur Oberseite\\
+       \textcolor{orange!85!black}{$\bullet$} Lage in der Draufsicht\\
+       $\bullet$ tatsächliche Lage};
+  \end{tikzpicture}
+  \caption[Parallaxe bei der Entzerrung auf die Tischebene]{Parallaxe bei der Entzerrung auf die
+  Tischebene (Seitenansicht, Höhe der Bauteile überzeichnet). Die Oberseite eines Bauteils
+  erscheint in der Draufsicht dort, wo ihr Sehstrahl die Tischebene trifft. Der Versatz $\Delta$
+  wächst mit dem Abstand $d$ vom Lot unter der Kamera.}
+  \label{fig:parallaxe}
+\end{figure}
 
 % ==============================================================================
 \section{Koordinatentransformationen}
