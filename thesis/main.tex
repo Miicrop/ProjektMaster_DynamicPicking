@@ -96,7 +96,7 @@
 \DeclareMathOperator*{\argmin}{arg\,min}
 % \entscheidung{Titel}{Entscheidung}{Alternativen}{Begründung}
 \newcommand{\entscheidung}[4]{%
-  \par\medskip\noindent
+  \par\medskip\begingroup\parfillskip=0pt\noindent
   \fcolorbox{blue!45!black}{blue!4}{%
     \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
       \setstretch{1.0}\small\textbf{Entscheidung: #1}\par\smallskip
@@ -104,7 +104,7 @@
         Gewählt & #2 \\
         Alternativen & #3 \\
         Begründung & #4 \\
-      \end{tabularx}}}\par\medskip}
+      \end{tabularx}}}\par\endgroup\medskip}
 
 % --- Literatur (IEEE) ----------------------------------------------------------
 \usepackage[backend=biber,style=ieee,dashed=false]{biblatex}

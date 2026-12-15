@@ -281,8 +281,8 @@ Bauteils am realen Roboter. Mehrere Erkenntnisse aus dem Vorprojekt sind trotzde
     (\cref{ch:kigreifen}). In beiden Fällen gilt: Das Ergebnis der KI muss die
     Randbedingungen der Anlage einhalten, also kollisionsfrei sein, in den erlaubten Bereichen
     liegen und feste Vorgaben wie Geschwindigkeiten beibehalten. Da die Policy keine Zielpose
-    liefert, sondern laufend Gelenk-Sollwerte über eine eigene Verbindung sendet, prüft sie
-    diese Randbedingungen selbst: Jeder Sollwert wird auf Geschwindigkeit und Achsgrenzen
+    liefert, sondern laufend Gelenk-Sollwerte, prüft eine eigene Sicherheitsschicht diese
+    Randbedingungen während der Fahrt: Jeder Sollwert wird auf Geschwindigkeit und Achsgrenzen
     geprüft, und ein Kollisionsmodell aus Quadern mit Prüfpunkten entlang des Arms überwacht
     den Abstand zu Tisch und Hindernissen (\cref{sec:m4-sicherheit}). Das entspricht in
     einfacher Form den Kollisionssets und Werkzeugkugeln aus dem Vorprojekt. Die Bewegungen der
