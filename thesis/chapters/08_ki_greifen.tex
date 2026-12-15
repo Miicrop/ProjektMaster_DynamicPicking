@@ -259,8 +259,9 @@ Gelenksprünge, Tisch und Hindernisse geprüft und bei einer Verletzung neu gezo
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{m4/gui_abdeckung.png}
-  \caption[Abdeckungskarte des ersten Datensatzes]{Abdeckungskarte im Reiter Aufnahme für die 604
-  Episoden des ersten Datensatzes. Tischbereich zwischen den Tischpunkten ID0 bis ID8, Roboter
+  \caption[Abdeckungskarte des ersten Datensatzes]{Abdeckungskarte im Reiter Aufnahme für die drei Sitzungen mit 602 Episoden aus \cref{tab:m4-ds1}.
+Die Karte zählt 604,
+  weil zwei fehlgeschlagene Fahrten enthalten sind, die nicht ins Training gingen. Tischbereich zwischen den Tischpunkten ID0 bis ID8, Roboter
   unten. Grüne Felder: Abschnitte der Karte, aus denen neue Lagen gezogen werden. Punkt mit Pfeil:
   Lage einer Episode und Blickrichtung der Handgelenkkamera. Rot schraffiert: Sperrzone. Rechts
   die Belegung der Drehabschnitte.}
@@ -570,8 +571,7 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
       nicht (88 bzw.\ 246 Taktüberläufe, Bahn um \SIrange{25}{51}{\percent} gestreckt). \\ \trenn
     Bahnpuffer der Steuerung (\code{move_trajectory}) & wäre glatt und bahntreu, fehlt aber in
       der vorhandenen Steuerungsversion \\ \trenn
-    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern
-      \SI{-76}{\percent}, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
+    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern \SI{-76}{\percent} in der ersten Messreihe, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
       \SI{49}{\milli\metre} neben der Bahn. Jede Fahrt wäre an den Sicherheitsgrenzen abgebrochen. \\ \trenn
     \SI{1}{\kilo\hertz} über die C++-Schnittstelle & die eigentliche Lösung des Herstellers, aber
       nur unter Linux, mit eigenem Client und neuer Sicherheitslogik. Aufwand zu groß. \\ \trenn
@@ -582,7 +582,10 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
   \end{tabularx}
 \end{table}
 
-Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern am stärksten senkte. Die
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der ersten Messreihe von
+\SI{1.80}{} auf \SI{0.43}{\metre\per\second\squared} senkte. \code{servo_j} mit Override \num{0.5}
+war zu diesem Zeitpunkt an der Anlage noch nicht gemessen. In einer späteren Messreihe waren beide
+Wege gleich ruhig (rund \SI{0.2}{\metre\per\second\squared}). Die
 Nachrechnung der Messfahrten zeigte aber den Preis: In den Drehabschnitten erreichte die Steuerung
 nur etwa \SI{30}{\percent} der erlaubten Drehgeschwindigkeit. Der Arm lief weit hinterher und
 kehrte in einem Fall \SI{27}{\milli\metre} über dem Greifpunkt um, ohne ihn erreicht zu haben.
@@ -1140,7 +1143,7 @@ Modul~4 ist eine vollständige, lokal betriebene Kette für Imitation Learning a
 Industrieroboter: automatische Aufnahme mit Rauschen und selbstständigem Umlegen, Training einer
 Diffusion Policy, Ausführung in Echtzeit mit eigener Sicherheitsschicht, DAgger und ein
 automatischer Modellvergleich an der Anlage, alles aus einer Oberfläche. Es entstanden rund
-\num{1500} Demonstrationen, rund 200 DAgger-Episoden und über 400 bewertete Vergleichsfahrten.
+\num{1500} Demonstrationen, rund 200 DAgger-Episoden (davon 140 für das Training) und über 400 bewertete Vergleichsfahrten.
 Die Policy greift aus Lagen, die sie nie gesehen hat: allein in \SIrange{60}{66}{\percent} der
 Fälle frei, mit geplantem Endabstieg nachgerechnet in \SIrange{84}{88}{\percent}. Für einen Greifer
 mit \SI{2.45}{\milli\metre} Spiel je Backe ist das brauchbar, aber nicht industrietauglich.

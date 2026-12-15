@@ -69,8 +69,7 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
       nicht (88 bzw.\ 246 Taktüberläufe, Bahn um \SIrange{25}{51}{\percent} gestreckt). \\ \trenn
     Bahnpuffer der Steuerung (\code{move_trajectory}) & wäre glatt und bahntreu, fehlt aber in
       der vorhandenen Steuerungsversion \\ \trenn
-    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern
-      \SI{-76}{\percent}, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
+    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern \SI{-76}{\percent} in der ersten Messreihe, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
       \SI{49}{\milli\metre} neben der Bahn. Jede Fahrt wäre an den Sicherheitsgrenzen abgebrochen. \\ \trenn
     \SI{1}{\kilo\hertz} über die C++-Schnittstelle & die eigentliche Lösung des Herstellers, aber
       nur unter Linux, mit eigenem Client und neuer Sicherheitslogik. Aufwand zu groß. \\ \trenn
@@ -81,7 +80,10 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
   \end{tabularx}
 \end{table}
 
-Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern am stärksten senkte. Die
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der ersten Messreihe von
+\SI{1.80}{} auf \SI{0.43}{\metre\per\second\squared} senkte. \code{servo_j} mit Override \num{0.5}
+war zu diesem Zeitpunkt an der Anlage noch nicht gemessen. In einer späteren Messreihe waren beide
+Wege gleich ruhig (rund \SI{0.2}{\metre\per\second\squared}). Die
 Nachrechnung der Messfahrten zeigte aber den Preis: In den Drehabschnitten erreichte die Steuerung
 nur etwa \SI{30}{\percent} der erlaubten Drehgeschwindigkeit. Der Arm lief weit hinterher und
 kehrte in einem Fall \SI{27}{\milli\metre} über dem Greifpunkt um, ohne ihn erreicht zu haben.
