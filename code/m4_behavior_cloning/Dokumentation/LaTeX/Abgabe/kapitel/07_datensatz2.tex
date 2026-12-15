@@ -10,7 +10,7 @@ nicht mit den alten mischen. Es wurde deshalb ein vollständig neuer Datensatz a
 \begin{itemize}
   \item Drehung neuer Lagen um die Startstellung verteilt (\cref{sec:drehbias}),
   \item gezielter Versatz und Drehversatz im Anflug (\cref{sec:rauschen,sec:c2-anlage}),
-  \item Leuchte an der Handgelenkkamera, Weißabgleich fest (\cref{sec:licht}),
+  \item Leuchten an der Handgelenkkamera, Weißabgleich fest (\cref{sec:licht}),
   \item Aufnahme nur bis zum Griff, danach zu einem gemeinsamen Endpunkt über der Tischmitte statt
     zur Prüfvorrichtung (\cref{sec:nur-griff}),
   \item Endanflug \SI{0.02}{} statt \SI{0.05}{\metre\per\second}.
@@ -77,9 +77,21 @@ belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreich
 
 Ab hier wurden Modelle direkt an der Anlage verglichen. Ein eigener Reiter der Oberfläche
 (\cref{ch:oberflaeche}) legt das Bauteil automatisch auf ein Raster von Lagen und lässt auf jeder
-Lage jedes Modell einmal fahren, unter gleichem Licht in derselben Sitzung. Die Lage ist bekannt
-und die Policy wird \SI{1}{\milli\metre} über der Oberkante angehalten. Bewertet wird mit der
-Griffprüfung aus \cref{ch:aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen hätte.
+Lage jedes Modell einmal fahren, unter gleichem Licht in derselben Sitzung (\cref{fig:raster}). Die
+Lage ist bekannt und die Policy wird \SI{1}{\milli\metre} über der Oberkante angehalten. Bewertet
+wird mit der Griffprüfung aus \cref{ch:aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen
+hätte.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{gui_raster.png}
+  \caption[Lagenraster im Reiter Vergleich]{Draufsicht im Reiter Vergleich während einer
+  Versuchsreihe mit 50 Lagen, Roboter unten. Die Lagen sind in der Reihenfolge nummeriert, in der
+  sie abgefahren werden, der Strich zeigt die Richtung der Backen. Grau: schon gefahren, blau:
+  aktuelle Lage, gestrichelt: noch geplant. Violett: Greiflagen im Training von G2b (dunkler = mehr
+  Episoden). Grüne Nummer: Lage liegt im Bereich der Trainingsdaten.}
+  \label{fig:raster}
+\end{figure}
 
 \section{Pendeln und Glättung}
 \label{sec:pendeln}
@@ -158,11 +170,6 @@ nachzusetzen. Mit einem unsicheren Bild wird daraus ein Hin und Her. Außerdem g
 recht genau. Die Hälfte seiner DAgger-Fahrten wäre auch ohne Experten gelungen und
 \SI{40}{\percent} der Korrekturen waren kleiner als \SI{1.5}{\milli\metre}. Viel Neues enthielten
 diese Fahrten für die Policy nicht \quelle{Berichte/2026-11-26_Vergleich_DAgger/Auswertung.md}.
-
-\entscheidung{Aufteilung beim Nachtraining}{Validierungsepisoden des Startmodells bleiben Validierung,
-nur neue Episoden werden aufgeteilt}{neu zufällig aufteilen}{Sonst landen Validierungsepisoden des
-Startmodells im Training. Das macht die Policy nicht schlechter, schönt aber die Kennzahl, mit der
-Modelle verglichen werden.}
 
 \section{Datenmenge oder DAgger?}
 \label{sec:g2c}

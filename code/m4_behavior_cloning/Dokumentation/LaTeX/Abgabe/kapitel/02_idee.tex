@@ -58,6 +58,10 @@ trainiert~\cite{pomerleau1989}:
   \theta^* = \argmin_\theta \; \E_{(o,a) \sim \mathcal{D}} \big[\, \ell(\pi_\theta(o), a) \,\big].
   \label{eq:bc}
 \end{equation}
+Dabei ist $\ell$ die Verlustfunktion (engl.\ \emph{loss}). Sie misst, wie weit die vorhergesagte
+Aktion $\pi_\theta(o)$ von der demonstrierten Aktion $a$ entfernt ist. Das Training sucht die
+Parameter $\theta$, bei denen dieser Abstand über alle Paare des Datensatzes $\mathcal{D}$ im
+Mittel am kleinsten ist.
 
 \paragraph{Fehlerfortpflanzung.} Beim Training sieht die Policy nur Zustände, die der
 Demonstrator erzeugt hat. Bei der Ausführung macht sie kleine Fehler. Dadurch gerät sie in
@@ -82,7 +86,8 @@ werden anschließend auf die ideale Bahn umgeschrieben (\cref{sec:dagger}).
 \section{Diffusion Policy}
 \label{sec:dp}
 
-\paragraph{Mehrdeutige Aktionen.} Mit einem quadratischen Verlust in \cref{eq:bc} lernt das
+\paragraph{Mehrdeutige Aktionen.} Ist die Verlustfunktion in \cref{eq:bc} der quadratische
+Abstand $\ell = \lVert \pi_\theta(o) - a \rVert^2$, wie bei einer gewöhnlichen Regression, lernt das
 Netz den Mittelwert aller Aktionen, die in einer Situation vorkommen. Gibt es zwei gleich gute
 Lösungen, liegt der Mittelwert dazwischen und ist falsch. Bei einem Parallelgreifer ist das der
 Normalfall: Ein Bauteil kann um \ang{180} gedreht gleich gut gegriffen werden. Auch \enquote{noch
@@ -110,4 +115,7 @@ Transformer mit quadratischem Verlust), andere Policy-Typen aus LeRobot}{Greifen
 Parallelgreifer ist mehrdeutig (\ang{180}-Symmetrie, Halten oder Losfahren). Die Diffusion
 Policy bildet mehrere Lösungen ab, statt sie zu mitteln. Für Manipulation mit Kamerabildern ist
 sie gut belegt~\cite{chi2024}. LeRobot liefert eine gepflegte Implementierung und ein
-Datenformat. An der Anlage zeigte sich die Mehrdeutigkeit tatsächlich (\cref{sec:drehbias}).}
+Datenformat. In den Daten trat die Mehrdeutigkeit tatsächlich auf: Im ersten Datensatz war bei
+Bauteilen mit \SIrange{0}{90}{\degree} Drehung die Hälfte der Demonstrationen um \ang{180} gedreht
+gegriffen (\cref{sec:modellpruefung}). Ob sie an der Anlage Fehlgriffe verursacht hat, wurde nicht
+geklärt.}

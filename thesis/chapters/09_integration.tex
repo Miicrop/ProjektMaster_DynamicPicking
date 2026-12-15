@@ -106,7 +106,8 @@ Wege dasselbe System aufbauen.
               & \texttt{real}   & realer Roboter \\
     \midrule
     Greifen   & \texttt{robot}  & M2 greift an der erkannten Pose und legt ab \\
-              & \texttt{bc}     & die Policy von M4 greift bis zum Übergabepunkt, M2 legt ab
+              & \texttt{bc}     & die Policy von M4 greift, der Bahnplaner von M4 fährt zum
+                                  Übergabepunkt, M2 legt ab
                                   (\cref{ch:kigreifen}) \\
     \midrule
     Prüfung   & \texttt{mock}   & zufälliges Prüfergebnis, keine Kamera \\
@@ -124,8 +125,9 @@ Für Inbetriebnahme und Betrieb gibt es eine grafische Bedienoberfläche (\ac{gu
 dem Framework Qt über dessen Python-Anbindung PySide6 umgesetzt ist. Sie ist in sechs Reiter
 gegliedert (\cref{tab:gui-reiter}). Unter den Reitern zeigt ein Protokollfenster laufend die
 Meldungen aller Module an. Den Reiter \enquote{Ablauf} nach einem vollständigen Zyklus am
-realen Aufbau zeigt \cref{fig:gui-ablauf}, die Reiter für die Robotersteuerung und für das
-lernbasierte Greifen zeigen \cref{fig:gui-roboter,fig:gui-m4}.
+realen Aufbau zeigt \cref{fig:gui-ablauf}, den Reiter für die Robotersteuerung
+\cref{fig:gui-roboter}. Den Reiter für das lernbasierte Greifen beschreibt
+\cref{sec:m4-oberflaeche}.
 
 \begin{table}[htbp]
   \centering
@@ -150,8 +152,8 @@ lernbasierte Greifen zeigen \cref{fig:gui-roboter,fig:gui-m4}.
     M3 Prüfung & wie M1 für die Seitenkamera; Anzeige der Prüfbereiche und der erkannten
              Merkmale zum Einstellen der Parameter \\
     M4 Behavior Cloning & Verbindung zu Simulation, \ac{vm} oder realem Roboter mit Override
-             und Freigabe der realen Anlage; Unterreiter Systemcheck, Aufnahme, Training,
-             Betrieb und Konsole (\cref{ch:kigreifen}) \\
+             und Freigabe der realen Anlage; eigene Unterreiter für alle Schritte von der Aufnahme
+             bis zum Betrieb (\cref{sec:m4-oberflaeche}) \\
     Einstellungen & alle Werte der Konfigurationsdatei als bearbeitbarer Baum; Änderungen
              wirken sofort, Speichern schreibt die Datei unter Erhalt der Kommentare \\
     \bottomrule
@@ -178,26 +180,14 @@ lernbasierte Greifen zeigen \cref{fig:gui-roboter,fig:gui-m4}.
   \label{fig:gui-roboter}
 \end{figure}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{gui/m4.png}
-  \caption{Bedienoberfläche, Reiter \enquote{M4 Behavior Cloning}, Unterreiter Systemcheck}
-  \label{fig:gui-m4}
-\end{figure}
+
 
 Alle Reiter greifen auf eine gemeinsame Sitzung zu, die Konfiguration, Kameras und
 Roboterverbindung hält. Eine Kamera oder eine Roboterverbindung wird dadurch nur einmal
 geöffnet, auch wenn sie in mehreren Reitern genutzt wird, und Einzeltests in den Modulreitern
 und der automatische Ablauf verwenden dieselbe Hardware.
 
-Modul~4 baut eine eigene Verbindung zur Robotersteuerung auf und öffnet die Draufsichtkamera
-selbst als Szenenkamera. Damit nie zwei Seiten gleichzeitig den Roboter bewegen, regelt die
-Oberfläche den Zugriff: Wer den Roboter braucht, übernimmt ihn, und die andere Seite wird
-getrennt, sofern sie gerade nichts tut. Läuft auf der anderen Seite noch ein Zyklus, eine
-Aufnahme oder eine Fahrt, wird die Übernahme mit einer Meldung abgelehnt. Ebenso gibt die
-Objekterkennung die Draufsichtkamera frei, bevor Modul~4 sie öffnet. Training und Ausführung
-der Policy laufen als Unterprozess in einer eigenen Python-Umgebung
-(\cref{sec:m4-integration}), die ein Einrichtungsskript anlegt.
+
 
 Damit die Oberfläche während langer Roboterbewegungen oder Bildverarbeitungsschritte
 bedienbar bleibt, laufen diese Aufgaben in eigenen Hintergrund-Threads. Alle Befehle an den
@@ -205,8 +195,75 @@ Roboter werden in einem einzigen Thread strikt nacheinander ausgeführt, sodass 
 Bewegungsbefehle nie überschneiden können. Der Zustandsautomat meldet jeden Zustandswechsel an
 die Oberfläche, die den aktuellen Zustand farbig in der Ablaufkette hervorhebt.
 
+\subsection{Oberfläche von Modul 4}
+\label{sec:m4-oberflaeche}
+
+Alle Schritte der Kette von Modul~4 (\cref{fig:m4-kette}) lassen sich ohne Kommandozeile bedienen, als
+eigenes Fenster oder im Reiter \enquote{M4 Behavior Cloning} der Gesamtoberfläche
+(\cref{fig:gui-m4}). Eine Leiste über allen Unterreitern wählt Backend und Override. Ihre Farbe zeigt
+die Antwort der Steuerung, rot steht für die reale Anlage. Ohne den Haken \enquote{Reale Anlage
+freigeben} verweigert Modul~4 jede Bewegung, sobald sich die Steuerung nicht als Simulation meldet.
+\Cref{tab:m4-reiter} beschreibt die Unterreiter.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{gui/m4_vergleich.png}
+  \caption[Bedienoberfläche von Modul~4]{Bedienoberfläche von Modul~4 als eigenes Fenster, hier
+  ohne Verbindung zur Steuerung mit geöffnetem Unterreiter \enquote{Vergleich}. Oben die Leiste für
+  Backend und Override, darunter die sechs Unterreiter.}
+  \label{fig:gui-m4}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Unterreiter von Modul~4}
+  \label{tab:m4-reiter}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    Unterreiter & Inhalt \\
+    \midrule
+    Systemcheck & Prüfungen ohne Hardware, verbunden ohne Bewegung und mit Bewegung, als Bericht
+      gespeichert \\
+    Aufnahme & Kameras mit Vorschau, Ablauf mit Touch-up eines Punkts aus der aktuellen Armstellung
+      oder Teachen per Handführung, Einstellungen für Rauschen, Tempo, Lagen und Versatz, Metadaten.
+      Eine Karte zeigt die schon aufgenommenen Lagen (\cref{fig:m4-abdeckung}). Die Aufnahme läuft
+      mit Zurücklegen und Umlegen automatisch. \\
+    Training & Auswahl der Aufnahmen, Export mit Prüfung, Training mit Anzeige der Validierung \\
+    Vergleich & mehrere Modelle auf einem Raster von Lagen mit automatischem Umlegen und
+      Griffprüfung (\cref{sec:m4-vergleich}) \\
+    Betrieb & Fahrten mit Live-Ansicht von Bildern, \ac{tcp}-Spur und Vorhersagen, außerdem
+      Probegriff, Experte, DAgger-Aufnahme und geplanter Endabstieg \\
+    Konsole & Befehle aus der Dokumentation einfügen und starten, mit Ausgabe und Eingabezeile für
+      Rückfragen des laufenden Programms \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Der Unterreiter \enquote{Vergleich} entstand, weil die \ac{vm} die Anlage nicht vorhersagt
+(\cref{sec:m4-replay}) und von Hand gefahrene Fahrten sich in Lage, Licht und Tag unterscheiden. Er machte
+über 400 bewertete Anlagenfahrten in wenigen Sitzungen möglich.
+
+\subsection{Einbindung von Modul 4 in den Ablauf}
+\label{sec:m4-integration}
+
+Ob Modul~2 oder Modul~4 greift, legt die Variante \code{robot} oder \code{bc} fest
+(\cref{tab:varianten}). Weil Modul~4 eine andere Python-Version und andere Bibliotheken braucht,
+laufen Training und Ausführung der Policy als eigener Prozess in einer eigenen Umgebung, die ein
+Einrichtungsskript anlegt. Der Ablauf startet und überwacht diesen Prozess.
+
+Modul~4 baut eine eigene Verbindung zur Robotersteuerung auf und öffnet die Top-down-Kamera
+selbst. Damit nie zwei Seiten gleichzeitig den Roboter bewegen, regelt die
+Oberfläche den Zugriff: Wer den Roboter braucht, übernimmt ihn, und die andere Seite wird
+getrennt, sofern sie gerade nichts tut. Läuft auf der anderen Seite noch ein Zyklus, eine
+Aufnahme oder eine Fahrt, wird die Übernahme mit einer Meldung abgelehnt. Ebenso gibt die
+Objekterkennung die Top-down-Kamera frei, bevor Modul~4 sie öffnet.
+
+Die Übergabe des Bauteils an Modul~2 ist in der \ac{vm} getestet. Der vollständig automatische
+Gesamtablauf mit Modul~4 als Greifer an der Anlage ist noch offen.
+
 % ------------------------------------------------------------------------------
 \section{Fehlerbehandlung und Sicherheit im Ablauf}
+
 \label{sec:int-fehler}
 
 Jedes Modul meldet Fehler über eine eigene Ausnahme (\cref{sec:schnittstellen}). Tritt
@@ -242,6 +299,6 @@ Wunsch zusammen mit allen Zwischenschritten der Bildverarbeitung (13 Bilder der
 Objekterkennung, 14 der Sichtprüfung). So lassen sich einzelne Zyklen nachträglich
 nachvollziehen; die Abbildungen in \cref{ch:objekterkennung,ch:sichtpruefung} stammen aus
 dieser Funktion. Fahrten von Modul~4 werden zusätzlich von dessen eigener Protokollierung
-erfasst (\cref{sec:m4-inferenz}).
+erfasst (\cref{sec:m4-training,sec:m4-oberflaeche}).
 
 Diese Protokolle sind die Datengrundlage für die Evaluation in \cref{ch:evaluation}.

@@ -122,7 +122,7 @@ Demonstrator von einem Rechner, der über \ac{lan} mit der Robotersteuerung verb
     Greifer & Elektrischer 2-Backen-Parallelgreifer Zimmer Group MATCH LWR50L-23-00004-A:
               Hub \SI{16}{\milli\metre} je Backe, Greifkraft einstellbar bis \SI{500}{\newton},
               Schließzeit \SI{0,3}{\second}, Wiederholgenauigkeit \SI{\pm 0,02}{\milli\metre},
-              Masse \SI{1,4}{\kilo\gram}, Ansteuerung über IO-Link~\cite{zimmer_lwr50l}.
+              Masse \SI{1,4}{\kilo\gram}, IO-Link-Schnittstelle~\cite{zimmer_lwr50l}, im Projekt über digitale Ausgänge der Steuerung angesteuert.
               In der Steuerung als Werkzeug \enquote{ZimmerLWR50} mit dem \ac{tcp}
               \SI{197,5}{\milli\metre} vor dem Flansch angelegt (Greifer mit Backen
               \SI{169,5}{\milli\metre}, Adapter \SI{28}{\milli\metre}); Sollwerte der Last
@@ -134,22 +134,25 @@ Demonstrator von einem Rechner, der über \ac{lan} mit der Robotersteuerung verb
     Top-down-Kamera & Daheng VEN-161, $1440 \times 1080$~Pixel, Global Shutter,
               \ac{usb}3 Vision; an einer Stange schräg über dem Arbeitsbereich montiert
               (Klemme \SI{90}{\centi\metre}, Objektivunterkante etwa \SI{94}{\centi\metre},
-              Sensor etwa \SI{99}{\centi\metre} über der Platte), Belichtung fest
-              \SI{15}{\milli\second}, zugleich Szenenkamera von Modul~4 \\
+              Sensor etwa \SI{99}{\centi\metre} über der Platte), Varioobjektiv
+              \SIrange{2.8}{12}{\milli\metre} (Lichtstärke 1:1.4, 3~Megapixel, IR), Belichtung fest
+              \SI{15}{\milli\second}, auch von Modul~4 genutzt \\
     Seitenkamera & \ac{usb}-Webcam von Logitech an der Prüfposition, $3840 \times 2160$~Pixel,
               Fokus im Programm fest eingestellt \\
-    Handgelenkkamera & Daheng VEN-161-61U3C mit \SI{3.6}{\milli\metre}-Objektiv und Leuchte am Greifer, nur für
-              Modul~4 (\cref{tab:m4-hardware}) \\
+    Handgelenkkamera & Daheng VEN-161-61U3C mit \SI{3.6}{\milli\metre}-Objektiv (Blende F8.0) am Greifer, mit zwei
+              kleinen LED-Leuchten links und rechts neben dem Objektiv, nur für Modul~4
+              (\cref{ch:kigreifen}) \\
     Arbeitsbereich & dunkle Platte mit vier ArUco-Markern auf Papier (Kantenlänge
               \SI{50}{\milli\metre}, Wörterbuch \texttt{DICT\_4X4\_50}, IDs~0 bis~3), Abstand
               der Markermitten \SI{400}{\milli\metre}; der Arbeitsbereich ist das Quadrat von
               $330 \times 330$~\si{\milli\metre} zwischen den Markern \\
-    Bauteil & 3D-gedruckter Quader, $60 \times 40 \times 15$~\si{\milli\metre}, mit einer abgeschrägten
+    Bauteil & 3D-gedruckter Quader, $60 \times 40 \times 15$~\si{\milli\metre} (in der Draufsicht
+              nachgemessen $59 \times 39{,}9$~\si{\milli\metre}), mit einer abgeschrägten
               Ecke (Fase); an einer langen Seitenfläche ein aufgeklebtes Etikett mit
               fünfstelliger Seriennummer, ein Durchgangsloch mit \SI{10}{\milli\metre}
               Durchmesser und eine kleine rechteckige Öffnung (Kerbe) \\
     Ablagen & 3D-gedruckte Prüfvorrichtung (Auflage \SI{38}{\milli\metre} über der
-              Platte, mit Kamerahalter und Hintergrund), Ablage GUT und Ablage SCHLECHT; alle drei als feste Posen hinter der
+              Platte, insgesamt \SI{70}{\milli\metre} hoch, mit Kamerahalter und Hintergrund), Ablage GUT und Ablage SCHLECHT; alle drei als feste Posen hinter der
               oberen Markerkante \\
     Rechner & Windows-Laptop, \ac{lan}-Verbindung zur Robotersteuerung; Python~3.11 für
               Bedienoberfläche und Module~1 bis~3, eine zweite Umgebung mit Python~3.12 für
@@ -224,7 +227,9 @@ ohne auf Hardware zuzugreifen. Welche Implementierung verwendet wird, legt die K
 Dadurch lässt sich jedes Modul isoliert entwickeln, während die übrigen gemockt werden.
 Auf dieselbe Weise ist das Greifen austauschbar: Statt der Robotersteuerung aus
 \cref{ch:robotersteuerung} kann das lernbasierte Greifen aus \cref{ch:kigreifen} das Bauteil
-aufnehmen und an die Prüfposition bringen, ohne dass sich am Ablauf etwas ändert.
+aufnehmen, ohne dass sich am Ablauf etwas ändert. Die gelernte Policy führt dabei nur bis zum
+Griff. Den Transport zum Übergabepunkt über der Prüfposition fährt der Bahnplaner von Modul~4, das
+Ablegen übernimmt die Robotersteuerung.
 
 \subsection{Ablaufsteuerung}
 
@@ -277,7 +282,8 @@ und zur Bedienung folgen in \cref{ch:integration}.
     \texttt{IDLE}          & Warten auf Start bzw.\ nächsten Zyklus & -- \\
     \texttt{DETECT}        & Bild aufnehmen, Pose des Bauteils bestimmen & M1 \\
     \texttt{PICK}          & Bauteil greifen: M2 an der erkannten Pose, M4 mit der gelernten
-                             Policy bis zum Übergabepunkt über der Prüfposition & M2 / M4 \\
+                             Policy, danach geplanter Transport zum Übergabepunkt über der
+                             Prüfposition & M2 / M4 \\
     \texttt{PLACE\_INSPECT} & An der Prüfposition ablegen, auf Anfahrhöhe über der
                              Prüfvorrichtung außerhalb des Bilds der Seitenkamera warten & M2 \\
     \texttt{INSPECT}       & Seriennummer, Lochdurchmesser und Kerbe prüfen & M3 \\
@@ -488,8 +494,8 @@ sich ein Roboter bewegt. Die eigene Nachbildung kennt keine Kinematik. Die \ac{v
 Herstellers rechnet dagegen mit dem echten Robotermodell und der echten
 Steuerungssoftware, sodass Erreichbarkeit, Bewegungsarten und Werkzeugdaten vor dem ersten
 Test am Roboter geprüft werden können. Das lernbasierte Greifen aus \cref{ch:kigreifen} bringt
-eigene Stufen mit: eine eigene Simulation des Roboters, die \ac{vm} und den realen Roboter,
-jeweils wahlweise mit Platzhalterbildern statt echter Kameras.
+eigene Stufen mit: eine eigene kinematische Simulation, die \ac{vm} und den realen Roboter. Was sie
+jeweils absichern, zeigt \cref{sec:m4-drei-stufen}.
 
 Damit lassen sich große Teile der Software ohne Roboter testen. Das ersetzt jedoch nicht die
 Erprobung an der realen Anlage, bei der Einflüsse wie Beleuchtung, Greifverhalten und

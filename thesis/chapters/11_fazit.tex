@@ -16,11 +16,16 @@ zu einem Arbeitszyklus, und eine grafische Oberfläche macht jedes Modul einzeln
 Gesamtablauf bedienbar (\cref{ch:integration}).
 
 Am realen Aufbau lief die Kette mit beiden Kameras und Greifer durch, am zweiten Labortag auch
-im Dauerbetrieb. Das Bauteil wurde in allen 32 Zyklen beider Labortage gegriffen, geprüft und
-abgelegt; Seriennummer und Kerbe wurden bei richtig eingelegtem Bauteil immer erkannt. Der
+im Dauerbetrieb. Das Bauteil wurde in allen 32 Zyklen beider Labortage gegriffen und an der Prüfposition
+abgelegt, 30 davon liefen bis zum Sortieren durch; Seriennummer und Kerbe wurden bei richtig eingelegtem Bauteil immer erkannt. Der
 Lochdurchmesser wurde zunächst durch Spiegelungen systematisch zu klein gemessen. Nach der
 Umstellung auf einen Kreis-Fit, der die betroffenen Konturpunkte verwirft, wurde das Gutteil in
 allen 21 Zyklen als Gutteil sortiert (\cref{ch:evaluation}).
+
+Die gelernte Policy greift in Vergleichsfahrten an der Anlage auch aus Lagen, die sie nie gesehen hat,
+allein in \SIrange{60}{66}{\percent} der Fälle frei. Mit einem geplanten Endabstieg auf den letzten
+Millimetern sind es nach einer Nachrechnung \SIrange{84}{88}{\percent} (\cref{sec:m4-genauigkeit}).
+Im automatischen Gesamtablauf hat sie an der Anlage noch nicht gegriffen.
 
 \section{Diskussion}
 \label{sec:diskussion}
@@ -74,14 +79,26 @@ Arbeitsraumgrenzen. Die im Vorprojekt untersuchten Werkzeugkugeln und Schutzräu
 (\cref{sec:vp-bedeutung}) könnten zusätzlich Kollisionen des Greifers mit der Prüfvorrichtung
 und der Kamerastange ausschließen.
 
-\paragraph{Lernbasiertes Greifen.} Die Fehler der Policy entstehen in Zuständen, die die
-Demonstrationen nicht abdecken. Diese Zustände lassen sich mit dem DAgger-Verfahren gezielt
-sammeln: Fahrten der Policy werden aufgezeichnet und nachträglich mit den Aktionen des Planers
-beschriftet. Zusätzlich könnten Zyklen des klassischen Ablaufs als weitere Demonstrationen
-dienen. Im Gesamtsystem startet die Inferenz derzeit in jedem Zyklus neu; eine dauerhaft
-laufende Inferenz, die zwischen den Zyklen auf das Startsignal wartet, würde die Zykluszeit
-verkürzen. Längerfristig bietet sich die Übertragung auf weitere Bauteile und auf das Greifen
-aus einer Kiste an.
+\paragraph{Lernbasiertes Greifen im Gesamtablauf.} Als Nächstes müsste Modul~4 im vollständig
+automatischen Ablauf an der Anlage greifen und auf denselben Lagen mit dem programmierten Greifen
+verglichen werden (\cref{sec:m4-fazit}).
+
+\paragraph{Genauigkeit der Policy.} Am wichtigsten sind Korrekturbeispiele bis nach unten: ein
+gezielter Versatz bis kurz über das Bauteil und DAgger mit Übernahme etwa \SI{20}{\milli\metre} über
+dem Greifpunkt auf schwierigen Lagen. Gegen das Pendeln und die Sprünge zwischen den Vorhersagen
+(\cref{sec:m4-pendeln}) könnte Real-Time Chunking helfen. Statt überlappende Aktionsfolgen zu mitteln
+und nachträglich zu glätten, wird dabei jede neue Folge so erzeugt, dass sie stetig an den bereits
+laufenden Teil anschließt~\cite{black2025}. Das käme ohne den Nachlauf der Glättung aus. Zufällige
+Änderungen von Helligkeit, Farbe und Bildausschnitt im Training könnten die Policy außerdem
+unempfindlicher gegen Raumlicht und Kameralage machen und Daten aus verschiedenen Sitzungen besser
+gemeinsam nutzbar. Eine erste Helligkeitsaugmentierung brachte mit dem ersten Datensatz noch keinen
+Gewinn (\cref{sec:m4-nur-griff}), mit den helleren Bildern des zweiten wurde sie nicht mehr erprobt.
+
+\paragraph{Andere Greifer, Arme und Objekte.} Die Kette von Modul~4 ist weder an das Bauteil noch an
+den Roboter gebunden. Für eine neue Aufgabe genügen neue Punkte und Demonstrationen, für neue Hardware
+neue Adapter. Aufnahme, Training, Sicherheitsschicht und Vergleich bleiben gleich. Ein Greifer mit mehr
+Spiel oder einer Fangform würde die Anforderung an die Genauigkeit deutlich entschärfen. Eine
+Ansteuerung mit \SI{1}{\kilo\hertz} würde Zittern und Nachlauf an der Wurzel beheben.
 
 \paragraph{Übertragung auf ein Spiel mit Senioren.} Die Bausteine des Demonstrators lassen sich
 mit wenig Aufwand auf eine andere Anwendung übertragen: Ein Roboter spielt mit Senioren

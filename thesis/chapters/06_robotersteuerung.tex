@@ -31,8 +31,9 @@ Seiten gepflegt werden~\cite{sanfilippo2015,abdeetedal2019}.
 
 Im Projekt läuft stattdessen ein einziges Python-Programm auf dem Laptop
 (\cref{fig:rob-architektur}, rechts). Es enthält die
-Ansteuerung der Kameras, die Objekterkennung, die Sichtprüfung mit Texterkennung, das
-lernbasierte Greifen, die Bedienoberfläche, den Ablauf und die Robotersteuerung. Den Roboter
+Ansteuerung der Kameras, die Objekterkennung, die Sichtprüfung mit Texterkennung, die
+Bedienoberfläche, den Ablauf und die Robotersteuerung. Das lernbasierte Greifen startet es als
+eigenen Prozess (\cref{sec:m4-integration}). Den Roboter
 spricht es über die Python-Bibliothek NeuraPy des Herstellers an~\cite{neura2025neurapy}, die
 die Befehle über das Netzwerk an die Steuerung schickt (\cref{sec:m2-verbindung}). Auf der
 Steuerung selbst wird kein eigenes Programm geschrieben.
@@ -114,7 +115,7 @@ per \ac{usb} direkt am Laptop angeschlossen.
   \node[box, text width=38mm] (cb) at (7.4,0) {\textbf{Control Box LARA}\\[1mm]NeuraPy-Server\\(Port 65432)\\Bahnplanung, \acs{ik}, Regelung\\[1mm]\footnotesize 192.168.2.13};
   \node[box, text width=34mm] (rob) at (7.4,-3.0) {\textbf{Roboter}\\Antriebe,\\Gelenkgeber};
   \node[box, text width=24mm] (gr) at (11.6,-3.0) {\textbf{Greifer}\\Zimmer LWR50};
-  \node[box, text width=36mm] (cam) at (0,-3.0) {\textbf{Kameras}\\Draufsicht, Prüfung};
+  \node[box, text width=36mm] (cam) at (0,-3.0) {\textbf{Kameras}\\Top-down, Seite, Handgelenk};
   \draw[very thick, <->] (pc) -- node[above] {ein \acs{lan}-Kabel} node[below, font=\footnotesize, align=center] {TCP/IP, JSON\\Anfrage $\leftrightarrow$ Antwort} (cb);
   \draw[thick, <->] (cb) -- node[right, font=\footnotesize] {Motorleitungen} (rob);
   \draw[thick, ->] (cb.east) -| node[pos=0.3, above, font=\footnotesize] {DO\_0 bis DO\_3} (gr.north);

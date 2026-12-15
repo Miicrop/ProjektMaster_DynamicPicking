@@ -87,6 +87,25 @@
 \renewcommand{\listalgorithmname}{Algorithmenverzeichnis}
 \usepackage[colorinlistoftodos,textsize=footnotesize]{todonotes}
 
+% --- Hilfen für Kapitel 8 (Modul 4) und Anhang -----------------------------------
+\usepackage{float}      % [H] im Anhang
+\usepackage{colortbl}
+\usepackage{xurl}       % lange Pfade umbrechen
+\newcommand{\trenn}{\arrayrulecolor{black!25}\specialrule{0.3pt}{2pt}{2pt}\arrayrulecolor{black}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+% \entscheidung{Titel}{Entscheidung}{Alternativen}{Begründung}
+\newcommand{\entscheidung}[4]{%
+  \par\medskip\noindent
+  \fcolorbox{blue!45!black}{blue!4}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+      \setstretch{1.0}\small\textbf{Entscheidung: #1}\par\smallskip
+      \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{24mm} X@{}}
+        Gewählt & #2 \\
+        Alternativen & #3 \\
+        Begründung & #4 \\
+      \end{tabularx}}}\par\medskip}
+
 % --- Literatur (IEEE) ----------------------------------------------------------
 \usepackage[backend=biber,style=ieee,dashed=false]{biblatex}
 \addbibresource{references.bib}
@@ -133,6 +152,9 @@
 \input{chapters/11_fazit}
 
 \printbibliography[heading=bibintoc,title=Literaturverzeichnis]
+
+\appendix
+\input{chapters/A_anhang_m4}
 
 \input{chapters/erklaerung}
 

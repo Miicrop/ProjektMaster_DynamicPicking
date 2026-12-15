@@ -1,289 +1,305 @@
 \chapter{KI-basiertes Greifen}
 \label{ch:kigreifen}
 % Verantwortlich: Person 4 (Jeremy Zid).
-% Stand 2026-11-24: gekürzte Fassung seiner ausführlichen Dokumentation
-% (code/m4_behavior_cloning/Dokumentation/LaTeX/Ausfuehrlich, Stand 19.11.). Jeremy gleicht das Kapitel
-% mit seiner endgültigen Fassung ab.
-
-\todo[inline]{Jeremy: Kapitel mit der endgültigen Fassung der ausführlichen Dokumentation
-abgleichen und die Ergebnisse mit dem neuen Datensatz ergänzen.}
-
-Modul~4 greift das Bauteil nicht über eine programmierte Bahn zu einer gemessenen Greifpose,
-sondern mit einer gelernten Steuerungsstrategie, einer Policy (\cref{sec:ki-greifen-grundlagen}).
-Eine Diffusion Policy erhält in jedem Takt die Bilder einer Kamera am Greifer und der Kamera über
-dem Arbeitsbereich sowie den Zustand des Roboters und gibt daraus direkt die nächsten Sollwerte
-für Gelenke und Greifer aus. Gelernt wird aus Demonstrationen, die der Roboter selbst fährt
-(\ac{bc}, \cref{sec:bc-grundlagen}). Das Modul ist eine Alternative zum klassischen Greifen von
-Modul~2 und für den automatischen Ablauf nicht erforderlich. Ziel ist eine vollständige, lokal
-betriebene Kette aus automatischer Aufnahme mit eingespeistem Rauschen, Training, Ausführung mit
-eigener Sicherheitsschicht und Einbindung in das Gesamtsystem.
+% Übernommen aus dem Projektbericht zu Modul 4 (code/m4_behavior_cloning/Dokumentation/LaTeX/Abgabe,
+% Stand 2026-12-15). Ausgelagert: Theorie -> Kap. 3 (Lernbasiertes Greifen), Hardwaredaten -> Kap. 4,
+% Bedienoberfläche und Einbindung -> Kap. 9, Entscheidungen mit Alternativen und Modelle -> Anhang.
 
 % ------------------------------------------------------------------------------
 \section{Aufgabe und Abgrenzung}
 \label{sec:m4-aufgabe}
 
-Im Ablauf übernimmt Modul~4 den Zustand PICK (\cref{tab:zustaende}). Die Policy startet in einer
-festen Ausgangsstellung, sucht das Bauteil in den Kamerabildern, greift es und fährt es an einen
-Übergabepunkt einige Zentimeter über der Prüfvorrichtung. Dort endet ihre Fahrt mit dem Bauteil
-im Greifer. Das Ablegen auf der Prüfvorrichtung (PLACE\_INSPECT) und alle weiteren Bewegungen
-führt wieder Modul~2 aus. Die Pose aus der Objekterkennung wird an Modul~4 übergeben, aber nur
-protokolliert; die Policy bestimmt die Lage des Bauteils selbst aus den Bildern.
+Im Gesamtsystem erkennt Modul~1 das Bauteil mit der Top-down-Kamera. Modul~2 greift
+es mit einer programmierten Bahn, Modul~3 prüft es und Modul~2 sortiert es ab. Modul~4 ersetzt den
+Greifschritt von Modul~2 durch eine \emph{gelernte} Policy: Ein neuronales Netz, hier eine
+Diffusion Policy (\cref{sec:diffusion-policy}, \cref{sec:m4-dp}), erhält die Bilder
+der Handgelenkkamera und der Top-down-Kamera sowie den Zustand des Roboters und gibt daraus direkt
+die nächsten Gelenkstellungen aus. Es gibt keine explizite Objektpose, keine Kalibrierkette zwischen
+Kamera und Roboter und keine programmierte Greifbahn. Das Verhalten wird aus Demonstrationen gelernt
+(\cref{sec:bc-grundlagen}, \cref{sec:m4-idee}).
 
-Eine Demonstration besteht aus wenigen Punkten (\cref{fig:m4-punkte}). Geteacht werden nur die
-Startstellung \texttt{CLEAR\_FOV}, in der der Arm das Bild der Draufsichtkamera freigibt, der
-Greifpunkt \texttt{PICK} und der Übergabepunkt \texttt{PRE\_PLACE}. Die Anflugposition
-\texttt{ANFLUG} und die Vorgreifposition \texttt{PRE\_PICK} liegen \SI{15}{} bzw.\
-\SI{5}{\centi\metre} senkrecht über \texttt{PICK} und werden daraus berechnet. Für eine neue
-Objektlage muss deshalb nur \texttt{PICK} bekannt sein. Die gesamte Drehung des Greifers geschieht
-in der Gelenkfahrt bis \texttt{ANFLUG}; darunter fährt der Arm linear und senkrecht. Die
-Koordinaten werden bei jedem Start frisch aus der Punktedatenbank der Steuerung gelesen, ein
-nachgeteachter Punkt gilt also sofort.
+\paragraph{Aufgabe der Policy.} Die Policy fährt aus einer festen Startstellung über dem Tisch
+zum Bauteil, richtet den Greifer aus, senkt ab und schließt. Danach übernimmt ein Bahnplaner
+den Transport zum Übergabepunkt über der Prüfvorrichtung, wo Modul~2 weitermacht. Ursprünglich
+sollte die Policy auch diesen Transport fahren. Die Versuche mit dem ersten Datensatz zeigten aber,
+dass der gelernte Transport der unsicherste Teil der Bahn war. Seitdem endet die Aufgabe der Policy
+mit dem Griff (\cref{sec:m4-nur-griff}). Im Gesamtablauf ist Modul~4 als Variante \code{grasper: bc}
+anstelle von Modul~2 wählbar (\cref{sec:m4-integration}).
+
+\paragraph{Randbedingungen.} Die Anlage bestimmt einige Grenzen der Lösung:
+\begin{itemize}
+  \item Roboter und Greifer sind dieselben wie bei Modul~2 (\cref{tab:hardware}). Jeder Befehl über die
+    Python-Schnittstelle NeuraPy ist ein Netzwerkaufruf.
+  \item Der Parallelgreifer lässt sich nur öffnen und schließen und meldet seine
+    Stellung nicht zurück.
+  \item Es gibt ein Bauteil (Quader mit einer gefasten Ecke), das flach auf
+    dem Tisch liegt. Variiert werden Lage und Drehung.
+  \item Roboter und Top-down-Kamera werden von mehreren Modulen genutzt. Die Kamera hängt an
+    einer Stange. Zwischen den Aufnahmetagen des ersten Datensatzes lag ihr Bild um bis zu 10 Pixel
+    verschoben, seitdem wird sie nicht mehr bewegt (\cref{sec:m4-kameras}).
+\end{itemize}
+
+\paragraph{Was \enquote{gelungener Griff} heißt.} Das Spiel zwischen Bauteil und Greifer ist
+klein: Die Backen öffnen auf \SI{44.8}{\milli\metre}, das Bauteil ist an der gegriffenen Seite
+\SI{39.9}{\milli\metre} breit. Je Backe bleiben also nur \SI{2.45}{\milli\metre}
+(\cref{fig:m4-spiel}). Als Erfolgskriterium dient deshalb eine geometrische Griffprüfung: Aus der
+Pose des Werkzeugs beim Schließen und der bekannten Lage des Bauteils wird berechnet, ob eine
+Backe auf dem Bauteil aufsetzen würde.
+\begin{description}
+  \item[frei] Keine Backe setzt auf (Spiel $\geq 0$) und beide Backen liegen am Bauteil an.
+  \item[streng] Zusätzlich bleibt je Backe ein Sicherheitsabstand von \SI{0.5}{\milli\metre}.
+    Der Versatz entlang der Backen beträgt höchstens \SI{5}{\milli\metre}.
+\end{description}
+Entscheidend ist dabei der Versatz \emph{quer} zu den Backen. Ein Versatz \emph{längs} der
+Backen ist weniger kritisch. Ob das Bauteil danach tatsächlich sicher im Greifer sitzt, misst
+die Prüfung nicht. Sie bewertet die Geometrie, die die Policy herstellt.
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[font=\small, x=1cm, y=1cm,
-      pt/.style={circle, fill=black, inner sep=1.4pt},
-      lbl/.style={font=\scriptsize\ttfamily}]
-    \fill[black!10] (-0.5,0) rectangle (12.5,-0.25);
-    \fill[blue!40] (2.6,0) rectangle (3.4,0.25);
-    \fill[black!25] (10.2,0) rectangle (11.8,1.0);
-    \node[font=\scriptsize] at (11,0.5) {Prüfvorr.};
-    \node[font=\scriptsize, blue!50!black] at (3,-0.5) {Bauteil};
-    \node[pt] (start) at (-0.2,4.4) {}; \node[lbl, above] at (start) {CLEAR\_FOV};
-    \node[pt] (ap1) at (3,3.3) {};    \node[lbl, left=1mm] at (ap1) {ANFLUG};
-    \node[pt] (pre) at (3,1.8) {};    \node[lbl, left=1mm] at (pre) {PRE\_PICK};
-    \node[pt] (pick) at (3,0.3) {};   \node[lbl, left=1mm] at (pick) {PICK};
-    \node[pt] (place) at (11,2.2) {}; \node[lbl, above] at (place) {PRE\_PLACE};
-    \draw[-{Stealth[length=2mm]}, thick] (start) to[out=-5, in=120]
-      node[above right, font=\scriptsize] {\acs{ptp}, mit Drehung} (ap1);
-    \draw[-{Stealth[length=2mm]}, thick, red!70!black] ([xshift=-1mm]ap1.south) -- ([xshift=-1mm]pre.north);
-    \draw[-{Stealth[length=2mm]}, thick, red!70!black] ([xshift=-1mm]pre.south) -- ([xshift=-1mm]pick.north);
-    \draw[-{Stealth[length=2mm]}, thick, red!70!black] ([xshift=1mm]pick.north) -- ([xshift=1mm]pre.south);
-    \node[font=\scriptsize, red!70!black, anchor=west] at (3.15,2.55) {\acs{lin}};
-    \node[font=\scriptsize, red!70!black, anchor=west] at (3.15,1.05) {\acs{lin} ab/auf};
-    \draw[-{Stealth[length=2mm]}, thick] (pre) to[out=50, in=170] node[above, font=\scriptsize] {\acs{ptp}} (place);
-    \node[font=\scriptsize, anchor=west] at (3.6,0.35) {schließen, \SI{0.5}{\second} warten};
-    \node[font=\scriptsize, green!40!black, anchor=north] at (11,-0.35) {Übergabe an Modul~2};
+  \begin{tikzpicture}[font=\small, x=1.05mm, y=1.05mm]
+    % Bauteil (Draufsicht, quer = x), 39,9 x 59 mm, eine Ecke mit 10-mm-Fase
+    \fill[violet!35] (-19.95,-29.5) -- (19.95,-29.5) -- (19.95,29.5) -- (-9.95,29.5)
+      -- (-19.95,19.5) -- cycle;
+    \node[align=center] at (0,0) {Bauteil\\\num{39.9} $\times$ \SI{59}{mm}};
+    \draw[violet!70!black] (-14.95,24.5) -- (-24,33) node[above, font=\scriptsize, black] {Fase \SI{10}{mm}};
+    % Backen
+    \fill[black!60] (-22.4-3,-7.45) rectangle (-22.4,7.45);
+    \fill[black!60] (22.4,-7.45) rectangle (22.4+3,7.45);
+    \draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}] (-22.4,-33) -- node[below] {Öffnung \SI{44.8}{mm}} (22.4,-33);
+    \draw[densely dotted] (-22.4,-7.45) -- (-22.4,-33.5);
+    \draw[densely dotted] (22.4,-7.45) -- (22.4,-33.5);
+    \draw[{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}, red!70!black] (19.95,4) -- (22.4,4);
+    \draw[red!70!black] (21.2,4) -- (30,12);
+    \node[red!70!black, anchor=west, font=\scriptsize] at (30,12) {Spiel \SI{2.45}{mm} je Backe};
+    \node[anchor=west, font=\scriptsize] at (26,-4) {Backe};
+    \draw[-{Stealth[length=1.5mm]}] (-36,8) -- node[below, font=\scriptsize] {quer} (-28,8);
+    \draw[-{Stealth[length=1.5mm]}] (-36,8) -- node[left, font=\scriptsize] {längs} (-36,16);
   \end{tikzpicture}
-  \caption[Ablauf einer Demonstration]{Ablauf einer Demonstration (Seitenansicht,
-  schematisch). \texttt{ANFLUG} und \texttt{PRE\_PICK} liegen \SI{15}{} bzw.\
-  \SI{5}{\centi\metre} senkrecht über \texttt{PICK}.}
-  \label{fig:m4-punkte}
+  \caption[Spiel zwischen Greiferbacken und Bauteil]{Spiel zwischen Greiferbacken und Bauteil
+  (Draufsicht, maßstäblich). Ein Versatz quer zu den Backen von mehr als \SI{2.45}{\milli\metre}
+  lässt eine Backe auf das Bauteil aufsetzen. Die Fase an einer Ecke macht die Drehung des Bauteils
+  über volle \ang{360} eindeutig.}
+  \label{fig:m4-spiel}
 \end{figure}
 
-Der Greifer lässt sich über die Programmierschnittstelle nur öffnen und schließen; eine
-Rückmeldung der Backenstellung gibt es nicht. Der Greiferzustand geht deshalb als
-\emph{kommandierter} binärer Wert in Zustand und Aktion ein. Am Greifpunkt hält der Arm, der
-Greifer schließt, und die Bahn wartet \SI{0.5}{\second}, damit der Arm erst anhebt, wenn die
-Backen geschlossen sind.
+\paragraph{Stand und Abgrenzung.} Das Kapitel beschreibt den Stand zum Projektende. Die
+Policy greift an der realen Anlage aus unbekannten Lagen. Mit einem geplanten Endabstieg auf
+den letzten Millimetern gelingen in der Nachrechnung 84 bis \SI{88}{\percent} der Griffe
+(\cref{sec:m4-genauigkeit}). Offen sind die vollständige Einbindung in den automatischen
+Gesamtablauf und die Genauigkeit der Policy allein auf den letzten Millimetern
+(\cref{sec:m4-fazit}). Der Text nennt zu jeder Entscheidung die Kernbegründung. Die Alternativen und die
+ausführliche Begründung stehen zum Nachschlagen in Anhang~\ref{app:m4-entscheidungen}, eine Übersicht der
+Modelle in Anhang~\ref{app:m4-modelle}.
 
-\todo[inline]{Jeremy: Totzeit des Greifers (\SI{0.5}{\second}) an der Anlage messen
-(Video) und hier bestätigen.}
-
+\FloatBarrier
 % ------------------------------------------------------------------------------
-\section{Hardware und Software}
-\label{sec:m4-hardware}
+\section{Idee: Greifen durch Nachahmen}
+\label{sec:m4-idee}
 
-\Cref{tab:m4-hardware} fasst die von Modul~4 genutzte Hardware zusammen. Roboter und Greifer
-teilt es mit Modul~2 (\cref{tab:hardware}), die Draufsichtkamera mit Modul~1.
+\subsection{Warum Imitation Learning?}
+\label{sec:m4-warum-il}
+
+Der klassische Weg zum Greifen, wie ihn Modul~1 und Modul~2 gehen, ist eine Kette aus
+Einzelschritten: Kamera kalibrieren, Bauteil im Bild finden, Pose in Roboterkoordinaten
+umrechnen, Greifpose ableiten, Bahn planen und fahren. Jeder Schritt muss für sich stimmen und
+jeder Fehler pflanzt sich bis zum Greifer fort. Imitation Learning ersetzt diese Kette durch eine
+einzige gelernte Abbildung von Bildern und Roboterzustand auf Bewegungsbefehle
+\cite{argall2009,osa2018}. Das Netz lernt aus Demonstrationen, welche Bewegung zu welchem Bild
+gehört. \Cref{tab:m4-il-vergleich} stellt beide Ansätze gegenüber.
 
 \begin{table}[htbp]
   \centering
-  \caption{Hardware und Software von Modul~4}
-  \label{tab:m4-hardware}
-  \begin{tabularx}{\textwidth}{@{}l X@{}}
+  \caption{Klassischer Ansatz und Imitation Learning beim Greifen}
+  \label{tab:m4-il-vergleich}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{30mm} X X@{}}
     \toprule
-    Komponente & Ausführung \\
+    & klassisch (Modul~1 + 2) & Imitation Learning (Modul~4) \\
     \midrule
-    Handgelenkkamera & Daheng VEN-161-61U3C, Sony IMX296, $1440 \times 1080$~Pixel, Global
-                       Shutter, \SI{60}{fps}, \ac{usb}3 Vision, mit Leuchte \\
-    Objektiv & Brennweite \SI{3.6}{\milli\metre}, Blende F8.0, kaum Verzeichnung \\
-    Szenenkamera & Draufsichtkamera von Modul~1 (\cref{ch:objekterkennung}), \SI{60}{fps} \\
-    Rechner & Training: NVIDIA GeForce RTX 5070 Ti, \SI{16}{\giga\byte}; Betrieb: Laptop mit
-              NVIDIA-Grafikkarte \\
-    Software & Python~3.12, PyTorch~2.11, LeRobot~0.6.1~\cite{lerobot}, NeuraPy 5.0.8 \\
+    Kalibrierung & Kamera und Kamera--Roboter nötig & keine, die Zuordnung steckt in den
+      Daten \\ \trenn
+    Korrektur während der Fahrt & keine, die Bahn steht vor dem Start fest & in jedem Takt aus
+      dem aktuellen Bild \\ \trenn
+    neue Aufgabe & neue Bildverarbeitung und neue Bahnlogik & neue Demonstrationen, gleiche
+      Kette \\ \trenn
+    Aufwand & Entwicklung der Algorithmen & Aufnahme, Rechenzeit fürs Training \\ \trenn
+    Nachvollziehbarkeit & jeder Schritt prüfbar & Verhalten nur über Versuche prüfbar \\ \trenn
+    Empfindlichkeit & gegen Kalibrierfehler & gegen alles, was sich gegenüber der Aufnahme
+      ändert: Licht, Weißabgleich, Kameralage, Tempo \\ \trenn
+    Genauigkeit & so gut wie Kalibrierung und Erkennung & so gut wie die Daten, die den
+      jeweiligen Zustand abdecken \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Kamerawahl.} Eine Policy nur mit Handgelenkkamera wäre unabhängig von der Lage einer
-festen Kamera, ihr fehlt aber der Überblick: Liegt das Bauteil nicht im Bild der Startstellung,
-findet sie es nicht, und kurz vor dem Greifen verdecken die Backen einen großen Teil des Bildes.
-Aufgezeichnet werden deshalb beide Kameras. Ein Vergleich nur mit Handgelenkkamera bleibt
-möglich, weil sich ein vorhandener Bildstrom beim Training weglassen, ein fehlender aber nicht
-nachträglich ergänzen lässt.
+Der wichtigste Nachteil steht in der vorletzten Zeile: Die Policy lernt die Bedingungen der
+Aufnahme mit. Was zwischen Aufnahme und Ausführung anders ist, verschiebt die Eingangsdaten,
+ohne dass ein Fehler gemeldet wird. Deshalb werden in Modul~4 alle Einstellungen der Aufnahme
+mit dem Modell gespeichert und vor jeder Fahrt geprüft (\cref{sec:m4-training}).
 
-\paragraph{Objektiv.} Geplant war zunächst ein Fischauge, dessen Verzeichnung die Policy
-mitgelernt hätte. Montiert wurde stattdessen ein Objektiv mit \SI{3.6}{\milli\metre} Brennweite
-und Blende F8.0. Durch die kleine Blende ist die Schärfentiefe groß, und das Bild bleibt vom
-Anflug bis zum Greifpunkt scharf; Unschärfe wäre unwiederbringlicher Informationsverlust. Weil
-das Objektiv kaum verzeichnet, können auch die anderen Module die Kamera mit klassischer
-Bildverarbeitung nutzen. Der Preis ist ein dunkles Bild, vor allem kurz vor dem Greifen, wenn Arm
-und Greifer das Licht abschatten. Daraus entstanden die feste Belichtung und eine Leuchte an der
-Kamera, mit der das Bild beim Greifen etwa dreimal heller ist. \Cref{fig:m4-kamera} zeigt die
-Handgelenkkamera in ihrer Halterung am Greifer.
+Neben dem Greifen selbst war das zweite Ziel eine vollständige, lokal betriebene Kette aus
+Aufnahme, Training, Ausführung und Vergleich, die sich in Folgeprojekten für andere Aufgaben
+wiederverwenden lässt. Dafür sind Roboter und Kameras hinter Schnittstellen gekapselt
+(\cref{sec:m4-stufen}).
 
-\paragraph{Einstellungen.} Die Policy lernt die Bildstatistik mit; jede Automatik, die
-Helligkeit oder Farbe zwischen Sitzungen verändert, verschiebt die Eingangsverteilung.
-Belichtung, Verstärkung und Weißabgleich sind deshalb fest und werden je Aufnahme protokolliert.
-Beide Kameras laufen mit \SI{60}{fps} direkt an getrennten \ac{usb}-3-Anschlüssen; an einem
-Verteiler erreichten sie nur \SI{23}{fps}. Die beiden baugleichen Kameras werden über ihre
-Seriennummer zugeordnet, damit Handgelenk- und Draufsichtbild nicht unbemerkt vertauscht im
-Datensatz landen. Angesprochen werden sie über das Software-Paket des Herstellers (Galaxy SDK).
+\subsection{Fehlerfortpflanzung und Gegenmittel}
+\label{sec:m4-bc}
 
-\paragraph{Draufsicht ohne Entzerrung.} Ursprünglich sollte jedes Bild der Draufsicht über die
-ArUco-Marker auf eine feste Ansicht entzerrt werden, damit eine verschobene Kamera keine Rolle
-spielt. Die Prüfvorrichtung, das Ziel der Fahrt, liegt aber außerhalb der Marker und ragt aus der
-Tischebene heraus; eine Homographie der Tischebene hätte genau diesen Bildteil verzerrt oder
-abgeschnitten. Die Bilder werden deshalb unverändert verwendet. Gegen eine verschobene Kamera
-wirkt stattdessen die bewusste Variation der Kameralage im Datensatz. Dass die Policy auf kleine
-Verschiebungen kaum reagiert, bestätigte eine eigene Untersuchung (\cref{sec:m4-ergebnisse}).
+Modul~4 nutzt Behavior Cloning, die einfachste Form des Imitation Learning (\cref{sec:bc-grundlagen}). Dessen
+Grundproblem ist die Fehlerfortpflanzung: Kleine Fehler führen die Policy in Zustände, die in den
+Demonstrationen nicht vorkommen, und dort werden die Fehler größer. Für Modul~4 heißt das: Eine
+Policy, die nur auf ideal gefahrenen Bahnen trainiert wurde, weiß nicht, wie sie von einer leicht
+versetzten Bahn zurückfindet. Dagegen kommen zwei Verfahren zum Einsatz:
+
+\paragraph{Gegenmittel 1: eingespeistes Rauschen.} Nach dem Gedanken von \ac{dart} wird die
+Vorführung während der Aufnahme gezielt gestört. Die Daten enthalten so von Anfang an
+Korrekturbeispiele. In Modul~4 führt ein Bahnplaner vor, der die ideale Bahn kennt.
+Die Aktion zum gestörten Zustand ist deshalb immer bekannt (\cref{sec:m4-rauschen}).
+
+\paragraph{Gegenmittel 2: DAgger.} Bei \ac{dagger} fährt die trainierte Policy selbst und ein Experte
+liefert die richtige Aktion zu den Zuständen, die sie dabei erreicht. In Modul~4 übernimmt der Planer
+in einer festen Höhe über dem Bauteil die Rolle des Experten. Er korrigiert auf die bekannte Lage und
+greift. Die Aktionen der Policy-Fahrt werden anschließend auf die ideale Bahn umgeschrieben
+(\cref{sec:m4-dagger}).
+
+\subsection{Wahl der Diffusion Policy}
+\label{sec:m4-dp}
+
+Eine gewöhnliche Regression lernt bei mehrdeutigen Aktionen den Mittelwert, eine Diffusion Policy
+dagegen eine der Lösungen (\cref{sec:diffusion-policy}). Bei einem Parallelgreifer ist Mehrdeutigkeit der Normalfall: Ein
+Bauteil kann um \ang{180} gedreht gleich gut gegriffen werden. Auch \enquote{noch stehen bleiben} und
+\enquote{losfahren} sind an Haltepunkten zwei Lösungen für fast denselben Zustand. Verwendet wird die
+Implementierung aus LeRobot~\cite{lerobot} mit zwei ResNet18-Bildkodierern und einem
+faltungsbasierten U-Net für die Entrauschung. Länge und Ausführung der Aktionsfolgen beschreibt
+\cref{sec:m4-ausfuehrung}.
+
+Gewählt wurde die Diffusion Policy also, weil das Greifen mehrdeutig ist und ein Mittelwert zwischen zwei
+Lösungen falsch wäre. Im ersten Datensatz trat diese Mehrdeutigkeit tatsächlich auf
+(\cref{sec:m4-modellpruefung}).
+
+\FloatBarrier
+% ------------------------------------------------------------------------------
+\section{Umsetzung}
+\label{sec:m4-umsetzung}
+
+\Cref{fig:m4-kette} zeigt die Kette von Modul~4. Jeder Schritt ist ein eigenes Programm, das auch
+aus der Bedienoberfläche aufgerufen wird (\cref{sec:m4-oberflaeche}). Jeder Schritt schreibt seine
+Einstellungen in seine Ausgabe.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[height=0.4\textheight]{m4/handgelenkkamera.jpg}
-  \caption[Handgelenkkamera am Greifer]{Handgelenkkamera in ihrer Halterung seitlich am
-  Greifer}
-  \label{fig:m4-kamera}
-\end{figure}
-
-% ------------------------------------------------------------------------------
-\section{Beobachtung und Aktion}
-\label{sec:m4-zustand}
-
-Aufzeichnung und Ausführung laufen mit einem festen Takt von \SI{15}{\hertz}. In jedem Takt
-wird eine Beobachtung gebildet und eine Aktion ausgeführt (\cref{tab:m4-zustand}).
-
-\begin{table}[htbp]
-  \centering
-  \caption{Beobachtung und Aktion der Policy}
-  \label{tab:m4-zustand}
-  \begin{tabularx}{\textwidth}{@{}l l X@{}}
-    \toprule
-    Größe & Werte & Inhalt \\
-    \midrule
-    Zustand & 14 & sechs Gelenkwinkel in rad, \ac{tcp}-Position in m, \ac{tcp}-Orientierung als
-                     Quaternion, Greiferbefehl (0 = offen, 1 = geschlossen) \\
-    Bilder & 2 & Handgelenk- und Szenenkamera, je $240 \times 320$~Pixel, RGB \\
-    Aktion & 7 & sechs Gelenkwinkel der idealen Bahn im nächsten Takt (absolut), Greiferbefehl
-                 (Schwelle 0,5) \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-Die Aktion ist eine absolute Gelenkstellung, nicht eine Änderung. Weil der Takt fest ist,
-steckt die Geschwindigkeit des Roboters im Abstand zweier aufeinanderfolgender Aktionen. Die
-Policy lernt also auch das Tempo der Aufzeichnung und fährt bei der Ausführung genauso
-schnell. Takt, Bildgröße, Kameras, Geschwindigkeiten und Override der Steuerung müssen deshalb
-bei Aufzeichnung und Ausführung übereinstimmen. Jeder Schritt der Kette schreibt diese Werte in
-seine Ausgabe, und der nächste prüft sie; weicht einer ab, bricht er ab, bevor sich der Roboter
-bewegt.
-
-Kameras und Roboterzustand liefern asynchron. Jede Quelle läuft in einem eigenen Thread und hält
-ihren jüngsten Wert mit Zeitstempel bereit. Liegen Bild und Zustand in einem Takt mehr als
-\SI{30}{\milli\second} auseinander, also weniger als einen halben Takt, wird der Takt als
-ungültig markiert. Der Zustand wird lokal aus den Gelenkwinkeln berechnet statt über einen
-zweiten Aufruf an die Steuerung; das spart einen Aufruf je Takt und beseitigt einen Zeitversatz
-zwischen Gelenkwinkeln und \ac{tcp}-Pose.
-
-% ------------------------------------------------------------------------------
-\section{Datenaufnahme mit eingespeistem Rauschen}
-\label{sec:m4-daten}
-
-Üblich ist es, Demonstrationen von einem Menschen vorführen zu lassen. Modul~4 trennt dagegen
-zwei Rollen: Der Mensch teacht nur die wenigen Punkte aus \cref{fig:m4-punkte}, die eigentliche
-Fahrt führt ein Bahnplaner aus, und dabei wird aufgezeichnet (\cref{fig:m4-aufnahme}). Das hat
-drei Gründe. Erstens fährt der Planer immer im gleichen Tempo, während ein Mensch an schwierigen
-Stellen zögert; solche Pausen lernt die Policy als \enquote{stehen bleiben}. Zweitens kennt der
-Planer die ideale Bahn und kann deshalb gezielt gestört werden, ohne dass die richtige Aktion
-verloren geht. Drittens nimmt die Anlage nach einmaligem Teachen viele Episoden ohne Eingriff
-auf. Der Preis ist, dass alle Bahnen dieselbe Struktur haben; die Vielfalt muss über Objektlagen,
-Rauschen und Versatz hergestellt werden.
-
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[pap]
-    \node[pap term] (s) {Start};
-    \node[pap proc=76mm, below=of s] (teach) {Punkte und Tischpunkte teachen\\(Gamepad, Handführung oder Touch-up)};
-    \node[pap proc=76mm, below=of teach] (lage) {Objektlage herstellen (erste Lage ggf.\ aus Modul~1)};
-    \node[pap proc=76mm, below=of lage] (plan) {Ideale Bahn planen, Rauschstärke und Versatz der Episode ziehen};
-    \node[pap proc=76mm, below=of plan] (noise) {Kartesisches Rauschen aufprägen (Trichter zum Greifpunkt),\\
-      per \acs{ik} in Gelenkwinkel umrechnen};
-    \node[pap dec, below=of noise] (koll) {Bahn zulässig?};
-    \node[pap proc=76mm, below=of koll] (fahrt) {Fahren mit \SI{60}{\hertz}, aufzeichnen mit \SI{15}{\hertz}:\\
-      Ist-Zustand und Bilder, ideale Soll-Stellung};
-    \node[pap dec, below=of fahrt] (ok) {Episode gültig?};
-    \node[pap proc=76mm, below=of ok] (save) {Episode speichern};
-    \node[pap proc=36mm, right=12mm of ok] (drop) {Episode verwerfen};
-    \node[pap proc=76mm, below=of save] (back) {Bauteil zurücklegen oder an neue Lage umlegen};
-    \draw[pap arr] (s) -- (teach);
-    \draw[pap arr] (teach) -- (lage);
-    \draw[pap arr] (lage) -- (plan);
-    \draw[pap arr] (plan) -- (noise);
-    \draw[pap arr] (noise) -- (koll);
-    \draw[pap arr] (koll) -- node[pap lbl, right] {ja} (fahrt);
-    \draw[pap arr] (koll.east) -| node[pap lbl, above, pos=0.25] {nein, neu ziehen} ($(noise.east)+(8mm,0)$)
-      -- (noise.east);
-    \draw[pap arr] (fahrt) -- (ok);
-    \draw[pap arr] (ok) -- node[pap lbl, right] {ja} (save);
-    \draw[pap arr] (ok) -- node[pap lbl, above] {nein} (drop);
-    \draw[pap arr] (save) -- (back);
-    \draw[pap arr] (drop) |- (back);
-    \draw[pap arr] (back.west) -- ++(-14mm,0) |- (lage.west);
+  \begin{tikzpicture}[font=\small, node distance=6mm and 9mm,
+      st/.style={draw, rounded corners=1.5mm, fill=blue!8, align=center, minimum height=11mm,
+                 text width=23mm},
+      da/.style={draw, fill=black!5, align=center, minimum height=9mm, text width=23mm,
+                 font=\scriptsize},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[st] (rec) {Aufnahme\\(Planer + Rauschen)};
+    \node[st, right=of rec] (exp) {Export\\(LeRobot)};
+    \node[st, right=of exp] (tr) {Training\\(Diffusion Policy)};
+    \node[st, right=of tr] (inf) {Ausführung\\(Policy-Takt)};
+    \node[da, below=of rec] (d1) {Episoden};
+    \node[da, below=of exp] (d2) {Datensatz mit Herkunft};
+    \node[da, below=of tr] (d3) {Modell mit Einstellungen};
+    \node[da, below=of inf] (d4) {Fahrten, Vergleiche};
+    \foreach \a/\b in {rec/d1, exp/d2, tr/d3, inf/d4} \draw[arr] (\a) -- (\b);
+    \foreach \a/\b in {d1/exp, d2/tr, d3/inf} \draw[arr] (\a.east) -- ++(4.5mm,0) |- (\b.west);
+    \draw[arr, densely dashed] (d4.south) -- ++(0,-5mm) -| node[pos=0.25, below, font=\scriptsize]
+      {DAgger: vom Experten korrigierte Fahrten werden zu neuen Episoden} (d1.south);
   \end{tikzpicture}
-  \caption[Ablauf der automatischen Datenaufnahme]{Ablauf der automatischen Datenaufnahme.
-  Eine Episode wird verworfen, wenn ein Schutzstopp auslöst, der Arm der Soll-Bahn zu weit
-  hinterherläuft oder Kamerabild und Roboterzustand zeitlich nicht zusammenpassen.}
-  \label{fig:m4-aufnahme}
+  \caption[Kette von der Aufnahme bis zur Ausführung]{Kette von der Aufnahme bis zur
+  Ausführung. Blau: die Programme. Grau: was ein Programm speichert und das nächste einliest. Bei
+  jedem Übergang wird geprüft, ob Takt, Kameras, Bildgröße, Tempo und Override zusammenpassen.}
+  \label{fig:m4-kette}
 \end{figure}
 
-\paragraph{Bahnplanung.} Der Planer tastet die Bahn mit dem Takt von \SI{15}{\hertz} ab. Jeder
-Abschnitt beginnt mit einer festen Anfahrrampe von \SI{0.5}{\second}, fährt mit konstanter
-Geschwindigkeit und bremst bis zum Stillstand; ohne Rampe schwang der Regler der Steuerung über.
-Der Transfer läuft linear mit \SI{0.15}{\metre\per\second}, Gelenkfahrten mit
-\SI{0.5}{rad/s}, der Endanflug zum Greifpunkt mit \SI{0.02}{\metre\per\second}. Langsames
-Greifen gibt der Policy mehr Takte mit Bildern unmittelbar vor dem Bauteil. An Durchfahrpunkten
-wird überschliffen, sodass der Arm nicht anhält; nur am Start, am Ende und an Greiferwechseln
-gibt es einen Halt. Das Überschleifen an der Vorgreifposition ist eine Folge der ersten Versuche:
-Dort endete eine Gelenkfahrt im Stillstand, und die Policy blieb genau dort stehen, weil
-\enquote{angekommen} und \enquote{gleich losfahren} im Zustand nicht zu unterscheiden waren.
+\subsection{Beobachtung und Aktion}
+\label{sec:m4-beob-aktion}
 
-\subsection{Rauschen und asymmetrische Datenpaare}
+In jedem Takt erhält die Policy die letzten zwei Beobachtungen. Jede besteht aus zwei Kamerabildern
+mit $240 \times 320$ Pixeln und 14 Zustandswerten (sechs Gelenkwinkel, Position und Orientierung des
+\ac{tcp}, Greifer). Zwei Beobachtungen geben der Policy die Richtung der Bewegung, die ein einzelner
+Zustand nicht enthält. Ausgegeben werden 16 Aktionen, jede aus sechs absoluten Gelenk-Sollwinkeln und
+dem Greiferbefehl. Absolute Gelenkwinkel entsprechen eins zu eins dem Befehl \code{servo_j}. Im
+Echtzeittakt ist damit keine inverse Kinematik nötig.
 
-Würde der Roboter immer genau die ideale Bahn fahren, enthielte der Datensatz kein einziges
-Beispiel dafür, wie man von einer Abweichung zurückfindet (\cref{sec:bc-grundlagen}). Das Modul
-folgt deshalb dem Gedanken von DART~\cite{laskey2017}: Während der Fahrt wird die Bahn
-ausgelenkt, gespeichert werden aber der ausgelenkte Zustand mit seinen Bildern und als Aktion der
-nächste Punkt der \emph{idealen} Bahn. Jedes Datenpaar zeigt der Policy also, wohin sie aus einer
-abweichenden Lage steuern muss. Das Rauschen selbst taucht in den Aktionen nie auf und wird nicht
-mitgelernt. Ideale und tatsächliche Bahn werden zusätzlich getrennt gespeichert, damit die
-Zuordnung später überprüft und neu gebildet werden kann.
+Die Policy läuft mit \SI{15}{\hertz}. Dieser Takt liegt im üblichen Bereich der LeRobot-Policies und ist
+mit zwei Kameras und Netzwerkaufrufen sicher erreichbar. Weil die Steuerung dichtere Sollwerte braucht,
+werden sie auf \SI{60}{\hertz} interpoliert (\cref{sec:m4-zittern}).
 
-Das Rauschen wird kartesisch auf die \ac{tcp}-Pose gegeben und anschließend in Gelenkwinkel
-umgerechnet. Rauschen direkt auf die Gelenkwinkel wäre einfacher, aber dann hinge die Auslenkung
-des Werkzeugs von der Armstellung ab, und eine Grenze in einer festen Richtung, etwa zum Tisch
-hin, ließe sich nicht garantieren. Position und Drehung werden mit je einem
-Ornstein-Uhlenbeck-Prozess (\cref{eq:ou}) ausgelenkt, mit einer Zeitkonstante von
-\SI{0.8}{\second}. Die Auslenkung ändert sich dadurch langsam und sieht im Bild wie ein
-Schlingern aus, nicht wie ein Zittern. Ein nachgeschaltetes Glättungsglied zweiter Ordnung
-begrenzt Geschwindigkeit und Beschleunigung der Störung; ohne es hätten einzelne Gelenke
-kurzzeitig ihre zulässige Geschwindigkeit überschritten. Die Amplitude von \SI{15}{\milli\metre}
-und \SI{0.05}{rad} ist bewusst so groß gewählt, dass die Auslenkung im Bild deutlich über dem
-Bildrauschen liegt. Die Rauschstärke wird je Episode zufällig zwischen null und der vollen
-Amplitude gezogen; eine Vorstudie zeigte, dass diese Variante am robustesten ist
-(\cref{sec:m4-ergebnisse}).
+\subsection{Demonstrationen mit dem Bahnplaner}
+\label{sec:m4-planer}
 
-Kurz vor dem Greifen muss die Bahn genau sein, denn das Spiel zwischen Bauteil und Backen beträgt
-nur etwa \SI{2.5}{\milli\metre} je Seite. Das Rauschen wird deshalb mit dem Abstand zum Greifpunkt
-gedämpft: Bis \SI{15}{\centi\metre} ist es voll wirksam, ab \SI{2}{\centi\metre} null
-(\cref{fig:m4-trichter}). Nach unten, zum Tisch hin, ist die Auslenkung zusätzlich begrenzt.
+Üblich ist es, Demonstrationen von einem Menschen vorführen zu lassen, per Gamepad oder durch
+Handführung. In Modul~4 teacht der Mensch nur wenige Punkte. Die Fahrt selbst führt ein Bahnplaner
+aus und dabei wird aufgezeichnet.
+
+Der Planer fährt gleichmäßig und ohne das Zögern eines Menschen, das die Policy sonst mitlernen würde.
+Außerdem kennt er die ideale Bahn und kann deshalb gezielt gestört werden, ohne dass die richtige Aktion
+verloren geht.
+
+\paragraph{Ablauf.} Geteacht werden der Greifpunkt \code{PICK} und die Startstellung
+\code{CLEAR_FOV}, die das Bild der Draufsicht freigibt. \code{ANFLUG} und \code{PRE_PICK} liegen
+\SI{15}{} bzw.\ \SI{5}{\centi\metre} senkrecht darüber. Bis \code{ANFLUG} fährt der Arm eine
+Gelenkfahrt mit der ganzen Drehung. Danach senkt er senkrecht ab, schließt, wartet
+\SI{0.5}{\second} und hebt an. Der Transfer läuft mit \SI{0.15}{\metre\per\second}, der Endanflug
+mit \SI{0.02}{\metre\per\second} (im ersten Datensatz \SI{0.05}{}, \cref{sec:m4-standards}). An
+Durchfahrpunkten wird überschliffen, weil die Policy an einem echten Haltepunkt nicht
+unterscheiden kann, ob sie stehen bleiben oder losfahren soll (\cref{sec:m4-drei-stufen}).
+
+\paragraph{Lagen.} Nach jeder Episode legt der Arm das Bauteil in der Nähe wieder ab,
+zufällig um \SIrange{7.5}{15}{\milli\metre} verschoben und um \SIrange{7.5}{15}{\degree} gedreht. So greift jede
+Episode eine etwas andere Lage. Nach einigen Episoden legt er das Bauteil an eine ganz neue Stelle. Sie wird über eine Abdeckungskarte innerhalb des geteachten Tischbereichs,
+außerhalb von Sperrzonen und mit Abstand zu allen bisherigen Lagen gezogen (\cref{fig:m4-abdeckung}).
+Weil der Roboter die
+Lage selbst hergestellt hat, ist sie exakt bekannt. Das ist die Grundlage aller Messungen mit
+bekannter Lage (\cref{sec:m4-genauigkeit}). Jede geplante Bahn wird vor der Fahrt gegen Achsgrenzen,
+Gelenksprünge, Tisch und Hindernisse geprüft und bei einer Verletzung neu gezogen.
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[font=\small, x=1cm, y=1cm]
+  \includegraphics[width=\textwidth]{m4/gui_abdeckung.png}
+  \caption[Abdeckungskarte des ersten Datensatzes]{Abdeckungskarte im Reiter Aufnahme für die 604
+  Episoden des ersten Datensatzes. Tischbereich zwischen den Tischpunkten ID0 bis ID8, Roboter
+  unten. Grüne Felder: Abschnitte der Karte, aus denen neue Lagen gezogen werden. Punkt mit Pfeil:
+  Lage einer Episode und Blickrichtung der Handgelenkkamera. Rot schraffiert: Sperrzone. Rechts
+  die Belegung der Drehabschnitte.}
+  \label{fig:m4-abdeckung}
+\end{figure}
+
+\subsection{Eingespeistes Rauschen und Trichter}
+\label{sec:m4-rauschen}
+
+Während der Fahrt wird die Bahn des \ac{tcp} ausgelenkt. Gespeichert werden der ausgelenkte
+Zustand mit seinen Bildern und als Aktion der nächste Punkt der \emph{idealen} Bahn. Aus diesen
+Paaren lernt die Policy zurückzusteuern (\cref{fig:m4-trichter}). Position und Drehung werden mit je
+einem geglätteten \ac{ou}-Prozess (\cref{eq:ou}) ausgelenkt (Amplitude
+\SI{15}{\milli\metre} bzw.\ \SI{0.05}{rad}, Zeitkonstante \SI{0.8}{\second}). Die Stärke wird je
+Episode zufällig zwischen 0 und 1 gezogen. Die Amplitude liegt bewusst im Zentimeterbereich: Wenige
+Millimeter wären im Bild kaum von Bildrauschen zu unterscheiden.
+
+Das Rauschen wirkt kartesisch auf die \ac{tcp}-Pose und nicht auf die Gelenkwinkel. So bleiben Größe und
+Richtung der Auslenkung unabhängig von der Armstellung kontrollierbar.
+
+\paragraph{Vorstudie.} Ob sich das Rauschen lohnt, wurde vor der ersten Aufnahme mit einem
+einfachen Netz ohne Bilder in einer kinematischen Simulation geprüft. Ohne Rauschen gelangen
+\SI{32}{\percent} der Griffe (mit seitlichen Stößen \SI{12}{\percent}), mit Rauschen je Episode
+zufälliger Stärke \SI{92}{\percent} bzw.\ \SI{93}{\percent}. Das ist nur der Richtung nach übertragbar, hat die
+Grundentscheidung aber getragen.
+
+\paragraph{Trichter.} Kurz vor dem Greifen muss die Bahn genau sein, sonst stößt eine Backe an das
+Bauteil. Das Rauschen wird deshalb ab \SI{15}{\centi\metre} vor dem Greifpunkt gedämpft und ist ab
+\SI{2}{\centi\metre} null. Ab dem zweiten Datensatz fährt zusätzlich die Hälfte der Episoden mit
+einem gezielten seitlichen Versatz von \SIrange{5}{10}{\milli\metre} und einer Drehung von
+\SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:m4-c2-anlage}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, x=1cm, y=0.8cm]
     \fill[blue!8] (0,1) -- (6.5,1) -- (9.3,0) -- (6.5,-1) -- (0,-1) -- cycle;
-    \draw[blue!40, densely dashed] (0,1) -- (6.5,1) -- (9.3,0);
-    \draw[blue!40, densely dashed] (0,-1) -- (6.5,-1) -- (9.3,0);
+    \draw[blue!40, densely dashed] (0,1) -- (6.5,1) -- (9.3,0) -- (6.5,-1) -- (0,-1);
+    \fill[red!10] (9.3,-1.05) rectangle (10,1.05);
+    \node[font=\scriptsize, red!60!black] at (9.65,1.35) {keine Korrektur};
     \draw[thick] (0,0) -- (10,0);
     \fill (0,0) circle (2pt) node[left] {Start};
     \fill (10,0) circle (2pt) node[right] {Greifpunkt};
@@ -293,522 +309,867 @@ gedämpft: Bis \SI{15}{\centi\metre} ist es voll wirksam, ab \SI{2}{\centi\metre
     \foreach \x/\y in {1.8/0.75, 4.5/-0.8, 6.3/0.55} {
       \draw[-{Stealth[length=1.6mm]}, green!50!black, thick] (\x,\y) -- (\x+0.7,0.04*\y);
     }
-    \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (0.3,-1) -- (0.3,1)
-      node[above, font=\scriptsize] {Amplitude};
     \draw[densely dotted] (6.5,-1.1) -- (6.5,-1.5);
-    \draw[densely dotted] (9.3,-0.1) -- (9.3,-1.5);
     \draw[densely dotted] (10,-0.1) -- (10,-1.5);
-    \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (6.5,-1.4) -- node[below, font=\scriptsize] {\SI{15}{\centi\metre}} (10,-1.4);
-    \node[font=\scriptsize, anchor=north] at (9.65,-1.6) {\SI{2}{\centi\metre}};
-    \begin{scope}[shift={(0,-2.4)}, font=\scriptsize]
+    \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (6.5,-1.4) -- node[below, font=\scriptsize] {\SI{15}{\centi\metre}, darunter ab \SI{2}{cm} null} (10,-1.4);
+    \begin{scope}[shift={(0,-2.6)}, font=\scriptsize]
       \draw[thick] (0,0) -- (0.6,0); \node[anchor=west] at (0.7,0) {ideale Bahn (Aktion)};
-      \draw[red!70!black, thick] (4.0,0) -- (4.6,0); \node[anchor=west] at (4.7,0) {gefahrene Bahn (Beobachtung)};
-      \draw[-{Stealth[length=1.6mm]}, green!50!black, thick] (9.3,0) -- (9.9,0); \node[anchor=west] at (10.0,0) {gelernte Korrektur};
+      \draw[red!70!black, thick] (3.8,0) -- (4.4,0); \node[anchor=west] at (4.5,0) {gefahrene Bahn (Beobachtung)};
+      \draw[-{Stealth[length=1.6mm]}, green!50!black, thick] (8.8,0) -- (9.4,0); \node[anchor=west] at (9.5,0) {Korrektur};
     \end{scope}
   \end{tikzpicture}
-  \caption[Rauschkorridor um die ideale Bahn]{Rauschkorridor um die ideale Bahn
-  (schematisch). Die Auslenkung ist bis \SI{15}{\centi\metre} vor dem Greifpunkt voll wirksam,
-  wird danach gedämpft und ist \SI{2}{\centi\metre} vor dem Greifpunkt null. Aus der Paarung von
-  ausgelenktem Zustand und idealer Soll-Stellung lernt die Policy, zur Bahn zurückzusteuern.}
+  \caption[Rauschkorridor um die ideale Bahn]{Rauschkorridor um die ideale Bahn (schematisch). In
+  den letzten \SI{2}{\centi\metre} gibt es kein Rauschen und damit keine Korrekturbeispiele.}
   \label{fig:m4-trichter}
 \end{figure}
 
-\subsection{Gezielter Versatz im Endanflug}
-\label{sec:m4-versatz}
+\paragraph{Die Kehrseite des Trichters.} Der Trichter schützt die Aufnahme vor Kollisionen. Er hat
+aber eine Folge, die den weiteren Verlauf des Projekts bestimmt: Auf den letzten Zentimetern fährt
+der Planer immer ideal. Die Daten enthalten dort kein Beispiel dafür, wie ein Versatz über dem
+Bauteil zurückzunehmen ist. Die Policy fährt diesen Teil in diesem Sinn \enquote{blind}. Genau
+dort braucht der Greifer aber die höchste Genauigkeit (\cref{fig:m4-spiel}).
+\Cref{sec:m4-datensatz1,sec:m4-datensatz2,sec:m4-genauigkeit} zeigen die Folgen an der Anlage.
 
-Der Trichter hat eine unerwünschte Folge: Im senkrechten Abstieg auf das Bauteil ist das
-Rauschen praktisch null. Die Policy sieht in den Daten also nie, was zu tun ist, wenn sie
-versetzt oder verdreht über dem Bauteil ankommt. Genau das wurde an der Anlage beobachtet: Die
-Policy stand einige Millimeter bis Zentimeter neben dem Bauteil und korrigierte im Anflug kaum
-noch (\cref{sec:m4-ergebnisse}). Deshalb fährt die Hälfte der Episoden mit einem gezielten
-seitlichen Versatz von \SIrange{5}{10}{\milli\metre} und einer Drehung von \ang{10} bis \ang{20}
-über dem Greifpunkt an, in einzelnen Episoden auch deutlich mehr. Der Versatz ist
-\SIrange{5}{10}{\centi\metre} vor dem Greifpunkt voll wirksam und klingt bis
-\SI{2}{\centi\metre} davor auf null ab. Die Aktion bleibt die ideale Bahn und zeigt damit zur
-Mitte zurück. Auf- und Abbau der Drehung sind in ihrer Änderungsrate begrenzt, weil Gelenk~6 einer
-zu schnellen Umkehr nicht folgen konnte und die Episoden verworfen wurden.
+\subsection{Kameras}
+\label{sec:m4-kameras}
 
-\subsection{Kollisionsprüfung}
+Aufgezeichnet werden zwei baugleiche Kameras (\cref{tab:hardware}): die Top-down-Kamera von Modul~1 für den
+Überblick und eine Handgelenkkamera, die kurz vor dem Greifen
+die Feinlage zeigt. Die Handgelenkkamera hat ein Objektiv mit \SI{3.6}{\milli\metre}
+Brennweite und Blende F8.0. Die kleine Blende gibt eine große Schärfentiefe, sodass das Bild vom
+Anflug bis zum Greifpunkt scharf bleibt. Der Preis ist ein dunkles Bild (\cref{sec:m4-licht}).
 
-Jede geplante Bahn wird vor der Fahrt vollständig geprüft; verletzt sie eine Bedingung, wird das
-Rauschen neu gezogen, höchstens 20-mal. Geprüft werden die Achsgrenzen und eine Lösung der
-inversen Kinematik für jede Stellung, die Änderung der Gelenkwinkel zwischen zwei Takten, um
-Sprünge nahe singulärer Stellungen zu erkennen, der Abstand von Werkzeug, Kamera, Handgelenk und
-Ellbogen zu Tisch und Hindernissen sowie die seitliche Abweichung in den letzten
-\SI{2}{\centi\metre} vor dem Greifen. Die inverse Kinematik läuft dabei offline bei der Planung
-und nicht im Echtzeittakt.
 
-Die Tischoberfläche wird aus Punkten bestimmt, die direkt auf dem Tisch über den ArUco-Markern
-geteacht werden: als Ebene und, wenn das die Punkte deutlich besser trifft, mit einem
-quadratischen Anteil für den leicht gewölbten Tisch. Ein erstes Modell mit Kugeln um den Arm und
-einem pauschalen Tisch erwies sich als zu grob, weil der Übergabepunkt und Tischpunkte nahe der
-Kamerastange damit als Kollision gegolten hätten. Feste Hindernisse wie Kamerastange,
-Prüfvorrichtung und Roboterbasis sind als Quader mit eigenem Mindestabstand beschrieben.
+Die Policy lernt die Bildstatistik mit. Jede Automatik, die Helligkeit oder Farbe zwischen
+Sitzungen verändert, verschiebt deshalb die Eingangsdaten. Wie groß solche Sprünge sind, zeigte
+früh der Weißabgleich. Die Kameras kennen dafür nur \enquote{aus} oder \enquote{einmal messen}.
+Beim einmaligen Messen in zwei verschiedenen Sitzungen ergab sich für denselben Aufbau einmal ein
+Blaufaktor von \num{1.85} und einmal von \num{2.68}. Das Bild der zweiten Sitzung wäre also
+deutlich blauer gewesen, ohne dass sich an der Szene etwas geändert hätte. Belichtung und
+Weißabgleich sind deshalb fest eingestellt und werden je Aufnahme protokolliert.
 
-\subsection{Objektlagen}
+Beide Kameras laufen mit \SI{60}{fps} an eigenen \acs{usb}-3-Anschlüssen und werden über ihre
+Seriennummer zugeordnet. Liegen Bild und Zustand mehr als \SI{30}{\milli\second} auseinander, gilt
+der Takt als ungültig.
 
-Damit die Policy das Bauteil an beliebigen Stellen findet, braucht der Datensatz viele
-verschiedene Lagen. Für jede Lage den Greifpunkt von Hand nachzuteachen, wäre der größte
-Zeitaufwand der Aufnahme. Nach jeder Episode legt der Arm das Bauteil deshalb ohne Aufzeichnung
-selbst ab: entweder am selben Greifpunkt, um die Lage mit neuem Rauschen erneut aufzunehmen, oder
-an einer neuen Lage. Wiederholungen derselben Lage helfen nur begrenzt, weil das Bauteil im Bild
-an derselben Stelle bleibt. Die neue Lage wird über eine Abdeckungskarte innerhalb der Tischfläche
-gezogen, mindestens \SI{3}{\centi\metre} von allen bisherigen Lagen entfernt und mit einer
-Drehung bis \ang{\pm 45}. Da der Roboter die Lage selbst hergestellt hat, ist sie exakt bekannt
-und wird in den Metadaten der Episode gespeichert. Die Drehung wurde zunächst um die geteachte
-Lage verteilt; gemessen gegen die Startstellung der Policy waren die Demonstrationen dadurch
-einseitig, und die Policy drehte an der Anlage systematisch zu weit. Seitdem wird die Drehung um
-die Startstellung verteilt. Die erste Lage einer Aufnahme kann aus der Objekterkennung von
-Modul~1 übernommen werden.
+Die Bilder der Top-down-Kamera werden anders als in Modul~1 nicht entzerrt. Die Entzerrung gilt nur für die
+Tischebene und würde vor allem Verschiebungen der Kamera ausgleichen. Darauf reagiert die Policy aber
+kaum: Bei einer Verschiebung des Bilds um 10 Pixel, auf dem Tisch etwa \SI{3}{\centi\metre}, ändert sich
+die Vorhersage nur um \SIrange{0.6}{1.5}{\milli\metre}. Weil das nicht null ist, wird die Kamera nicht
+bewegt und ihr Bild vor jeder Fahrt geprüft.
 
-Eine Episode wird verworfen, wenn ein Schutzstopp auslöst, der Arm vier Takte lang mehr als
-\SI{0.30}{rad} hinter der Sollstellung liegt, mehr als \SI{5}{\percent} der Takte die
-Synchronisation verletzen oder der Bediener sie verwirft. Aufgezeichnet wird in einem eigenen,
-neutralen Format je Episode; für das Training werden die Episoden in das Format von LeRobot
-exportiert. Der Export bricht ab, wenn Takt, Kameras, Override oder Geschwindigkeiten nicht in
-allen Episoden gleich sind.
-
-% ------------------------------------------------------------------------------
-\section{Modell und Training}
+\subsection{Datensatz und Training}
 \label{sec:m4-training}
 
-Eingesetzt wird die faltungsbasierte Diffusion Policy~\cite{chi2024} aus LeRobot
-(\cref{sec:diffusion-policy}). Jede Kamera hat einen eigenen Bildkodierer, ein ResNet18 mit
-vortrainierten ImageNet-Gewichten~\cite{he2016}. Seine Merkmale werden mit dem Zustand der
-letzten beiden Takte zusammengefasst und an ein eindimensionales U-Net übergeben, das eine
-Folge von 16 Aktionen entrauscht. \Cref{tab:m4-hyper} listet die wichtigsten Einstellungen.
+Aufgezeichnet wird in einem eigenen Format je Episode, für das Training wird in das LeRobot-Format
+exportiert. Jede Episode speichert neben Zustand, Aktion und Bildern die ideale und die gefahrene
+Bahn, die Objektlage und alle Einstellungen der Aufnahme. Der Export bricht ab, wenn Takt, Kameras,
+Override oder Tempo zwischen den Quellen abweichen. Gemischte Geschwindigkeiten ergäben eine Policy
+mit unbestimmtem Tempo. Beim Export lässt sich außerdem festlegen, wo eine Episode endet. Das wurde
+für \cref{sec:m4-nur-griff} entscheidend. Mit jedem Modell wird eine Beschreibung gespeichert (Takt,
+Kameras, Override, Tempo, Tisch, Hülle der Demonstrationen). Die Ausführung prüft dagegen und bricht
+bei Abweichungen ab. \Cref{tab:m4-hyper} nennt die Einstellungen der Policy.
 
 \begin{table}[htbp]
   \centering
   \caption{Einstellungen der Diffusion Policy}
   \label{tab:m4-hyper}
+  \small
   \begin{tabularx}{\textwidth}{@{}l X@{}}
     \toprule
     Parameter & Wert \\
     \midrule
-    Bildkodierer & ResNet18 je Kamera, ImageNet-Gewichte \\
-    U-Net-Kanäle & 256, 512, 1024 (\num{89.5} Millionen Parameter gesamt) \\
-    Beobachtungen & 2 Takte \\
-    Vorhersagehorizont & 16 Aktionen, davon 8 nutzbar; Neuvorhersage alle 2 Takte \\
-    Entrauschen & 100 Schritte im Training, 10 Schritte (DDIM) bei der Ausführung \\
-    Vorhersageziel & Aktionsfolge direkt (nicht das Rauschen) \\
-    Bildaugmentierung & zufälliger Ausschnitt \SI{90}{\percent} im Training \\
-    Optimierer & AdamW, Lernrate $10^{-4}$, Cosinus-Verlauf, gleitender Mittelwert der
-                 Gewichte (0,999) \\
+    Bildkodierer & ResNet18 je Kamera, vortrainiert, zufälliger Bildausschnitt \SI{90}{\percent} \\ \trenn
+    U-Net & Kanäle 256 / 512 / 1024, \num{89.5} Millionen Parameter gesamt \\ \trenn
+    Horizont & 2 Beobachtungen, 16 Aktionen, davon 8 nutzbar \\ \trenn
+    Entrauschen & 100 Schritte im Training, 10 bei der Ausführung~\cite{song2021} \\ \trenn
+    Training & \num{10000} Schritte, Batchgröße 128, Lernrate $10^{-4}$, AdamW~\cite{loshchilov2019},
+      bf16, \SI{10}{\percent} der Episoden zur Validierung \\ \trenn
+    Hardware & RTX~5070~Ti (\SI{16}{\giga\byte}), später zusätzlich RTX~5090, je Training
+      \SIrange{1.3}{3}{\hour} \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Die Kanalzahlen des U-Nets sind kleiner als die Vorgabe von LeRobot. So passt das Training in die
-\SI{16}{\giga\byte} der Grafikkarte, und die Vorhersage bleibt auf einem Laptop ausführbar. Ein
-Trainingsschritt mit Batchgröße 64 dauert auf der RTX 5070 Ti etwa \SI{0.21}{\second}. Zwei
-Beobachtungen geben der Policy eine Information über die Richtung der Bewegung, die ein einzelner
-Zustand nicht enthält; 16 vorhergesagte Aktionen entsprechen gut einer Sekunde und glätten die
-Bewegung.
+Abweichend von der Vorgabe in LeRobot sagt das Netz nicht das enthaltene Rauschen voraus, sondern direkt die
+Aktionsfolge. Nur so sind die Folgen schon mit zehn Entrauschungsschritten glatt genug für die
+Sicherheitsprüfung.
 
-Als Vorhersageziel wurde die Aktionsfolge selbst gewählt statt des enthaltenen Rauschens. Mit nur
-zehn Entrauschungsschritten waren die Folgen bei Rauschvorhersage gezackt, mit Sprüngen von
-\num{0.10} bis \SI{0.12}{rad} innerhalb einer Folge gegenüber \SI{0.015}{rad} in den
-Trainingsdaten, und die Sicherheitsprüfung stoppte die Fahrt in den ersten Takten. Mit 100
-Schritten wäre die Folge glatt gewesen, die Vorhersage hätte aber etwa \SI{600}{\milli\second}
-gedauert. Mit der direkten Vorhersage der Folge entsprechen die Sprünge denen der
-Trainingsdaten. Der zufällige Bildausschnitt deckt kleine Verschiebungen der Draufsichtkamera ab
-und verhindert, dass das Netz einzelne Pixelpositionen auswendig lernt.
+\subsection{Ausführung}
+\label{sec:m4-ausfuehrung}
 
-Für die Validierung werden ganze Episoden zurückgehalten, nicht einzelne Takte, weil benachbarte
-Takte fast gleich sind und die Validierung sonst zu optimistisch wäre. Wie leicht die Policy
-ungewollte Information nutzt, zeigte ein früher Versuch: Eine simulierte Kamera schrieb zur
-Kontrolle einen Bildzähler ins Bild, und die Policy las ihn als Zeit. Die erste Fahrt gelang,
-danach fuhr sie direkt ans Bahnende.
+Eine Vorhersage dauert auf der RTX~5070~Ti rund \SI{77}{\milli\second}, im Betrieb an der Anlage im
+Median \SI{115}{\milli\second}, also länger als ein Takt (\SI{67}{\milli\second}). Sie läuft deshalb
+in einem eigenen Thread, ohne den Sollwertstrom mit \SI{60}{\hertz} zu stören. Alle zwei Takte startet
+eine neue Vorhersage. Von ihren 16 Aktionen werden höchstens 8 verwendet, denn spätere beruhen auf
+einem immer älteren Bild. Bereits vergangene Takte verfallen. Je Takt überlappen sich so bis zu vier
+Folgen, ausgeführt wird ihr Mittelwert. Seltenere Neuvorhersage oder stärkere Gewichtung der neuesten
+Folge machten die Fahrt unruhiger. Zusätzlich läuft der Sollwert über einen Tiefpass
+(\cref{sec:m4-pendeln}).
 
-Vor dem Einsatz an der Anlage lässt sich ein Modell in zwei Stufen prüfen. Offline gehen Bilder
-und Zustand einer aufgezeichneten Episode Takt für Takt in die Policy, und die Vorhersage wird mit
-der aufgezeichneten Aktion verglichen. In der \ac{vm} der Steuerung fährt die Policy den Roboter,
-die Bilder kommen aus der Aufnahme. Weil die Bilder dabei nicht auf den Arm reagieren, eignet
-sich diese Stufe zum Vergleich von Modellen, nicht für absolute Aussagen über die Anlage.
-
-% ------------------------------------------------------------------------------
-\section{Ausführung}
-\label{sec:m4-inferenz}
-
-Vor jeder Fahrt prüft die Ausführung, ob die Einstellungen mit der Aufnahme des Modells
-übereinstimmen. Danach wird der Greifer in seinen Startzustand gebracht, und der Arm fährt die
-Startstellung an. Anschließend läuft der Takt aus \cref{fig:m4-takt}.
-
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[pap]
-    \node[pap term] (s) {Takt $t$ (\SI{15}{\hertz})};
-    \node[pap proc=80mm, below=of s] (obs) {Beobachtung bilden: beide Kamerabilder und Zustand der
-      letzten zwei Takte};
-    \node[pap proc=80mm, below=of obs] (pol) {alle 2 Takte: neue Aktionsfolge vorhersagen
-      (eigener Thread, $\approx$\SI{77}{\milli\second})};
-    \node[pap proc=80mm, below=of pol] (mix) {alle Vorhersagen für Takt $t$ mitteln};
-    \node[pap proc=80mm, below=of mix] (lim) {Änderung auf \SI{0.8}{rad/s} begrenzen,\\
-      Ziel gegen Kollisionsmodell und Hülle der Demonstrationen prüfen};
-    \node[pap proc=80mm, below=of lim] (send) {4 interpolierte Sollwerte mit \SI{60}{\hertz} senden,\\
-      jeden Sollwert auf \SI{1.0}{rad/s} prüfen, Greiferbefehl bei Wechsel};
-    \node[pap dec, below=of send] (end) {Endstellung\\erreicht?};
-    \node[pap good, below=of end] (done) {Übergabe an Modul~2};
-    \node[pap bad, right=12mm of lim] (stop) {Stopp};
-    \draw[pap arr] (s) -- (obs);
-    \draw[pap arr] (obs) -- (pol);
-    \draw[pap arr] (pol) -- (mix);
-    \draw[pap arr] (mix) -- (lim);
-    \draw[pap arr] (lim) -- (send);
-    \draw[pap arr] (send) -- (end);
-    \draw[pap arr] (end) -- node[pap lbl, right] {ja} (done);
-    \draw[pap arr] (end.west) -| node[pap lbl, above, pos=0.25] {nein} ($(send.west)+(-8mm,0)$)
-      |- (s.west);
-    \draw[pap arr] (lim.east) -- node[pap lbl, above] {verletzt} (stop);
-    \draw[pap arr] (send.east) -| (stop.south);
-  \end{tikzpicture}
-  \caption{Ablauf eines Takts bei der Ausführung der Policy}
-  \label{fig:m4-takt}
-\end{figure}
-
-Eine Vorhersage mit zehn Entrauschungsschritten dauert etwa \SI{77}{\milli\second} und damit
-länger als ein Takt von \SI{67}{\milli\second}. Ein einzelner Durchlauf des U-Nets braucht nur
-\SI{5.5}{\milli\second}; die Zeit begrenzt der Aufwand für das Starten der Rechenaufträge auf der
-Grafikkarte. Die Vorhersage läuft deshalb in einem eigenen Thread, und der Sollwertstrom an den
-Roboter läuft ungestört weiter. Jede Vorhersage wird dem Takt zugeordnet, aus dem ihre Beobachtung
-stammt; Teile, die bei ihrem Eintreffen schon vorbei sind, verfallen. Reicht keine Vorhersage mehr
-bis zum aktuellen Takt, wird die Fahrt beendet.
-
-Weil alle zwei Takte neu vorhergesagt wird und jede Folge acht nutzbare Aktionen hat, liegen für
-einen Takt bis zu vier Vorhersagen vor. Ausgeführt wird ihr Mittelwert, angelehnt an Zhao et
-al.~\cite{zhao2023}, die die Vorhersagen exponentiell gewichten; hier sind alle Gewichte gleich. Das glättet den Übergang, wenn eine neue Vorhersage eintrifft.
-Varianten mit seltenerer Neuvorhersage oder stärkerer Gewichtung der neuesten Folge waren in der
-\ac{vm} in fast allen Kennzahlen schlechter. Zwischen zwei Takten werden je drei Zwischenwerte
-linear interpoliert und die Sollwerte mit \SI{60}{\hertz} über den Befehl \texttt{servo\_j} an die
-Steuerung gesendet; Aufnahme und Ausführung nutzen denselben Sollwertstrom.
-
-Die Fahrt gilt als beendet, wenn die Gelenke fünf Takte lang höchstens \SI{0.02}{rad} von der
-Endstellung der Aufnahme entfernt sind und der Greifer geschlossen ist. Die Stellung allein
-reicht nicht, weil der Arm auf dem Hin- und Rückweg dieselben Stellungen durchfahren kann.
-Abgebrochen wird nach dem \num{1.5}-Fachen der längsten Episode, bei einer verletzten
-Sicherheitsprüfung oder wenn keine Vorhersage mehr rechtzeitig vorliegt. Für Versuche gibt es
-einen Probegriff bei bekannter Lage: Ziele, die tiefer als ein einstellbarer Abstand über dem
-Bauteil liegen, werden abgelehnt. So lässt sich prüfen, wohin die Policy greifen würde, ohne dass
-sie auf das Bauteil oder den Tisch fährt.
-
-% ------------------------------------------------------------------------------
-\section{Sicherheitsmaßnahmen}
+\subsection{Sicherheit}
 \label{sec:m4-sicherheit}
 
-Eine programmierte Bahn lässt sich vor der Fahrt vollständig prüfen. Eine gelernte Policy erzeugt
-ihre Sollwerte dagegen erst während der Fahrt, und in Zuständen außerhalb der Trainingsdaten ist
-ihr Verhalten nicht vorhersagbar. Typische Fehlbilder aus den Versuchen sind ein Abtauchen in
-Richtung Tisch, Sprünge zwischen zwei Vorhersagen und ein Stehenbleiben an Haltepunkten; hinzu
-kommen technische Fehler wie ein eingefrorenes Kamerabild. Da NeuraPy keine frei definierbaren
-Schutzräume bietet, ergänzt Modul~4 die Schutzfunktionen des \ac{cobot}s um eine eigene,
-mehrstufige Sicherheitsschicht. Die ersten drei Stufen prüfen jeden Befehl, bevor er die Steuerung
-erreicht, die übrigen den tatsächlichen Zustand während der Fahrt:
+Eine gelernte Policy erzeugt ihre Sollwerte erst während der Fahrt. In unbekannten Zuständen ist
+ihr Verhalten nicht vorhersagbar. NeuraPy bietet keine frei definierbaren Schutzräume. Modul~4
+hat deshalb eine eigene Sicherheitsschicht zusätzlich zu den Schutzfunktionen der Steuerung. Sie
+prüft auf drei Ebenen:
+\begin{itemize}
+  \item \textbf{Jedes Ziel der Policy:} Die Gelenkgeschwindigkeit wird auf \SI{0.8}{rad/s}
+    begrenzt. Das Ziel wird gegen Tisch, Hindernisse und die Hülle der Demonstrationen geprüft.
+    Weil der Arm nachläuft (\cref{sec:m4-nachlauf}), wird zusätzlich das um einen Takt verlängerte
+    Ziel geprüft.
+  \item \textbf{Jeder gesendete \SI{60}{\hertz}-Sollwert:} Er muss innerhalb der Achsgrenzen
+    liegen, darf höchstens \SI{1.0}{rad/s} verlangen und höchstens \SI{0.35}{rad} von der
+    Iststellung entfernt sein.
+  \item \textbf{Während der Fahrt:} Ein eigener Thread liest alle \SI{50}{\milli\second} die
+    gemessene Stellung. Er stoppt bei eingefrorenem Bild, stehendem Arm oder fehlender Vorhersage.
+\end{itemize}
+Der Software-Stopp hält den Arm an der Anlage in \SI{96}{\milli\second} an. Der Not-Halt bleibt in
+Reichweite und Fahrten an der Anlage müssen ausdrücklich freigegeben werden. Mehrere Stufen kamen
+aus Befunden. Den Tisch im Kollisionsmodell gibt es seit der ersten Modellprüfung
+(\cref{sec:m4-modellpruefung}). Die Prüfung auf einen stehenden Arm kam dazu, weil der Not-Halt am
+Bedienhandgerät den Arm anhält, ohne dass \code{servo_j} einen Fehler meldet.
 
-\begin{description}
-  \item[Weiche Begrenzung] Die Änderung der Sollstellung je Takt wird auf eine
-    Gelenkgeschwindigkeit von \SI{0.8}{rad/s} begrenzt, die Richtung bleibt erhalten. Ohne diese
-    Stufe stoppte die harte Grenze eine sonst gute Fahrt, wenn beim Eintreffen einer verspäteten
-    Vorhersage der Mittelwert kurz sprang.
-  \item[Zielprüfung] Jedes Ziel wird vor dem Senden gegen Tisch, Sperrzonen und Hindernisse
-    geprüft, zusätzlich das um einen Takt verlängerte Ziel, damit auch der Nachlauf vor der Grenze
-    endet. Das Werkzeug muss außerdem innerhalb der erweiterten Hülle aller Demonstrationen
-    bleiben. Anlass war, dass eine Prüfung nur der gemessenen Stellung erst an der Grenze reagiert
-    und der Arm danach noch einige Millimeter nachlief.
-  \item[Harte Grenze] Jeder einzelne \SI{60}{\hertz}-Sollwert wird verworfen, wenn er nicht
-    endlich ist, außerhalb der Achsgrenzen liegt oder eine Gelenkgeschwindigkeit über
-    \SI{1.0}{rad/s} erfordert. Liegt die Sollstellung mehr als \SI{0.35}{rad} von der gemessenen
-    Stellung entfernt, wird ebenfalls nichts gesendet. In beiden Fällen stoppt der Roboter.
-  \item[Arbeitsraumüberwachung] Ein eigener Thread prüft alle \SI{50}{\milli\second} die
-    gemessene Stellung gegen dasselbe Kollisionsmodell, getrennt von der Vorhersage, damit eine
-    verzögerte Vorhersage den Stopp nicht verzögert.
-  \item[Bild, Arm, Vorhersage] Ist ein Kamerabild zwei Takte in Folge älter als
-    \SI{100}{\milli\second}, bewegt sich der Arm fünf Takte lang nicht, obwohl das Ziel entfernt
-    ist, oder liegt keine gültige Vorhersage vor, endet die Fahrt. Die Prüfung auf den stehenden
-    Arm entstand, weil der Not-Halt am Bedienhandgerät den Arm anhält, ohne dass
-    \texttt{servo\_j} einen Fehler meldet.
-  \item[Freigabe] Fahrten am realen Roboter erfordern eine ausdrückliche Bestätigung.
-\end{description}
-
-Der Software-Stopp hält den Arm nach Messungen an der Anlage innerhalb von
-\SI{96}{\milli\second} an. Er ersetzt keinen Not-Halt; der Hardware-Not-Halt bleibt bei allen
-Fahrten in Reichweite. Die Sicherheitsschicht erkennt nur, was sich im Kollisionsmodell abbilden
-lässt; ein Greifen neben das Bauteil oder ein Anstoßen des Bauteils innerhalb des erlaubten Raums
-verhindert sie nicht.
-
+\FloatBarrier
 % ------------------------------------------------------------------------------
-\section{Ausführungsart an der Anlage}
+\section{Von der Simulation über die VM zur Anlage}
+\label{sec:m4-stufen}
+
+Zu Beginn standen weder Roboter noch Kameras zur Verfügung. Bei Behavior Cloning ist zudem ein
+Fehler am teuersten, der erst nach der Aufnahme auffällt: Er entwertet den ganzen Datensatz. Roboter
+und Kameras werden deshalb nur über Schnittstellen angesprochen, für die es je einen Adapter für die
+Hardware und einen für die Simulation gibt (Ports und Adapter). Aufnahme, Training und Ausführung
+wissen nicht, gegen welchen sie laufen. Das entspricht den Betriebsstufen der übrigen Module
+(\cref{sec:teststrategie}).
+
+\subsection{Drei Stufen}
+\label{sec:m4-drei-stufen}
+
+Jede Stufe sichert einen anderen Teil ab (\cref{tab:m4-umgebungen}). Ein Ergebnis aus einer früheren
+Stufe ist keine Aussage über die Anlage, sondern die Voraussetzung dafür, dass sich der Gang an die
+Anlage lohnt.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Umgebungen und was sie absichern}
+  \label{tab:m4-umgebungen}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{30mm} X X@{}}
+    \toprule
+    Umgebung & sichert ab & sichert nicht ab \\
+    \midrule
+    eigene kinematische Simulation & ganze Kette, schneller als Echtzeit, mit gezielt eingestellten
+      Fehlern (Latenz, verlorene Bilder, Schutzstopp) & Geometrie der Anlage, Bilder, Steuerung \\ \trenn
+    \ac{vm} der Neura-Steuerung & Schnittstelle, Kinematik, Sollwertstrom, Bahnplanung mit den echten
+      Punkten & echte Bilder, Greifer, Mechanik \\ \trenn
+    reale Anlage & alles, insbesondere Kameras, Schwingungen und Greifen & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+In der \textbf{Simulation} lief die Kette zuerst vollständig, mit Platzhalterbildern. Die Policy fuhr
+alle zehn Testfahrten selbst und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre}. Zustand
+und Aktion passten also zusammen.
+
+In der \textbf{\ac{vm}} des Herstellers blieb die Policy in allen Fahrten an der Vorgreifposition stehen. Eine Gelenkfahrt
+endete dort im Stillstand und die folgende Linearfahrt begann aus dem Stillstand. Im Zustand war
+beides nicht zu unterscheiden. Daraus entstand das Überschleifen an Durchfahrpunkten
+(\cref{sec:m4-planer}).
+
+An der \textbf{Anlage} wurden die Adapter nach einer Abnahmeliste geprüft. Die Kinematik erwies sich
+als identisch mit der \ac{vm}. Zwei Befunde betrafen die Ausführung grundsätzlich, das Zittern und
+der Nachlauf (\cref{sec:m4-zittern}).
+
+\subsection{Prüfung von Modellen ohne Anlage}
+\label{sec:m4-replay}
+
+Anlagenzeit war knapp. Modelle wurden deshalb vorher offline und in der \ac{vm} verglichen. Offline
+gehen Bilder und Zustand einer Aufnahme Takt für Takt in die Policy. In der \ac{vm} fährt die Policy
+den virtuellen Roboter, die Bilder kommen aus einer Aufnahme und werden je Takt weitergeschaltet.
+
+Die \ac{vm} dient deshalb nur für Vergleiche zwischen Modellen und für Sicherheitsprüfungen, nicht für
+Aussagen zur absoluten Genauigkeit. Der Grund ist, dass die Bilder nicht auf den Arm reagieren: Weicht er
+ab, sieht die Policy trotzdem die Bilder der Aufnahme und korrigiert Abweichungen, die es nicht gibt.
+
+Auch die offline gemessene Genauigkeit sagt wenig: Nahe am Greifpunkt verrät der Zustand das Ziel
+bereits. An der Anlage gerät die Policy dagegen in Zustände, die sie selbst herbeigeführt hat und die
+in keiner Aufnahme vorkommen. Ab dem zweiten Datensatz wurden Modelle deshalb an der Anlage auf
+denselben Lagen verglichen (\cref{sec:m4-vergleich}).
+
+\FloatBarrier
+% ------------------------------------------------------------------------------
+\section{Problem 1: Zittern und Nachlauf}
 \label{sec:m4-zittern}
 
-In der \ac{vm} der Steuerung lief die Ausführung über \texttt{servo\_j} mit \SI{60}{\hertz}
-ruhig. Am realen Roboter zitterte der Arm dagegen deutlich; das Bauteil rutschte, und die
-Kamerastange schwang mit. Die Steuerung fährt jeden Sollwert an und wartet dann auf den nächsten,
-sodass bei \SI{60}{\hertz} eine treppenförmige Bewegung entsteht. Sie regt Arm und Aufbau bei
-\SIrange{7}{8}{\hertz} an (\cref{fig:m4-spektrum}); in der \ac{vm} fehlt die Mechanik, die diese
-Treppe in eine Schwingung umsetzt. Gemessen wurde die Schwingung mit dem Beschleunigungssensor
-eines Smartphones am Unterarm des Roboters.
+Das erste Problem an der Anlage betraf noch nicht die Policy, sondern die Art, wie Sollwerte an
+den Roboter gehen. Es musste vor der ersten echten Aufnahme gelöst sein, denn alles, was der Arm
+bei der Aufnahme tut, landet in Bild und Zustand und wird mitgelernt.
+
+\subsection{Befund}
+\label{sec:m4-zittern-befund}
+
+In der \ac{vm} lief die Aufnahme über \code{servo_j} mit \SI{60}{\hertz} ruhig. An der Anlage
+zitterte der Arm bei denselben Bahnen sichtbar und hörbar. Das Bauteil rutschte im Greifer und
+die Kamerastange schwang mit. Takt und Latenz wurden dabei eingehalten: Ein Aufruf von
+\code{servo_j} dauerte rund \SI{4.7}{\milli\second} und die Bahn lief in der geplanten Zeit. Ein
+langsameres Tempo des Planers half kaum. Davon zu unterscheiden ist ein früheres Ruckeln in
+der \ac{vm}. Dort kamen Sollwerte zu spät, weil der Rechner im Energiesparmodus gedrosselt lief.
+Mit voller Leistung war es verschwunden.
+
+\subsection{Ursache}
+\label{sec:m4-zittern-ursache}
+
+Die Policy und der Planer liefern Sollstellungen mit \SI{15}{\hertz}. Dazwischen werden je drei
+Zwischenwerte linear interpoliert und mit \SI{60}{\hertz} über \code{servo_j} gesendet. Die
+Steuerung ist für diesen Befehl aber auf einen Strom mit \SI{1}{\kilo\hertz} ausgelegt, wie er
+über die C++-Schnittstelle des Herstellers möglich ist. Bekommt sie nur alle
+\SI{16.7}{\milli\second} einen neuen Wert, fährt sie ihn an und wartet auf den nächsten. Aus einer
+glatten Bahn wird eine Treppe mit 60 Stufen je Sekunde und jede Stufe ist ein kleiner Stoß.
+
+Die Stöße regen Arm, Plattform und Aufbau in einer Eigenfrequenz bei \SIrange{7}{8}{\hertz} an
+(\cref{fig:m4-spektrum}). Gemessen wurde das mit dem Beschleunigungssensor eines Smartphones am
+Unterarm des Roboters (Gelenk~5), als Effektivwert der Beschleunigung oberhalb von \SI{5}{\hertz}.
+Aus den Gelenkwinkeln ist das Zittern nicht messbar, denn \ac{vm} und Anlage liefern über NeuraPy
+nur rund 50 neue Gelenkwerte je Sekunde. In der \ac{vm} fehlt außerdem die Mechanik, die die Treppe
+in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer zur Bahn
+(\SI{0.46}{\milli\metre}). Sie zeigt, dass das Stop-and-go bereits in der Steuerung entsteht.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{m4/03_handy_spektrum.png}
-  \caption[Spektrum der Beschleunigung am Unterarm je Ausführungsart]{Spektrum der
-  Beschleunigung am Unterarm je Fahrt. Rot: \texttt{servo\_j} mit \SI{60}{\hertz}; blau:
-  Varianten mit Interpolation in der Steuerung (\texttt{movelinear\_online}). Quelle:
-  Unterlagen Modul~4.}
+  \includegraphics[width=\textwidth]{m4/spektrum.pdf}
+  \caption[Spektrum der Beschleunigung am Unterarm]{Spektrum der Beschleunigung am Unterarm,
+  gemessen bei sechs Fahrten derselben Bahn. Fahrten 1 bis 5 (\enquote{online}) nutzen
+  \code{movelinear_online}, bei dem die Steuerung zwischen den Zielen selbst interpoliert. Tempo,
+  Beschl.\ und Vorlauf sind die eingestellten Faktoren für Geschwindigkeit und Beschleunigung der
+  Steuerung und die Zahl der vorab gesendeten Ziele. Fahrt 6 sendet mit \code{servo_j} und
+  \SI{60}{\hertz} bei Override 1. Ihre Spitze bei \SIrange{7}{8}{\hertz} ist das Zittern. Die
+  online-Fahrten zittern weniger, pulsieren aber im \SI{15}{\hertz}-Takt der Ziele.}
   \label{fig:m4-spektrum}
 \end{figure}
 
-Untersucht wurden mehrere Abhilfen. Eine höhere Sollwertrate schaffte der Rechner über NeuraPy
-nicht stabil, und ein Bahnpuffer der Steuerung war in der vorhandenen Version nicht verfügbar.
-Lässt man die Steuerung selbst zwischen Zielpunkten interpolieren (\texttt{movelinear\_online}),
-sinkt das Zittern deutlich, der Arm weicht aber in Kurven und Drehungen um bis zu
-\SI{49}{\milli\metre} von der geplanten Bahn ab und läuft bis zu \SI{0.79}{rad} hinterher. Das
-widerspricht den Datenpaaren aus \cref{sec:m4-daten}, bei denen Zustand und Sollstellung
-zueinander passen müssen, und die Schleppfehlerprüfung hätte jede Fahrt abgebrochen. Wird dagegen
-\texttt{servo\_j} beibehalten und der Override der Steuerung auf \num{0.5} gesetzt, führt die
-Steuerung die Sollwerte weicher nach. Die Schwingung lag damit bei
-\SIrange{0.19}{0.20}{\metre\per\second\squared} statt \SI{1.74}{\metre\per\second\squared},
-also auf dem Niveau eines Programms am Bedienhandgerät des Herstellers
-(\SIrange{0.16}{0.18}{\metre\per\second\squared}, \cref{fig:m4-h1}). Die Bahn wich um höchstens
-\SI{1.2}{\milli\metre} ab, und die Fahrzeit blieb gleich. Für Aufnahme und Ausführung wurde
-deshalb \texttt{servo\_j} mit Override \num{0.5} festgelegt.
+\subsection{Untersuchte Lösungen}
+\label{sec:m4-zittern-loesungen}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{m4/13_labortag16_h1.png}
-  \caption[Schwingung am Unterarm je Ausführungsart]{Schwingung am Unterarm über die ganze
-  Aufnahmebahn je Ausführungsart (Effektivwert der Beschleunigung oberhalb \SI{5}{\hertz}, ohne
-  Rauschen). Grau: Programm am Bedienhandgerät als Vergleich. Quelle: Unterlagen Modul~4.}
-  \label{fig:m4-h1}
-\end{figure}
-
-\todo[inline]{Jeremy: Override \num{0.5} mit dem Betreuer abstimmen (Sicherheitsthema) und
-hier vermerken.}
-
-% ------------------------------------------------------------------------------
-\section{Einbindung in das Gesamtsystem}
-\label{sec:m4-integration}
-
-Modul~4 ist mit der Schnittstelle \texttt{Grasper} in das System eingebunden
-(\cref{tab:modulschnittstellen}). Die Variante \texttt{BcGrasper} führt beim Greifen genau eine
-Fahrt der Policy aus. Weil LeRobot~0.6.1 Python~3.12 voraussetzt und seine Abhängigkeiten
-mit denen der Texterkennung von Modul~3 kollidieren, läuft die Policy in einer eigenen
-Python-Umgebung als Unterprozess. Der Nachteil ist eine Startzeit von einigen Sekunden je Fahrt,
-der Vorteil, dass keine der beiden Umgebungen auf Kompromissversionen festgelegt werden muss.
-
-Ein Greifvorgang mit Modul~4 läuft so ab:
-\begin{enumerate}
-  \item Die Objekterkennung gibt die Draufsichtkamera frei, damit Modul~4 sie als Szenenkamera
-        öffnen kann. Die Robotersteuerung von Modul~2 trennt ihre Verbindung zur Steuerung.
-  \item Der Unterprozess startet die Policy und fährt den Roboter über eine eigene Verbindung.
-        Bei Fahrten am realen Roboter wird die Freigabe aus dem Sicherheitsdialog des Ablaufs
-        übernommen (\cref{sec:int-fehler}).
-  \item Der Fortschritt wird aus der Ausgabe des Unterprozesses gelesen. Erreicht die Policy den
-        Übergabepunkt nicht oder dauert die Fahrt länger als \SI{300}{\second}, gilt das Greifen
-        als fehlgeschlagen, und der Ablauf geht in den Fehlerzustand.
-  \item Für das Ablegen verbindet sich Modul~2 wieder, setzt Werkzeug, Override und
-        Bewegungsprogramm auf seine eigenen Werte zurück und legt das Bauteil auf der
-        Prüfvorrichtung ab.
-\end{enumerate}
-
-Dass immer nur eine Seite den Roboter und die Draufsichtkamera benutzt, regelt die
-Bedienoberfläche (\cref{sec:int-gui}). Daneben enthält sie einen eigenen Reiter für Modul~4 mit
-den Bereichen Systemcheck, Aufnahme (Ablauftabelle mit Teachen, Tischpunkte,
-Kameraeinstellungen, Rauschen, Versatz und Objektlagen), Training und Betrieb (Fahrten mit
-Live-Ansicht und Probegriff).
-
-Die Versuche legen eine geänderte Aufteilung nahe: Die Policy übernimmt nur noch den Griff, und
-den Transport zum Übergabepunkt plant der Bahnplaner (\cref{sec:m4-ergebnisse}). Neue
-Aufnahmen enden deshalb mit dem Griff an einem gemeinsamen Endpunkt über der Tischmitte. Im Ablauf
-des Gesamtsystems ist diese Aufteilung noch nicht umgesetzt.
-
-% ------------------------------------------------------------------------------
-\section{Versuche und Ergebnisse}
-\label{sec:m4-ergebnisse}
-
-Die Versuche liefen in drei Umgebungen mit unterschiedlicher Aussagekraft: offline auf
-aufgezeichneten Episoden, in der \ac{vm} der Steuerung mit den Bildern einer Aufnahme und an der
-realen Anlage. Nur die Anlage koppelt die Bilder an die Bewegung zurück. Die Versuche bauen
-aufeinander auf; jeder Befund hat die Fragestellung des nächsten bestimmt. Zu jedem Versuch gibt
-es in den Unterlagen von Modul~4 ein Testprotokoll mit Rohdaten.
-
-\paragraph{Vorstudie zum eingespeisten Rauschen.} Ob sich das Rauschen lohnt, musste vor der
-ersten Aufnahme beantwortet werden, als noch keine Bilder verfügbar waren. Mit derselben Planungs-
-und Rauschkette wurde ein einfaches Netz ohne Bilder trainiert und in einer Simulation mit
-verschobenen Objektlagen und seitlichen Stößen von \SI{15}{\milli\metre} geprüft, je Variante fünf
-Trainingsläufe mit je 24 Objektlagen (\cref{tab:m4-rauschstudie}). Ohne Rauschen gelang ein
-Drittel der Fahrten, mit Rauschen rund neun von zehn. Die zufällige Stärke je Episode war bei
-Stößen am besten und erzeugte die ruhigsten Bewegungen. Weil die Studie ohne Bilder und mit einem
-anderen Netz arbeitet, ist das Ergebnis nur der Tendenz nach übertragbar.
+\Cref{tab:m4-zittern} fasst die Wege zusammen, die gemessen oder geprüft wurden. Wo ein Weg in
+\cref{fig:m4-spektrum} vorkommt, steht die Nummer der Fahrt in Klammern.
 
 \begin{table}[htbp]
   \centering
-  \caption[Vorstudie zum eingespeisten Rauschen]{Vorstudie zum eingespeisten Rauschen (ohne
-  Bilder). Erfolg: Greifen weniger als \SI{5}{\milli\metre} neben dem Greifpunkt und Übergabe mit
-  geschlossenem Greifer.}
-  \label{tab:m4-rauschstudie}
-  \begin{tabularx}{\textwidth}{@{}X r r r@{}}
+  \caption{Untersuchte Wege gegen das Zittern}
+  \label{tab:m4-zittern}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{42mm} X@{}}
     \toprule
-    Rauschen & Erfolg ungestört & Erfolg mit Stößen & Greiffehler \\
+    Weg & Ergebnis \\
     \midrule
-    ohne & \SI{32}{\percent} & \SI{12}{\percent} & \SI{3.4}{\milli\metre} \\
-    fest, \SI{15}{\milli\metre} / \ang{2.9} & \SI{90}{\percent} & \SI{92}{\percent} & \SI{0.6}{\milli\metre} \\
-    je Episode zufällig, 0--\SI{15}{\milli\metre} / 0--\ang{2.9} & \SI{92}{\percent} & \SI{93}{\percent} & \SI{0.5}{\milli\metre} \\
+    Ausgangslage: \code{servo_j}, \SI{60}{\hertz}, Override 1 (Fahrt 6) & deutliches
+      Zittern bei \SIrange{7}{8}{\hertz} \\ \trenn
+    Tempo des Planers senken & kaum Wirkung, die Stufen bleiben, nur kleiner \\ \trenn
+    \code{servo_j} mit 90 oder \SI{120}{\hertz} & Der Rechner schafft die Rate über NeuraPy
+      nicht (88 bzw.\ 246 Taktüberläufe, Bahn um \SIrange{25}{51}{\percent} gestreckt). \\ \trenn
+    Bahnpuffer der Steuerung (\code{move_trajectory}) & wäre glatt und bahntreu, fehlt aber in
+      der vorhandenen Steuerungsversion \\ \trenn
+    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern
+      \SI{-76}{\percent}, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
+      \SI{49}{\milli\metre} neben der Bahn. Jede Fahrt wäre an den Sicherheitsgrenzen abgebrochen. \\ \trenn
+    \SI{1}{\kilo\hertz} über die C++-Schnittstelle & die eigentliche Lösung des Herstellers, aber
+      nur unter Linux, mit eigenem Client und neuer Sicherheitslogik. Aufwand zu groß. \\ \trenn
+    \code{servo_j}, \SI{60}{\hertz}, Override \num{0.5} & so ruhig wie ein Programm am
+      Bedienhandgerät, Bahn höchstens \SI{1.2}{\milli\metre} daneben, konstanter Verzug von rund
+      \SI{0.09}{\second} \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Durchstich mit Platzhalterbildern.} Die ganze Kette aus Aufnahme, Export, Training
-und Ausführung wurde zuerst in einer eigenen Simulation und in der \ac{vm} erprobt, mit
-Platzhalterbildern ohne Bezug zur Szene. In der Simulation fuhr die Policy alle zehn Fahrten
-selbst und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre} (\cref{fig:m4-rollouts}). In
-der \ac{vm} blieb sie an der Vorgreifposition stehen, woraus das Überschleifen an
-Durchfahrpunkten entstand. Der Durchstich zeigte außerdem den Bildzähler als ungewollte
-Zeitinformation und die gezackten Folgen bei Rauschvorhersage (\cref{sec:m4-training}).
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern am stärksten senkte. Die
+Nachrechnung der Messfahrten zeigte aber den Preis: In den Drehabschnitten erreichte die Steuerung
+nur etwa \SI{30}{\percent} der erlaubten Drehgeschwindigkeit. Der Arm lief weit hinterher und
+kehrte in einem Fall \SI{27}{\milli\metre} über dem Greifpunkt um, ohne ihn erreicht zu haben.
+Für Behavior Cloning ist das grundsätzlich unbrauchbar, denn Zustand und Sollstellung eines
+Datenpaares müssen zueinander passen.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{m4/durchstich_sim_rollouts.png}
-  \caption[Zehn Fahrten der Policy in der Simulation]{Zehn Fahrten der Policy in der
-  Simulation mit Platzhalterbildern: Draufsicht (links) und Höhe des \ac{tcp} über der Zeit
-  (rechts). Blau gestrichelt die ideale Bahn der Aufzeichnung, grün die Fahrten der Policy.
-  Quelle: Unterlagen Modul~4.}
-  \label{fig:m4-rollouts}
-\end{figure}
+Gewählt wurde deshalb \code{servo_j} mit linearer Interpolation auf \SI{60}{\hertz} und Override
+\num{0.5}, gleich für Aufnahme und Ausführung. Die Schwingung sank damit von \SI{1.74}{} auf
+\SIrange{0.19}{0.20}{\metre\per\second\squared}, also auf das Niveau eines Programms am Bedienhandgerät. Die
+Bahn blieb auf \SI{1.2}{\milli\metre} genau und der Verzug ist konstant und damit lernbar.
 
-\paragraph{Datensätze an der Anlage.} Mit echten Bildern wurden an der Anlage über 900
-Demonstrationen aufgenommen, alle mit \texttt{servo\_j}, Override \num{0.5}, \SI{15}{\hertz} und
-beiden Kameras. Licht und Lage der Draufsichtkamera wurden zwischen den Sitzungen bewusst
-variiert. Grundlage der meisten Modelle ist ein Datensatz mit 602 Episoden aus 164 Objektlagen
-eines Bauteils (\cref{fig:m4-bilder}). Ein weiterer Tag mit 151 Episoden aus 50 Lagen diente als
-Testdatensatz; 20 dieser Lagen wurden als feste Testlagen aus allen Trainingsdaten herausgenommen.
+\subsection{Nachlauf: was er ist und warum er schadet}
+\label{sec:m4-nachlauf}
 
-\begin{figure}[htbp]
-  \centering
-  \begin{minipage}[b]{0.48\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{m4/policy_handgelenk.png}
-  \end{minipage}\hfill
-  \begin{minipage}[b]{0.48\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{m4/policy_szene.png}
-  \end{minipage}
-  \caption[Beobachtung der Policy]{Beobachtung der Policy: Handgelenkkamera (links) und
-  Szenenkamera (rechts) aus einer echten Aufnahme im Anflug auf das Bauteil, verkleinert
-  auf die Auflösung der Policy ($320 \times 240$~Pixel)}
-  \label{fig:m4-bilder}
-\end{figure}
+Nachlauf heißt, dass der Arm seiner Sollstellung zeitlich hinterherläuft. Er entsteht, weil die
+Steuerung die Sollwerte nicht sofort, sondern geglättet und mit begrenzter Beschleunigung
+umsetzt. Der Override bestimmt, wie stark:
+\begin{itemize}
+  \item \textbf{Override 1:} Verzug rund \SI{0.02}{\second}, aber Zittern.
+  \item \textbf{Override \num{0.5}:} konstanter Verzug rund \SI{0.09}{\second}, ruhig.
+  \item \textbf{Override \num{0.2}:} Die Steuerung begrenzt die Gelenkgeschwindigkeit unter die
+    geplante. Der Verzug wächst während der Fahrt immer weiter und der Arm lief in der \ac{vm}
+    \SIrange{4}{10}{\degree} hinterher. Das sieht ruhig aus, aber die Daten zeigen eine Bahn,
+    die nie gefahren wurde.
+\end{itemize}
 
-\paragraph{Modellprüfung in der VM.} Ein Modell auf den 602 Episoden lernte ohne Anzeichen von
-Überanpassung; der mittlere Gelenkfehler der Validierung betrug \SI{0.008}{rad}. Die offline
-gemessene Genauigkeit sagt aber wenig über neue Lagen, weil nahe am Greifpunkt bereits der
-Zustand das Ziel verrät. In der \ac{vm} mit allen 151 Episoden des Testtags lag die nächste
-Annäherung an den Greifpunkt im Median bei \SI{10.7}{\milli\metre}; \SI{49}{\percent} der Fahrten
-lagen innerhalb \SI{10}{\milli\metre} (\cref{fig:m4-replay}). Zwei Probleme fielen auf: In gut der
-Hälfte der Fahrten ging die Werkzeugspitze unter die Tischfläche, meist kurz nach dem Schließen
-beim Wegfahren, und ein Teil der Fahrten wurde im Transport von der harten Grenze abgebrochen.
-Daraufhin wurde der Tisch aus den Tischpunkten in das Kollisionsmodell aufgenommen. Die
-Schwingbahnen in der \ac{vm} stammen dabei überwiegend aus dem Testverfahren selbst, weil die
-Bilder die verrauschte Bahn der Aufnahme zeigen, der Arm aber woanders ist.
+\paragraph{Warum er schadet.} Die Policy lernt aus Paaren von Beobachtung und Aktion. Läuft der
+Arm hinterher, zeigt das Bild einen Arm, der woanders ist, als der Zustand der Aktion
+voraussetzt. Ein \emph{konstanter} Verzug ist harmlos, weil er in Aufnahme und Ausführung gleich
+ist und mitgelernt wird. Ein \emph{wachsender} Verzug zerstört die Zuordnung. Deshalb bestimmt der
+Planer das Tempo und nicht der Override. Override und Sollwertrate werden mit dem Modell gespeichert
+und bei der Ausführung erzwungen. Jede Aufnahme bricht ab, wenn der Arm vier Takte lang mehr als
+\SI{0.30}{rad} hinter der Sollstellung liegt.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{m4/replay_fehler_tisch.png}
-  \caption[VM-Test mit einem unbekannten Aufnahmetag]{VM-Test mit den 151 Episoden eines
-  Aufnahmetags, der nicht im Training war (Fahrten sortiert). Links der waagerechte Abstand zum
-  Greifpunkt beim Schließen, rechts der tiefste Punkt des \ac{tcp} über der Tischfläche. Quelle:
-  Unterlagen Modul~4.}
-  \label{fig:m4-replay}
-\end{figure}
+\paragraph{Nachlauf am Greifpunkt.} Auch beim Absenken auf das Bauteil läuft der Arm nach: Er
+bremst etwas später als geplant und kommt etwas tiefer an. Gemessen wurden beim Planer im
+Abstieg \SI{1.1}{\milli\metre} bei \SI{0.02}{\metre\per\second} und \SI{3.2}{\milli\metre} bei
+\SI{0.05}{\metre\per\second}. Auch das ist ein
+Grund für den langsameren Endanflug im zweiten Datensatz (\cref{sec:m4-standards}). Die
+Sicherheitsschicht berücksichtigt den Nachlauf, indem sie zusätzlich das um einen Takt verlängerte
+Ziel gegen den Tisch prüft. Nach einem abgelehnten Ziel war der Arm an der Anlage noch bis zu
+\SI{7.5}{\milli\metre} weitergelaufen.
 
-\paragraph{Varianten von Daten und Training.} Mit den 20 festen Testlagen wurden mehrere Varianten
-einzeln verglichen, jede mit genau einer Änderung gegenüber einer Basis
-(\cref{tab:m4-varianten}). Den Transport dem Planer zu überlassen und die Policy nur den Griff
-lernen zu lassen, senkte Tischfahrten und Abbrüche deutlich; ohne die Daten des Testtags war die
-Genauigkeit beim Schließen so gut wie beim bisherigen Modell, und die Abbrüche sanken von rund
-einem Drittel auf \SI{7}{\percent}. Alle Varianten mit den Daten des Testtags trafen dagegen
-schlechter, ohne dass sich in Bahnform, Rauschen, Synchronisation oder Kameralage eine Ursache
-fand; auffällig war nur deutlich mehr Tageslicht, und auch eine Helligkeits- und
-Farbaugmentierung änderte daran nichts. Um \ang{180} gedrehte Griffe zu entfernen, brachte
-keinen Gewinn.
+\paragraph{Ergebnis.} Mit der gewählten Ausführungsart liefen die Aufnahmen ohne Abbruch. Der Arm
+lag höchstens \SIrange{0.06}{0.10}{rad} hinter der Sollstellung. Alle Datensätze und Modelle
+dieses Kapitels verwenden \code{servo_j} mit \SI{60}{\hertz} und Override \num{0.5}.
+
+\FloatBarrier
+% ------------------------------------------------------------------------------
+\section{Problem 2: Der erste Datensatz bis C2}
+\label{sec:m4-datensatz1}
+
+\subsection{Erster Datensatz}
+\label{sec:m4-ds1}
+
+Mit der festgelegten Ausführungsart wurden an der Anlage die ersten Demonstrationen mit echten
+Bildern aufgenommen (\cref{tab:m4-ds1}). Licht (Deckenlicht an oder aus, Tageslicht) und Lage der Top-down-Kamera wurden zwischen den Sitzungen bewusst variiert. Der Endanflug lag bei
+\SI{0.05}{\metre\per\second}.
 
 \begin{table}[htbp]
   \centering
-  \caption[Ausgewählte Varianten in der VM]{Ausgewählte Varianten in der \ac{vm} (59 Fahrten je
-  Modell an den Testlagen). Annäherung: Median des kleinsten waagerechten Abstands zum Greifpunkt.}
-  \label{tab:m4-varianten}
+  \caption{Erster Datensatz}
+  \label{tab:m4-ds1}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l r X@{}}
+    \toprule
+    Aufnahme & Episoden & Bemerkung \\
+    \midrule
+    erste Sitzung & 167 & erstes Modell mit echten Bildern \\ \trenn
+    drei weitere Sitzungen & 602 & Grundlage der Modelle bis C3 (\num{82591} Takte, 164 Lagen) \\ \trenn
+    letzte Sitzung & 151 & 50 Lagen, davon 20 als feste Testlagen zurückgehalten \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Erste Modellprüfung}
+\label{sec:m4-modellpruefung}
+
+Das erste Modell auf den 602 Episoden lernte sauber. Der Validierungsverlust sank bis zum Schluss
+ohne Anzeichen von Überanpassung und der mittlere Gelenkfehler lag bei \SI{0.008}{rad}. In der
+\ac{vm} mit Bildwiedergabe traf es unbekannte Lagen in der Mitte des Arbeitsraums im Median auf
+\SI{15}{\milli\metre} (\SIrange{5}{22}{\milli\metre}). Am fernen Rand gab es reproduzierbare
+Fehlgriffe um mehrere Zentimeter.
+Zwei Befunde prägten das weitere Vorgehen:
+\begin{itemize}
+  \item 6 von 15 Fahrten gingen unter die Tischfläche. Der damalige Arbeitsraumschutz hätte keine
+    davon gestoppt. Der Tisch kam daraufhin in das Kollisionsmodell (\cref{sec:m4-sicherheit}).
+  \item Bei Bauteilen mit \SIrange{0}{90}{\degree} Drehung waren die Demonstrationen zur Hälfte um
+    \ang{180} gedreht gegriffen. Für ein Bild gibt es also zwei richtige Antworten
+    (\cref{sec:m4-dp,sec:m4-drehbias}).
+\end{itemize}
+
+Ein zweiter Test lief mit allen 151 Episoden der letzten Sitzung, die das Modell nie gesehen hatte.
+In der \ac{vm} näherte es sich dem Greifpunkt im Median auf \SI{10.7}{\milli\metre}. In 81 von 151
+Fahrten ging die Werkzeugspitze aber unter die Tischfläche, meist kurz \emph{nach} dem Schließen
+beim seitlichen Wegfahren. 22 Fahrten wurden im Transport von der Sicherheitsgrenze abgebrochen.
+
+\subsection{Nur bis zum Griff}
+\label{sec:m4-nur-griff}
+
+Die Fehler nach dem Schließen hatten eine erkennbare Ursache. Am Greifpunkt steht der Arm in den
+Demonstrationen \SI{0.5}{\second} still, während der Greifer schließt. In diesem Stillstand ist der
+Zustand fast gleich, die Aktion aber mal \enquote{bleiben} und mal \enquote{losfahren}. Die
+gemittelten Aktionsfolgen ergeben daraus eine Abkürzung schräg nach unten. Dazu kam, dass der
+Transport zur Prüfvorrichtung der unsicherste Teil der gelernten Bahn war. Für ihn braucht die
+Policy keine Bildinformation, denn der Weg ist immer derselbe.
+
+Mit den vorhandenen Daten wurden deshalb Exportvarianten trainiert, die sich in genau einer
+Änderung unterscheiden. Verglichen wurden sie in der \ac{vm} auf 20 festen Testlagen. Die wichtigste Variante ließ jede Episode drei
+Takte nach dem Schließbefehl enden. Den Transport übernimmt bei der Ausführung der Planer.
+\Cref{tab:m4-nur-griff} zeigt den Effekt. Weitere Varianten (kürzere Pause am Greifpunkt, nur eine
+Greifdrehung, Helligkeitsaugmentierung) brachten keinen vergleichbaren Gewinn. Auffällig war,
+dass alle Varianten mit den Daten der letzten Sitzung schlechter trafen als ohne. Die Ursache
+wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Variante war deshalb
+\enquote{nur bis Griff} ohne diese Sitzung: \textbf{C2}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Wirkung von \enquote{nur bis Griff} in der VM]{Wirkung von \enquote{nur bis Griff} in
+  der \acs{vm} (59 Fahrten je Modell auf festen Testlagen). Annäherung: kleinster waagerechter
+  Abstand zum Greifpunkt rund um das Schließen, Median.}
+  \label{tab:m4-nur-griff}
+  \small
   \begin{tabularx}{\textwidth}{@{}X r r r r@{}}
     \toprule
-    Modell & Annäherung & beim Schließen & unter Tisch & Abbruch \\
+    Modell & Annäherung & unter Tisch & Abbruch & Ende erreicht \\
     \midrule
-    bisheriges Modell (602 Episoden) & \SI{10.2}{\milli\metre} & \SI{18.6}{\milli\metre} & \SI{54}{\percent} & \SI{32}{\percent} \\
-    Basis mit Daten des Testtags & \SI{15.3}{\milli\metre} & \SI{28.4}{\milli\metre} & \SI{58}{\percent} & \SI{25}{\percent} \\
-    nur Griff, mit Daten des Testtags & \SI{17.5}{\milli\metre} & \SI{23.2}{\milli\metre} & \SI{36}{\percent} & \SI{14}{\percent} \\
-    nur Griff, ohne Daten des Testtags (C2) & \SI{15.5}{\milli\metre} & \SI{18.7}{\milli\metre} & \SI{47}{\percent} & \SI{7}{\percent} \\
+    A: ganze Episode, alle Daten & \SI{15.3}{mm} & \SI{58}{\percent} & \SI{25}{\percent} & \SI{64}{\percent} \\ \trenn
+    C: nur bis Griff, alle Daten & \SI{17.5}{mm} & \SI{36}{\percent} & \SI{14}{\percent} & \SI{85}{\percent} \\ \trenn
+    C2: nur bis Griff, ohne letzte Sitzung & \SI{15.5}{mm} & \SI{47}{\percent} & \SI{7}{\percent} & \SI{90}{\percent} \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Anlagentest.} Das Modell C2 wurde an der realen Anlage mit dem Probegriff an fünf
-Lagen geprüft. Die Policy fuhr selbst an und wurde kurz über dem Bauteil angehalten; aus dem Rest
-ihrer Vorhersage wurde bestimmt, wo sie gegriffen hätte. Der vorhergesagte Greifpunkt lag im
-Median \SI{8.7}{\milli\metre} daneben (\SIrange{1.0}{18.0}{\milli\metre}), 5 von 8 Probegriffen
-lagen innerhalb \SI{10}{\milli\metre}, und der Drehfehler lag meist unter \ang{5}. Das passt zum
-\ac{vm}-Test. \Cref{fig:m4-c2} zeigt, wo der Fehler entsteht: Bis zur Vorgreifposition folgt die
-Policy der senkrechten Bahn auf \SIrange{1}{7}{\milli\metre}; darunter zögert sie und driftet
-innerhalb weniger Takte \SIrange{10}{29}{\milli\metre} zur Seite. Genau diese Zustände kommen in
-den Demonstrationen nicht vor, weil dort der Trichter das Rauschen auf null gedämpft hat. Das war
-der Anlass für den gezielten Versatz im Anflug (\cref{sec:m4-versatz}). Ob die Policy selbst
-richtig schließt, blieb ungeprüft, weil jede Fahrt vor dem Schließen angehalten wurde.
+Seitdem greift die Policy nur noch und der Planer transportiert. Ohne den Transport sinken Tischfahrten und
+Abbrüche deutlich und fast alle Fahrten erreichen das Ende. Der zweite Datensatz bestätigte das
+(\cref{sec:m4-g2}).
+
+\subsection{C2 an der Anlage: der Fehler entsteht ganz unten}
+\label{sec:m4-c2-anlage}
+
+C2 war das erste Modell an der realen Anlage. Gemessen wurde mit einem Probegriff: Die Lage des
+Bauteils ist bekannt, die Policy fährt selbst an und wird kurz über dem Bauteil angehalten. Aus
+dem Rest ihrer Aktionsfolge wird bestimmt, wo sie gegriffen hätte. Danach greift der Planer und
+legt das Bauteil an eine neue Lage.
+
+Der vorhergesagte Greifpunkt lag im Median \SI{8.7}{\milli\metre} daneben
+(\SIrange{1.0}{18.0}{\milli\metre}). Damals galt ein Griff mit höchstens \SI{10}{\milli\metre}
+waagerechtem Abstand als Erfolg, das erreichten 5 von 8 Probegriffen. Gemessen am tatsächlichen
+Spiel von \SI{2.45}{\milli\metre} je Backe reicht das bei Weitem nicht. \Cref{fig:m4-c2-versatz}
+zeigt deshalb den Versatz quer zu den Backen und wo er entsteht. Bis \code{PRE_PICK},
+\SI{5}{\centi\metre} über dem Greifpunkt, ändert er sich nur langsam. Darunter zögert die Policy und
+driftet in vier von neun Fahrten innerhalb weniger Takte auf \SIrange{11}{23}{\milli\metre} zur
+Seite. Nur drei Fahrten stehen am Ende innerhalb des Spiels.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{m4/c2_versatz_hoehe.png}
-  \caption[Seitlicher Versatz über der Höhe im Anlagentest]{Waagerechter Abstand des
-  gemessenen \ac{tcp} zum Greifpunkt über der Höhe, je Fahrt im Anlagentest (Farbe: Lage,
-  Punkt: Stopp). Quelle: Unterlagen Modul~4.}
-  \label{fig:m4-c2}
+  \includegraphics[width=\textwidth]{m4/c2_quer_hoehe.pdf}
+  \caption[Versatz quer zu den Backen über der Höhe, C2 an der Anlage]{Versatz des gemessenen
+  \acs{tcp} quer zu den Backen über der Höhe, je Fahrt mit C2 an der Anlage (9 Fahrten auf 5
+  Lagen, Punkt: Halt der Fahrt). Im grünen Band setzt keine Backe auf.}
+  \label{fig:m4-c2-versatz}
 \end{figure}
 
-\paragraph{Kameralage und Drehung.} Offline wurden die Bilder gezielt gestört: Eine Verschiebung
-der Draufsicht um \SI{10}{Pixel}, was einem um etwa \SI{3}{\centi\metre} verschobenen Bauteil
-entspricht, änderte die Vorhersage nur um \SIrange{0.6}{1.5}{\milli\metre}. Die Draufsicht wird vor
-allem im Anflug gebraucht, am Griff zählt die Handgelenkkamera. Offline liegt die Vorhersage in den
-letzten \SI{20}{\milli\metre} auch an einem neuen Tag nur gut \SI{2}{\milli\metre} von der Aufnahme
-entfernt; die \SI{8.7}{\milli\metre} an der Anlage entstehen also im geschlossenen Kreis, in
-Zuständen, die die Policy selbst herbeiführt. Eine Entzerrung der Draufsicht lohnt sich damit
-nicht. Bei Lagen, die eine Drehung in die eine Richtung verlangen, drehte die Policy an der Anlage
-im Median \ang{31} zu wenig, in die andere Richtung nur \ang{3}. Ursache war zum einen die
-einseitige Verteilung der Drehungen in den Demonstrationen (\SI{62}{\percent} gegenüber
-\SI{25}{\percent}), zum anderen, dass unterhalb der Anflugposition keine Demonstration mehr dreht
-und die Policy fehlende Drehung dort nicht nachholt.
+Genau diese Zustände kommen in den Demonstrationen nicht vor, denn dort hat der Trichter das
+Rauschen auf den letzten Zentimetern auf null gedämpft (\cref{sec:m4-rauschen}). Offline lag die
+Vorhersage in den letzten \SI{20}{\milli\metre} auch an einem neuen Tag nur
+\SIrange{2.2}{2.4}{\milli\metre} von der Aufnahme entfernt. Die Abweichung an der Anlage entsteht
+also nicht durch ein anders aussehendes Bild. Sie entsteht im geschlossenen Kreis, in Zuständen, die
+die Policy selbst herbeiführt. Daraus
+folgten der gezielte Versatz im Anflug für die nächste Aufnahme (\cref{sec:m4-rauschen}) und später
+\ac{dagger} (\cref{sec:m4-dagger}).
 
-\paragraph{Folgerungen.} Aus den Versuchen wurden die Standards für einen neuen Datensatz
-abgeleitet: Drehung der Lagen um die Startstellung verteilt, langsamerer Endanflug, gezielter
-Versatz im Anflug, Kameralicht und fester Weißabgleich, erste Lage aus Modul~1 und Aufnahme nur bis
-zum Griff.
+\subsection{Falsche Drehung und Gewichtung}
+\label{sec:m4-drehbias}
 
-\todo[inline]{Jeremy: Ergebnisse mit dem neuen Datensatz, den Gegenversuch an der Anlage und
-gegebenenfalls DAgger ergänzen.}
+An der Anlage zeigte C2 einen zweiten Fehler, diesmal bei der Drehung des Greifers. Zwischen
+Startstellung und Griff muss sich das Werkzeug je nach Lage des Bauteils um die Hochachse drehen,
+mal in die eine Richtung (im Folgenden \emph{plus}) und mal in die andere (\emph{minus}). Bei Lagen,
+die eine Drehung nach minus verlangten, drehte C2 im Median \ang{31} zu wenig. Bei Plus-Lagen fehlten
+nur \ang{3}.
 
+Die Ursache lag in den Demonstrationen. \SI{62}{\percent} von ihnen verlangten eine Plus-Drehung,
+nur \SI{25}{\percent} eine Minus-Drehung (\cref{fig:m4-drehbias}). Die Policy hatte also weit häufiger
+gesehen, wie nach plus gedreht wird. Nach minus drehte sie zu zaghaft. Entstanden war diese
+Schieflage bei der automatischen Lagenwahl. Die Drehung neuer Lagen wurde gleichmäßig um die Drehung
+der \emph{geteachten} Lage verteilt. Diese war gegenüber der Startstellung der Policy aber selbst
+schon nach plus gedreht. Gemessen an der Startstellung, von der aus die Policy dreht, überwogen
+deshalb die Plus-Lagen. Richtig wäre eine Verteilung um die Startstellung gewesen.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\textwidth]{m4/drehbias_verteilung.png}
+  \caption[Verteilung der Drehungen im ersten Datensatz]{Verteilung der nötigen Drehung zwischen
+  Start und Griff in den 602 Demonstrationen des ersten Datensatzes.}
+  \label{fig:m4-drehbias}
+\end{figure}
+
+Mit denselben Daten wurden zwei Gegenmaßnahmen trainiert. \textbf{C3} zieht Minus-Episoden im
+Training \num{2.83}-mal häufiger (Gewichtung). \textbf{C3a} lässt 238 Plus-Episoden weg
+(Ausdünnen). Gewichten wirkte besser: C3 wollte bei Minus-Lagen im Median \ang{15} mehr drehen,
+C3a nur \ang{9}. C3a verlor zudem durch die fehlenden Daten an Genauigkeit. Der Bias erklärte aber
+nur einen Teil des Fehlers. Die ganze Drehung geschieht in der Gelenkfahrt bis \code{ANFLUG}.
+Darunter dreht keine Demonstration mehr und die Policy holt fehlende Drehung dort nicht nach. Keiner
+der Tests ohne Anlage konnte den Drehfehler vorhersagen.
+
+Für den nächsten Datensatz wurde die Drehung deshalb um die Startstellung verteilt und im Anflug wurden
+gezielte Drehversätze eingespielt. Gewichten hilft bei alten Daten, ersetzt aber fehlende Beispiele nicht.
+
+\subsection{Zu dunkle Bilder}
+\label{sec:m4-licht}
+
+Das Objektiv der Handgelenkkamera ist auf Schärfentiefe ausgelegt und lässt wenig Licht durch
+(\cref{sec:m4-kameras}). Kurz vor dem Greifen schatten Arm und Greifer zusätzlich das Deckenlicht ab.
+Die Bilder waren deshalb genau dort dunkel und verrauscht, wo die Handgelenkkamera am wichtigsten
+ist. Wie wichtig sie dort ist, zeigt ein Ausblendversuch: Bei ausgeblendeter Handgelenkkamera
+änderte sich die Vorhersage am Griff um bis zu \SI{18}{\milli\metre}, bei ausgeblendeter Draufsicht
+dagegen vor allem im Anflug.
+
+Seit dem zweiten Datensatz sitzen deshalb zwei kleine LED-Leuchten links und rechts neben dem
+Objektiv der Handgelenkkamera (\cref{fig:m4-leuchten}). Über alle Bilder
+stieg die mittlere Helligkeit damit von 15 auf 33 von 255 und die Streuung der Grauwerte als Maß
+für den Kontrast von 19 auf 34. Am Greifpunkt ist der Unterschied am größten
+(\cref{fig:m4-licht}). Die Leuchten sind eine der Änderungen, die einen neuen Datensatz nötig machten,
+denn mit Licht sehen die Bilder anders aus als alle bisherigen.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.33\textwidth]{m4/greifer_leuchten.jpg}
+  \caption[Greifer mit Handgelenkkamera und Leuchten]{Greifer mit Handgelenkkamera. Die beiden
+  Leuchten sitzen links und rechts neben dem Objektiv und strahlen nach unten zwischen die Backen.}
+  \label{fig:m4-leuchten}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{m4/licht_vergleich.png}
+  \caption[Handgelenkbild am Greifpunkt ohne und mit Leuchten]{Bild der Handgelenkkamera im Moment
+  des Schließens, links aus dem ersten Datensatz ohne Leuchten, rechts aus dem zweiten mit Leuchten
+  (unbearbeitet, wie es die Policy sieht).}
+  \label{fig:m4-licht}
+\end{figure}
+
+\FloatBarrier
+% ------------------------------------------------------------------------------
+\section{Problem 3: Zweiter Datensatz, Pendeln und DAgger}
+\label{sec:m4-datensatz2}
+
+\subsection{Neue Standards für die Aufnahme}
+\label{sec:m4-standards}
+
+Aus den Befunden mit dem ersten Datensatz wurden Standards für einen neuen Datensatz abgeleitet.
+Weil sich damit Licht und Tempo ändern und die Policy beides mitlernt, ließen sich die neuen Daten
+nicht mit den alten mischen. Es wurde deshalb ein vollständig neuer Datensatz aufgenommen:
+\begin{itemize}
+  \item Drehung neuer Lagen um die Startstellung verteilt (\cref{sec:m4-drehbias}),
+  \item gezielter Versatz und Drehversatz im Anflug (\cref{sec:m4-rauschen,sec:m4-c2-anlage}),
+  \item Leuchten an der Handgelenkkamera, Weißabgleich fest (\cref{sec:m4-licht}),
+  \item Aufnahme nur bis zum Griff, danach zu einem gemeinsamen Endpunkt über der Tischmitte statt
+    zur Prüfvorrichtung (\cref{sec:m4-nur-griff}),
+  \item Endanflug \SI{0.02}{} statt \SI{0.05}{\metre\per\second}.
+\end{itemize}
+
+Der langsamere Endanflug beruht auf einer \emph{Annahme}: Er liefert mehr und weniger verwischte Bilder
+unmittelbar über dem Bauteil und weniger Nachlauf beim Abstieg (\cref{sec:m4-nachlauf}). Gemessen wurde nur
+der Nachlauf, ein Vergleich mehrerer Geschwindigkeiten war in der verfügbaren Zeit nicht möglich.
+
+Der zweite Datensatz umfasst 399 Episoden aus einer ersten und 180 aus einer zweiten Sitzung mit
+denselben Einstellungen. Eine kurze Testaufnahme mit \SI{0.03}{\metre\per\second} ging nicht in das
+Training ein.
+
+\subsection{Modelle G und G2, Lernkurve}
+\label{sec:m4-g2}
+
+Auf den ersten 399 Episoden wurden \textbf{G} (ganze Episoden) und \textbf{G2} (nur bis Griff)
+trainiert. Auf denselben 39 Validierungsfahrten in der \ac{vm} bestätigte sich
+\cref{sec:m4-nur-griff}: Die Annäherung an den Greifpunkt sank von \SI{19.6}{} auf
+\SI{14.2}{\milli\metre} und der Anteil innerhalb \SI{10}{\milli\metre} stieg von \SI{10}{} auf
+\SI{44}{\percent}.
+
+Ein neues Problem kam vom Drehversatz im Anflug. In diesen Episoden ist das Werkzeug absichtlich
+verdreht, die gespeicherte Aktion zeigt aber schon auf die ideale, unverdrehte Bahn. Am letzten
+Handgelenk (Gelenk~6) liegen Iststellung und Aktion dadurch bis zu \SI{0.5}{rad} auseinander. Die
+Policy lernt solche großen Schritte als normale Aktion. Bei der Ausführung lehnt die
+Sicherheitsschicht aber jedes Ziel ab, das mehr als \SI{0.35}{rad} von der Iststellung entfernt ist
+(\cref{sec:m4-sicherheit}). Der Drehversatz wurde deshalb nicht mehr sprunghaft, sondern geglättet auf-
+und abgebaut. Die großen Schritte wurden dadurch seltener, verschwanden aber nicht ganz.
+
+Offen war, ob rund 400 Episoden für eine gute Policy schon reichen. Dafür wurde eine Lernkurve
+aufgenommen. Zusätzlich zu G2 wurden zwei Modelle auf nur 50 und \SI{75}{\percent} der
+Trainingslagen trainiert und auf denselben Validierungsfahrten verglichen (\cref{tab:m4-lernkurve}).
+Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. Sie
+flachte aber nicht ab: Der Anteil der Fahrten innerhalb \SI{10}{\milli\metre} stieg von 75 auf
+\SI{100}{\percent} der Daten sogar stärker als von 50 auf \SI{75}{\percent}. Den größten Gewinn hatten die Fahrten mit Versatz, denn
+Korrekturen brauchen mehr Beispiele als die gerade Anfahrt. Deshalb wurde der Datensatz um 180
+Episoden erweitert. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist nicht
+belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreicht war.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Lernkurve auf dem zweiten Datensatz]{Lernkurve auf dem zweiten Datensatz (\acs{vm},
+  39 Validierungsfahrten, Annäherung als Median)}
+  \label{tab:m4-lernkurve}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    Trainingsdaten & Episoden & Gelenkfehler Val. & Annäherung & $\le$ \SI{10}{mm} \\
+    \midrule
+    \SI{50}{\percent} & 179 & \SI{0.0090}{rad} & \SI{23.2}{mm} & \SI{7}{\percent} \\
+    \SI{75}{\percent} & 272 & \SI{0.0069}{rad} & \SI{16.8}{mm} & \SI{21}{\percent} \\
+    \SI{100}{\percent} (G2) & 360 & \SI{0.0058}{rad} & \SI{14.2}{mm} & \SI{44}{\percent} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Vergleich an der Anlage}
+\label{sec:m4-vergleich}
+
+Ab hier wurden Modelle direkt an der Anlage verglichen. Ein eigener Reiter der Oberfläche
+(\cref{sec:m4-oberflaeche}) legt das Bauteil automatisch auf ein Raster von Lagen und lässt auf jeder
+Lage jedes Modell einmal fahren, unter gleichem Licht in derselben Sitzung (\cref{fig:m4-raster}). Die
+Lage ist bekannt und die Policy wird \SI{1}{\milli\metre} über der Oberkante angehalten. Bewertet
+wird mit der Griffprüfung aus \cref{sec:m4-aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen
+hätte.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{m4/gui_raster.png}
+  \caption[Lagenraster im Reiter Vergleich]{Draufsicht im Reiter Vergleich während einer
+  Versuchsreihe mit 50 Lagen, Roboter unten. Die Lagen sind in der Reihenfolge nummeriert, in der
+  sie abgefahren werden, der Strich zeigt die Richtung der Backen. Grau: schon gefahren, blau:
+  aktuelle Lage, gestrichelt: noch geplant. Violett: Greiflagen im Training von G2b (dunkler = mehr
+  Episoden). Grüne Nummer: Lage liegt im Bereich der Trainingsdaten.}
+  \label{fig:m4-raster}
+\end{figure}
+
+\subsection{Pendeln und Glättung}
+\label{sec:m4-pendeln}
+
+An der Anlage ruckelte der Arm sichtbar, vor allem über dem Bauteil. Schon innerhalb einer
+Aktionsfolge sind die Sollwerte nicht ganz glatt und jede neue Vorhersage weicht etwas von der
+vorigen ab. Das Mitteln dämpft das, beseitigt es aber nicht. Der Arm folgt den Sprüngen, die Bilder
+wackeln und die Policy reagiert auf das Wackeln. Der gesendete Sollwert läuft deshalb über einen
+Tiefpass erster Ordnung:
+\begin{equation}
+  q^{\text{send}}_t = a \, q^{\text{Ziel}}_t + (1 - a) \, q^{\text{send}}_{t-1}, \qquad 0 < a \le 1 .
+  \label{eq:m4-tiefpass}
+\end{equation}
+Bei Fahrten desselben Modells an der Anlage sank das Ruckeln (Median der zweiten Differenz der
+\ac{tcp}-Position je Takt) von \SI{3.22}{\milli\metre} ohne Glättung auf \SI{1.49}{\milli\metre}
+mit $a = \num{0.5}$ und \SIrange{1.00}{1.19}{\milli\metre} mit $a = \num{0.25}$
+(\cref{fig:m4-glaettung}).
+
+Gewählt wurde $a = \num{0.5}$. Das halbiert das Ruckeln. Eine stärkere Glättung bringt nur noch wenig,
+erhöht aber den Nachlauf weiter, sodass Bild und Zustand schlechter zur Aktion passen
+(\cref{sec:m4-nachlauf}). Die Wirkung auf die Griffe zeigt \cref{sec:m4-stufen-glaettung}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{m4/seitenansicht_vergleich_glaettung.png}
+  \caption[Fahrten mit und ohne Glättung]{Seitenansicht echter Fahrten über dem Bauteil ohne
+  Glättung, mit $a = \num{0.5}$ und mit $a = \num{0.25}$}
+  \label{fig:m4-glaettung}
+\end{figure}
+
+\subsection{DAgger}
+\label{sec:m4-dagger}
+
+Die Policy korrigierte auf den letzten Zentimetern kaum, weil die Daten dort keine Korrekturen
+enthalten. \ac{dagger} sollte sie nachliefern (\cref{sec:m4-bc}). Die Policy fährt selbst an und hält in
+einer einstellbaren Höhe über dem Bauteil. Dann übernimmt der Planer als Experte: Er korrigiert in
+dieser Höhe Lage und Drehung auf den bekannten Greifpunkt, senkt ab, greift und legt um. Für den
+Teil, den die Policy gefahren ist, werden die Aktionen auf die ideale Bahn umgeschrieben. So zeigen
+sie, wohin die Policy hätte fahren sollen.
+
+\paragraph{Zwei Runden.} DAgger lief in zwei Runden, die sich vor allem in der Höhe der Übernahme
+unterscheiden (\cref{tab:m4-dagger}). In \textbf{Runde~1} übernahm der Experte schon rund
+\SI{19}{\milli\metre} über dem Greifpunkt. 40 dieser Fahrten kamen zusammen mit den 180 neuen
+Demonstrationen in \textbf{G2b} (619 Episoden). In \textbf{Runde~2} übernahm er erst rund
+\SI{10}{\milli\metre} über dem Greifpunkt, etwa \SI{3}{\milli\metre} über der Oberkante. Gefahren
+wurde Runde~2 einmal mit G2 und einmal mit G2b. Beide Modelle wurden anschließend mit den neuen
+Fahrten 3000 Schritte nachtrainiert (\textbf{G2-D}, \textbf{G2b-D}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Zwei DAgger-Runden und ihr Ergebnis]{Zwei DAgger-Runden und ihr Ergebnis. Übernahme:
+  Höhe über dem Greifpunkt, ab der der Experte fährt. Korrektur: waagerechter Weg des Experten nach
+  der Übernahme (Median). Griffe: Vergleich auf 15 Lagen, je Modell eine Fahrt, Kriterien wie in
+  \cref{sec:m4-aufgabe}.}
+  \label{tab:m4-dagger}
+  \small
+  \begin{tabularx}{\textwidth}{@{}X r r r l r@{}}
+    \toprule
+    Runde, gefahren mit & Fahrten & Übernahme & Korrektur & Modell & Griffe frei / streng \\
+    \midrule
+    Runde 1, G2 & 40 & \SI{\approx 19}{mm} & \SI{2.9}{mm} & G2b & 11 / 10 \\
+    Runde 2, G2 & 50 & \SI{\approx 10}{mm} & \SI{3.2}{mm} & G2-D & 9 / 4 \\
+    Runde 2, G2b & 50 & \SI{\approx 10}{mm} & \SI{2.0}{mm} & G2b-D & 8 / 7 \\
+    \midrule
+    zum Vergleich ohne DAgger & & & & G2 & 8 / 3 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Runde~2 brachte keinen Gewinn. G2-D griff quer etwas genauer, pendelte dafür in allen Höhen etwa
+doppelt so weit seitlich und brauchte rund 30 Takte mehr. G2b-D war eher schlechter als G2b und
+zögerte länger. Die späte Übernahme bringt der Policy bei, kurz vor dem Bauteil seitlich
+nachzusetzen. Mit einem unsicheren Bild wird daraus ein Hin und Her. Außerdem griff G2b bereits
+recht genau. Die Hälfte seiner DAgger-Fahrten wäre auch ohne Experten gelungen und
+\SI{40}{\percent} der Korrekturen waren kleiner als \SI{1.5}{\milli\metre}. Viel Neues enthielten
+diese Fahrten für die Policy nicht.
+
+\subsection{Datenmenge oder DAgger?}
+\label{sec:m4-g2c}
+
+G2b unterscheidet sich von G2 in zwei Dingen zugleich: 180 Demonstrationen mehr und 40
+DAgger-Episoden. Um beides zu trennen, wurde \textbf{G2c} trainiert, mit denselben 579
+Demonstrationen wie G2b, aber ohne DAgger. Auf 50 Lagen griff G2c in 30 Fällen frei, G2b in 33.
+Paarweise gewann G2b 9 Lagen und verlor 6. Das liegt in der Streuung. Der Gewinn von G2 zu G2b kommt
+also eher von den zusätzlichen Demonstrationen als von DAgger.
+
+Echte Griffe von G2b bis ganz nach unten zeigten, wo die verbleibenden Fehler entstehen. Unterhalb
+der Oberkante machte die Policy in drei bis fünf Takten seitliche Sprünge von
+\SIrange{4}{10}{\milli\metre}. Gleichzeitig stieg die Streuung der überlappenden Vorhersagen von etwa
+\SI{0.005}{} auf \SIrange{0.02}{0.1}{rad}. Diesen Bereich sieht weder ein Probegriff noch eine
+DAgger-Fahrt, weil beide darüber anhalten. DAgger konnte ihn deshalb nicht verbessern. Die letzten
+Millimeter bleiben ohne Korrekturbeispiele. Daraus folgte der geplante Endabstieg
+(\cref{sec:m4-endabstieg}).
+
+\FloatBarrier
+% ------------------------------------------------------------------------------
+\section{Ergebnis: Greifgenauigkeit}
+\label{sec:m4-genauigkeit}
+
+Alle Zahlen dieses Abschnitts sind aus den gespeicherten Fahrten einheitlich nachgerechnet.
+
+\subsection{Messmethode}
+\label{sec:m4-messmethode}
+
+Grundlage sind 405 Vergleichsfahrten an der Anlage mit bekannter Lage (\cref{sec:m4-vergleich}). Die
+Hauptmessung ist ein Vergleich auf 50 Lagen, auf denen G2c und G2b in derselben Sitzung je einmal
+fuhren, mit Glättung $a = \num{0.5}$. Bewertet wird die Stelle, an der die Policy nach dem Rest ihrer
+Aktionsfolge geschlossen hätte, mit den Kriterien \emph{frei} und \emph{streng} aus
+\cref{sec:m4-aufgabe}. Für Anteile ist der 95-\%-Vertrauensbereich nach Wilson angegeben. Bei 50 Fahrten
+ist er etwa $\pm 13$ Prozentpunkte breit. Die Griffprüfung der Software hatte ihr Erfolgskriterium im
+Lauf des Projekts geändert. Damit die Zahlen vergleichbar sind, verwendet dieses Kapitel überall die
+beiden festen Kriterien.
+
+\subsection{Stufe für Stufe}
+\label{sec:m4-genauigkeit-stufen}
+
+\subsubsection{Glättung}
+\label{sec:m4-stufen-glaettung}
+
+Ohne Glättung gibt es nur 19 Vergleichsfahrten auf 10 Lagen. Sie wurden zudem schon
+\SI{17}{\milli\metre} über der Oberkante angehalten. Fair verglichen wird deshalb an derselben Stelle
+der Bahn, \SI{20}{\milli\metre} über der Oberkante, auf denselben Paaren aus Lage und Modell. Von dort
+senkrecht abgesenkt entstünde ohne Glättung in 4 von 19 Fällen ein freier Griff (\SI{21}{\percent}),
+mit Glättung in 11 von 19 (\SI{58}{\percent}). Die Richtung ist eindeutig, die Größe des Gewinns
+wegen der kleinen Stichprobe nicht.
+
+\subsubsection{Mehr Daten und DAgger}
+
+Lässt man die Policy bis zum Griff fahren, greift G2c in \SI{60}{\percent} der Lagen frei, G2b in
+\SI{66}{\percent} (\cref{tab:m4-stufen,fig:m4-greif-stufen}). Der Unterschied liegt in der Streuung
+(\cref{sec:m4-g2c}). Nach dem strengen Kriterium sind es \SI{46}{} und \SI{50}{\percent}. Ein Teil der
+freien Griffe ist also knapp.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Greifgenauigkeit Stufe für Stufe]{Greifgenauigkeit Stufe für Stufe (50 Lagen, je Modell
+  eine Fahrt, Glättung $a = \num{0.5}$, in Klammern der 95-\%-Bereich)}
+  \label{tab:m4-stufen}
+  \small
+  \begin{tabularx}{\textwidth}{@{}X r r@{}}
+    \toprule
+    Stufe & frei & streng \\
+    \midrule
+    G2c (ohne DAgger), Policy bis zum Griff & \SI{60}{\percent} (46--72) & \SI{46}{\percent} \\
+    G2b (mit DAgger), Policy bis zum Griff & \SI{66}{\percent} (52--78) & \SI{50}{\percent} \\
+    G2b + Endabstieg ab \SI{12}{mm} & \SI{88}{\percent} (76--94) & \SI{72}{\percent} \\
+    G2b + Endabstieg ab \SI{20}{mm} & \SI{86}{\percent} (74--93) & \SI{78}{\percent} \\
+    G2c + Endabstieg ab 12 / \SI{20}{mm} & 76 / \SI{80}{\percent} & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{m4/greif_stufen.pdf}
+  \caption[Greifgenauigkeit Stufe für Stufe]{Anteil der Griffe auf 50 Lagen, Fehlerbalken:
+  95-\%-Bereich}
+  \label{fig:m4-greif-stufen}
+\end{figure}
+
+\subsection{Geplanter Endabstieg}
+\label{sec:m4-endabstieg}
+
+Die Policy ist bis etwa \SIrange{10}{15}{\milli\metre} über der Oberkante zuverlässig und springt
+darunter zwischen Lösungen (\cref{sec:m4-g2c}). Beim geplanten Endabstieg führt sie deshalb nur bis in
+eine Höhe $h$ über der Oberkante. Dann senkt der Planer senkrecht auf die Greifhöhe ab und schließt.
+Lage und Drehung bestimmt allein die Policy. Der Planer braucht nur die Tischhöhe aus den
+Tischpunkten und keine Objektlage. Die Wirkung lässt sich aus den Vergleichsfahrten nachrechnen: Für
+jede Fahrt wird die Lage des \ac{tcp} in der Höhe $h$ genommen und geprüft, ob ein senkrechter
+Abstieg von dort gelänge. \Cref{fig:m4-greif-hoehe} zeigt das Ergebnis.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{m4/greif_hoehe.pdf}
+  \caption[Griffe über der Starthöhe des Endabstiegs]{Anteil freier Griffe über der Starthöhe des
+  geplanten Endabstiegs (50 Lagen), gestrichelt: Policy bis zum Griff}
+  \label{fig:m4-greif-hoehe}
+\end{figure}
+
+Mit Endabstieg ab \SIrange{10}{20}{\milli\metre} greift G2b in \SIrange{84}{88}{\percent} der Lagen
+frei und streng in \SIrange{68}{78}{\percent}. Das ist der deutlichste Schritt aller Maßnahmen. Ab
+\SIrange{10}{12}{\milli\metre} verliert der Abstieg bei G2b keinen Griff, den die Policy allein
+geschafft hätte. Er gewinnt 10 bis 11 Lagen hinzu. Zwischen \SI{10}{} und \SI{20}{\milli\metre} gibt
+es keine scharf beste Höhe. Darunter wird es schlechter, vor allem weil die Drehung wegläuft. Ein
+weiterer Modus korrigiert auf einen bekannten Greifpunkt, etwa von Modul~1, wenn dieser höchstens
+\SI{6}{\milli\metre} und \ang{5} neben der Policy liegt. Nachgerechnet hebt das den Anteil auf etwa
+\SI{95}{\percent}, ist aber nicht mehr reine Policy.
+
+Gewählt wurde deshalb, die Policy bis \SI{12}{\milli\metre} über der Oberkante zu führen und von dort
+senkrecht geplant abzusteigen. Der Planer übernimmt damit nur den Teil, in dem die Policy unsicher ist.
+
+Der Endabstieg umgeht damit eine Grenze des Ansatzes, statt sie zu lösen: Wo die Daten keine
+Korrekturen enthalten, wird die Policy nicht genau.
+
+\subsection{Wo die Fehlgriffe liegen}
+\label{sec:m4-fehlgriffe}
+
+Die verbleibenden Fehlgriffe sind meist knapp. Der Versatz quer zu den Backen liegt im Median bei rund
+\SI{1.8}{\milli\metre}, bei \SI{2.45}{\milli\metre} Spiel je Backe. Die Fehlgriffe von G2b liegen
+überwiegend in der normalen Streuung (robuste Streuung quer \SI{1.2}{\milli\metre}) und nicht bei
+Ausreißern. Schon \SIrange{0.5}{1}{\milli\metre} weniger Streuung würde mehrere Fehlgriffe zu
+Griffen machen. Im Vergleich nach DAgger-Runde~2 war eine Randreihe des Rasters
+($y = \SI{-263}{\milli\metre}$) für alle sechs Modelle schwer, während G2b die Lagen mit
+$y \geq \SI{-104}{\milli\metre}$ durchweg griff. Die Policy ist dort am besten, wo die
+Demonstrationen dicht liegen.
+
+\paragraph{Grenzen der Messung.} Jedes Modell fuhr je Lage nur einmal. Unterschiede unter etwa zehn
+Prozentpunkten sind deshalb nicht deutbar. Den Endabstieg gibt es nur nachgerechnet, unter der
+Annahme, dass der Abstieg Lage und Drehung genau hält. Die Fahrten mit echtem Endabstieg liefen ohne
+bekannte Lage. Bewertet wird die Geometrie, nicht ob das Bauteil danach im Greifer sitzt. Ein
+Vergleich mit dem programmierten Greifen von Modul~2 auf denselben Lagen wurde nicht durchgeführt
+und bleibt offen.
+
+\FloatBarrier
 % ------------------------------------------------------------------------------
 \section{Zwischenfazit}
 \label{sec:m4-fazit}
 
-Die Kette aus automatischer Aufnahme mit eingespeistem Rauschen, Training einer Diffusion
-Policy und sicherer Ausführung ist umgesetzt und in den automatischen Ablauf eingebunden. Einen
-Bahnplaner statt eines menschlichen Bedieners aufzeichnen zu lassen, hat sich bewährt: Er liefert
-ein gleichmäßiges Tempo und über 900 Demonstrationen mit wenig Handarbeit, und weil er die ideale
-Bahn kennt, lassen sich gezielt Korrekturbeispiele erzeugen. Mit \texttt{servo\_j} und Override
-\num{0.5} fährt der Arm so ruhig wie ein Programm des Herstellers, und die eigene
-Sicherheitsschicht hat in der \ac{vm} zahlreiche Fahrten gestoppt, die sonst in den Tisch gegangen
-wären.
+Modul~4 ist eine vollständige, lokal betriebene Kette für Imitation Learning an einem
+Industrieroboter: automatische Aufnahme mit Rauschen und selbstständigem Umlegen, Training einer
+Diffusion Policy, Ausführung in Echtzeit mit eigener Sicherheitsschicht, DAgger und ein
+automatischer Modellvergleich an der Anlage, alles aus einer Oberfläche. Es entstanden rund
+\num{1500} Demonstrationen, rund 200 DAgger-Episoden und über 400 bewertete Vergleichsfahrten.
+Die Policy greift aus Lagen, die sie nie gesehen hat: allein in \SIrange{60}{66}{\percent} der
+Fälle frei, mit geplantem Endabstieg nachgerechnet in \SIrange{84}{88}{\percent}. Für einen Greifer
+mit \SI{2.45}{\milli\metre} Spiel je Backe ist das brauchbar, aber nicht industrietauglich.
 
-An der Anlage findet die Policy das Bauteil an unbekannten Lagen aus den Bildern und trifft den
-Greifpunkt im Median auf knapp \SI{1}{\centi\metre}. Offline ist sie auf wenige Millimeter genau;
-der Unterschied entsteht im Endanflug und bei der Drehung, in Zuständen, die die Demonstrationen
-nicht abdecken. Das ist die bekannte Hürde der Fehlerfortpflanzung beim \ac{bc}
-(\cref{sec:bc-grundlagen}): Das eingespeiste Rauschen verringert sie, beseitigt sie aber nicht dort,
-wo es gedämpft ist. Gezielter Versatz im Anflug und das DAgger-Verfahren setzen genau an diesen
-Zuständen an. Alle Versuche verwenden ein Bauteil auf einem ebenen Tisch; Aussagen über andere
-Bauteile oder Szenen lassen sich daraus nicht ableiten.
+Bewährt haben sich der Planer für die Demonstrationen, \code{servo_j} mit Override \num{0.5}, der
+Verzicht auf die Entzerrung, der Vergleich an der Anlage statt in der \ac{vm} und die
+Sicherheitsschicht, ohne die schon die ersten Modelle in den Tisch gefahren wären. Einen Preis haben
+der Trichter, der dort keine Korrekturen zulässt, wo die Genauigkeit gebraucht wird, und die Glättung,
+die den Nachlauf erhöht. Nicht belegt sind der Nutzen des langsameren Endanflugs und der Nutzen von
+DAgger.
+
+Aus dem Verlauf des Projekts lassen sich vier Erkenntnisse festhalten:
+\begin{itemize}
+  \item Policy und Planer teilen sich die Aufgabe am besten. Die Policy übernimmt nur, wofür sie
+    Bilder braucht und was die Daten gut abdecken: Finden und Ausrichten. Ihre Aufgabe wurde zweimal
+    verkleinert, erst um den Transport, dann um den Endabstieg, und beide Male wurde das Ergebnis
+    besser.
+  \item Korrekturen müssen dort in den Daten sein, wo die Genauigkeit gebraucht wird. Fehlen sie auf
+    dem letzten Zentimeter, ist die Policy dort ungenau, auch wenn sie überall sonst gut ist. DAgger
+    hilft nur, wenn es Korrekturen liefert, die die Policy noch nicht kann, und zwar in einer Höhe,
+    in der sie daraus eine bessere Lage lernt statt eines Nachsetzens.
+  \item Tests ohne Anlage sagen die Anlage nicht vorher. Offline-Validierung und \ac{vm} taugen zum
+    Aussortieren und für die Sicherheit, nicht zum Entscheiden zwischen ähnlichen Modellen.
+  \item Alles, was sich ändert, wird mitgelernt: Override, Tempo, Licht und Weißabgleich. Jede
+    Einstellung der Aufnahme muss festgehalten und geprüft werden.
+\end{itemize}
+
+Offen bleiben Modul~4 als Greifer im vollständig automatischen Gesamtablauf an der Anlage, die
+Genauigkeit der Policy allein auf den letzten Millimetern, eine Messung des Endabstiegs mit bekannter
+Lage an der Anlage und ein Vergleich mit dem programmierten Greifen von Modul~2 auf denselben Lagen.
+Außerdem braucht die Steuerung nach bestimmten Fehlern noch einen Reset. Mögliche Verbesserungen
+beschreibt der Ausblick in \cref{sec:ausblick}.

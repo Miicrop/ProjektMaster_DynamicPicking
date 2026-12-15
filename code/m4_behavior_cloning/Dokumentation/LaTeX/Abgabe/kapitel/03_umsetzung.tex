@@ -7,27 +7,28 @@ Einstellungen in seine Ausgabe.
 
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[font=\small, node distance=4mm and 5mm,
+  \begin{tikzpicture}[font=\small, node distance=6mm and 9mm,
       st/.style={draw, rounded corners=1.5mm, fill=blue!8, align=center, minimum height=11mm,
-                 text width=22mm},
-      da/.style={draw, fill=black!5, align=center, minimum height=8mm, text width=22mm,
+                 text width=23mm},
+      da/.style={draw, fill=black!5, align=center, minimum height=9mm, text width=23mm,
                  font=\scriptsize},
       arr/.style={-{Stealth[length=2mm]}, thick}]
     \node[st] (rec) {Aufnahme\\(Planer + Rauschen)};
     \node[st, right=of rec] (exp) {Export\\(LeRobot)};
     \node[st, right=of exp] (tr) {Training\\(Diffusion Policy)};
     \node[st, right=of tr] (inf) {Ausführung\\(Policy-Takt)};
-    \draw[arr] (rec) -- (exp); \draw[arr] (exp) -- (tr); \draw[arr] (tr) -- (inf);
     \node[da, below=of rec] (d1) {Episoden};
-    \node[da, below=of exp] {Datensatz + Herkunft};
-    \node[da, below=of tr] {Modell + Einstellungen};
+    \node[da, below=of exp] (d2) {Datensatz mit Herkunft};
+    \node[da, below=of tr] (d3) {Modell mit Einstellungen};
     \node[da, below=of inf] (d4) {Fahrten, Vergleiche};
+    \foreach \a/\b in {rec/d1, exp/d2, tr/d3, inf/d4} \draw[arr] (\a) -- (\b);
+    \foreach \a/\b in {d1/exp, d2/tr, d3/inf} \draw[arr] (\a.east) -- ++(4.5mm,0) |- (\b.west);
     \draw[arr, densely dashed] (d4.south) -- ++(0,-5mm) -| node[pos=0.25, below, font=\scriptsize]
-      {DAgger: Korrekturen der Fahrten zurück in den Datensatz} (d1.south);
+      {DAgger: vom Experten korrigierte Fahrten werden zu neuen Episoden} (d1.south);
   \end{tikzpicture}
   \caption[Kette von der Aufnahme bis zur Ausführung]{Kette von der Aufnahme bis zur
-  Ausführung. Bei jedem Übergang wird geprüft, ob Takt, Kameras, Bildgröße, Tempo und Override
-  zusammenpassen.}
+  Ausführung. Blau: die Programme. Grau: was ein Programm speichert und das nächste einliest. Bei
+  jedem Übergang wird geprüft, ob Takt, Kameras, Bildgröße, Tempo und Override zusammenpassen.}
   \label{fig:kette}
 \end{figure}
 
@@ -72,12 +73,25 @@ mit \SI{0.02}{\metre\per\second} (im ersten Datensatz \SI{0.05}{}, \cref{sec:sta
 Durchfahrpunkten wird überschliffen, weil die Policy an einem echten Haltepunkt nicht
 unterscheiden kann, ob sie stehen bleiben oder losfahren soll (\cref{sec:drei-stufen}).
 
-\paragraph{Lagen.} Nach jeder Episode legt der Arm das Bauteil zurück. Nach einigen Episoden legt er
-es an eine neue Lage. Sie wird über eine Abdeckungskarte innerhalb des geteachten Tischbereichs,
-außerhalb von Sperrzonen und mit Abstand zu allen bisherigen Lagen gezogen. Weil der Roboter die
+\paragraph{Lagen.} Nach jeder Episode legt der Arm das Bauteil in der Nähe wieder ab,
+zufällig um \SIrange{7.5}{15}{\milli\metre} verschoben und um \SIrange{7.5}{15}{\degree} gedreht. So greift jede
+Episode eine etwas andere Lage. Nach einigen Episoden legt er das Bauteil an eine ganz neue Stelle. Sie wird über eine Abdeckungskarte innerhalb des geteachten Tischbereichs,
+außerhalb von Sperrzonen und mit Abstand zu allen bisherigen Lagen gezogen (\cref{fig:abdeckung}).
+Weil der Roboter die
 Lage selbst hergestellt hat, ist sie exakt bekannt. Das ist die Grundlage aller Messungen mit
 bekannter Lage (\cref{ch:genauigkeit}). Jede geplante Bahn wird vor der Fahrt gegen Achsgrenzen,
 Gelenksprünge, Tisch und Hindernisse geprüft und bei einer Verletzung neu gezogen.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gui_abdeckung.png}
+  \caption[Abdeckungskarte des ersten Datensatzes]{Abdeckungskarte im Reiter Aufnahme für die 604
+  Episoden des ersten Datensatzes. Tischbereich zwischen den Tischpunkten ID0 bis ID8, Roboter
+  unten. Grüne Felder: Abschnitte der Karte, aus denen neue Lagen gezogen werden. Punkt mit Pfeil:
+  Lage einer Episode und Blickrichtung der Handgelenkkamera. Rot schraffiert: Sperrzone. Rechts
+  die Belegung der Drehabschnitte.}
+  \label{fig:abdeckung}
+\end{figure}
 
 % ==============================================================================
 \section{Eingespeistes Rauschen und Trichter}
@@ -156,7 +170,8 @@ Draufsichtkamera von Modul~1 für den Überblick und eine Handgelenkkamera, die 
 die Feinlage zeigt. Die Handgelenkkamera hat ein Objektiv mit \SI{3.6}{\milli\metre}
 Brennweite und Blende F8.0. Die kleine Blende gibt eine große Schärfentiefe, sodass das Bild vom
 Anflug bis zum Greifpunkt scharf bleibt. Der Preis ist ein dunkles Bild (\cref{sec:licht}).
-\todo[inline]{Objektiv der Szenenkamera (Draufsicht) eintragen.}
+Die Draufsichtkamera hat ein Varioobjektiv (\SIrange{2.8}{12}{\milli\metre}, Lichtstärke 1:1.4,
+3~Megapixel, IR).
 
 Die Policy lernt die Bildstatistik mit. Jede Automatik, die Helligkeit oder Farbe zwischen
 Sitzungen verändert, verschiebt deshalb die Eingangsdaten. Wie groß solche Sprünge sind, zeigte
@@ -171,11 +186,16 @@ Seriennummer zugeordnet. Liegen Bild und Zustand mehr als \SI{30}{\milli\second}
 der Takt als ungültig.
 
 \entscheidung{Entzerrung der Draufsicht}{keine, Bilder werden unverändert verwendet}{Entzerrung über
-die ArUco-Marker auf eine feste Draufsicht}{Die Entzerrung gilt nur für die Tischebene. Die
-\SI{70}{\milli\metre} hohe Prüfvorrichtung, das Ziel des Transports, liegt außerhalb der Marker und
-wäre verzerrt oder abgeschnitten worden. Die Policy erwies sich zudem als unempfindlich gegen die
-Lage der Draufsichtkamera: Eine Verschiebung des Bilds um 10 Pixel ändert die Vorhersage nur um
-\SIrange{0.6}{1.5}{\milli\metre}
+die ArUco-Marker auf eine feste Draufsicht}{Die Entzerrung gilt nur für die Tischebene. Solange
+die Policy auch den Transport fuhr (\cref{ch:aufgabe}), lag dessen Ziel, die \SI{70}{\milli\metre}
+hohe Prüfvorrichtung, außerhalb der Marker und wäre verzerrt oder abgeschnitten worden. Nach dem
+Wechsel auf \enquote{nur Griff} wurde neu geprüft, ob sich die Entzerrung jetzt lohnt. Sie würde
+vor allem Verschiebungen der Kamera ausgleichen. Darauf reagiert die Policy aber kaum: Eine
+Verschiebung des Bilds um 10 Pixel, so weit lag die Kamera zwischen den Aufnahmetagen auseinander,
+entspricht auf dem Tisch etwa \SI{3}{\centi\metre}. Die Vorhersage ändert sich dadurch nur um
+\SIrange{0.6}{1.5}{\milli\metre}. Das ist klein gegenüber dem Fehler an der Anlage (im Median
+\SI{8.7}{\milli\metre}, \cref{sec:c2-anlage}), aber nicht null. Die Kamera wird deshalb nicht
+bewegt und ihr Bild vor jeder Fahrt geprüft
 \quelle{Berichte/2026-11-16_Kameraempfindlichkeit_var_C2.pdf}.}
 
 % ==============================================================================
@@ -222,15 +242,14 @@ Folgen glatt gewesen, die Vorhersage hätte aber rund \SI{600}{\milli\second} ge
 \section{Ausführung}
 \label{sec:ausfuehrung}
 
-Eine Vorhersage dauert auf der RTX~5070~Ti rund \SI{77}{\milli\second}, in den Vergleichsfahrten an
-der Anlage im Median \SI{115}{\milli\second}. Ein Takt dauert \SI{67}{\milli\second}. Die Vorhersage
-läuft deshalb in einem eigenen Thread, während der Sollwertstrom mit \SI{60}{\hertz} ungestört
-weiterläuft. Von den 16 vorhergesagten Aktionen werden höchstens 8 verwendet, denn spätere Aktionen
-beruhen auf einem immer älteren Bild. Alle zwei Takte startet eine neue Vorhersage. Sie gilt ab dem
-Takt, aus dem ihre Beobachtung stammt. Bereits vergangene Teile verfallen. Für einen Takt liegen so bis
-zu vier überlappende Folgen vor. Ausgeführt wird ihr Mittelwert. Seltenere Neuvorhersage oder
-stärkere Gewichtung der neuesten Folge machten die Fahrt unruhiger. Zusätzlich läuft der Sollwert
-über einen Tiefpass (\cref{sec:pendeln}).
+Eine Vorhersage dauert auf der RTX~5070~Ti rund \SI{77}{\milli\second}, im Betrieb an der Anlage im
+Median \SI{115}{\milli\second}, also länger als ein Takt (\SI{67}{\milli\second}). Sie läuft deshalb
+in einem eigenen Thread, ohne den Sollwertstrom mit \SI{60}{\hertz} zu stören. Alle zwei Takte startet
+eine neue Vorhersage. Von ihren 16 Aktionen werden höchstens 8 verwendet, denn spätere beruhen auf
+einem immer älteren Bild. Bereits vergangene Takte verfallen. Je Takt überlappen sich so bis zu vier
+Folgen, ausgeführt wird ihr Mittelwert. Seltenere Neuvorhersage oder stärkere Gewichtung der neuesten
+Folge machten die Fahrt unruhiger. Zusätzlich läuft der Sollwert über einen Tiefpass
+(\cref{sec:pendeln}).
 
 % ==============================================================================
 \section{Sicherheit}

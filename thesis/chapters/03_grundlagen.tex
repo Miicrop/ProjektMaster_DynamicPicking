@@ -2,7 +2,7 @@
 \label{ch:grundlagen}
 
 Dieses Kapitel stellt die Verfahren vor, auf denen die Umsetzung in den
-\cref{ch:objekterkennung,ch:robotersteuerung,ch:sichtpruefung} aufbaut. Es beschreibt dabei
+\cref{ch:objekterkennung,ch:robotersteuerung,ch:sichtpruefung,ch:kigreifen} aufbaut. Es beschreibt dabei
 auch Alternativen, gegen die sich die Umsetzung entschieden hat; die jeweilige Begründung
 folgt in den Modulkapiteln.
 
@@ -768,7 +768,9 @@ dasselbe. In dieser Arbeit wird der Begriff Joint-Bewegung verwendet.
     was beim Anfahren und Verlassen von Greif- und Ablagepositionen wichtig ist.
 \end{description}
 Daneben gibt es Kreisbewegungen und das Überschleifen, bei dem Zwischenpunkte nicht genau
-angefahren, sondern in einem Bogen verbunden werden. Beides wird im Projekt nicht genutzt.
+angefahren, sondern in einem Bogen verbunden werden. Die
+Robotersteuerung nutzt beides nicht, das lernbasierte Greifen überschleift bei der Aufnahme an
+Durchfahrpunkten (\cref{sec:m4-planer}).
 Alle Bewegungen folgen einem Geschwindigkeitsprofil aus Beschleunigen, Fahren mit konstanter
 Geschwindigkeit und Bremsen. Im einfachsten Fall ist es trapezförmig; ruckbegrenzte Profile
 runden die Übergänge ab und schonen so die Mechanik~\cite{biagiotti2008}. Über den sogenannten Override lässt sich die
@@ -1141,28 +1143,34 @@ Szene reagieren. Policies, die aus Bildern Bewegungen erzeugen, heißen auch
 Eine Policy kann aus Vorführungen gelernt werden, ohne dass eine Belohnungsfunktion
 formuliert werden muss. Dieses Lernen aus Demonstrationen (Imitation Learning) ist für die
 Robotik ausführlich beschrieben~\cite{argall2009,osa2018}. Die einfachste Form ist das
-\ac{bc}. Aus vorgeführten Fahrten entstehen Paare aus Beobachtung $o_t$ und der dabei
-ausgeführten Aktion $a_t$, und die Policy $\pi_\theta$ wird wie bei einer gewöhnlichen
-Regression darauf trainiert, die Aktion aus der Beobachtung vorherzusagen:
+\ac{bc}. Aus vorgeführten Fahrten entsteht ein Datensatz $\mathcal{D}$ von Paaren aus Beobachtung
+$o_t$ (Bilder und Zustand) und Aktion $a_t$ (Sollstellung), und die Policy $\pi_\theta$ wird wie bei
+einer gewöhnlichen Regression darauf trainiert, die Aktion aus der Beobachtung
+vorherzusagen~\cite{pomerleau1989}:
 \begin{equation}
-  \theta^{*} = \arg\min_{\theta} \sum_{(o_t, a_t)} \ell\bigl(\pi_\theta(o_t),\, a_t\bigr) .
+  \theta^{*} = \argmin_{\theta} \; \mathbb{E}_{(o_t, a_t) \sim \mathcal{D}} \bigl[\, \ell\bigl(\pi_\theta(o_t),\, a_t\bigr) \,\bigr] .
   \label{eq:bc}
 \end{equation}
+
+Dabei ist $\ell$ die Verlustfunktion (engl.\ \emph{loss}). Sie misst, wie weit die vorhergesagte von
+der demonstrierten Aktion entfernt ist. Das Training sucht die Parameter $\theta$, bei denen dieser
+Abstand über alle Paare des Datensatzes im Mittel am kleinsten ist.
 
 Das Verfahren hat eine bekannte Schwäche. Die Policy sieht im Training nur Zustände, die
 in den Demonstrationen vorkommen. Weicht sie bei der Ausführung etwas ab, gerät sie in
 Zustände, für die sie keine Beispiele hat, und der Fehler kann sich von Takt zu Takt
 aufschaukeln. Ross, Gordon und Bagnell~\cite{ross2011} zeigen, dass der erwartete Fehler
 dadurch im ungünstigen Fall quadratisch mit der Länge der Aufgabe wächst, und schlagen mit
-DAgger ein Verfahren vor, bei dem ein Experte die von der Policy tatsächlich besuchten
-Zustände nachträglich mit der richtigen Aktion versieht. Laskey et al.~\cite{laskey2017}
-gehen mit DART einen anderen Weg: Schon während der Demonstration wird Rauschen auf die
+\ac{dagger} ein Verfahren vor, bei dem ein Experte die von der Policy tatsächlich besuchten
+Zustände nachträglich mit der richtigen Aktion versieht. Die neuen Paare kommen in den Datensatz und
+die Policy wird nachtrainiert. Laskey et al.~\cite{laskey2017}
+gehen mit \ac{dart} einen anderen Weg: Schon während der Demonstration wird Rauschen auf die
 Bewegung gegeben, sodass der Roboter von der Idealbahn abweicht. Die Aktionen, die den
 Roboter zurückführen, landen im Datensatz, und die Policy lernt dadurch auch, Abweichungen
 zu korrigieren.
 
 Für ein Rauschen, das sich glatt über die Zeit ändert statt in jedem Takt zu springen,
-eignet sich der Ornstein-Uhlenbeck-Prozess~\cite{uhlenbeck1930}:
+eignet sich der \ac{ou}-Prozess~\cite{uhlenbeck1930}:
 \begin{equation}
   \mathrm{d}x = -\frac{x}{\tau}\,\mathrm{d}t + \sigma\,\mathrm{d}W .
   \label{eq:ou}
@@ -1194,14 +1202,18 @@ Die Diffusion Policy~\cite{chi2024} wendet dieses Prinzip auf Robotersteuerungen
 erzeugte Probe ist kein Bild, sondern eine Folge zukünftiger Aktionen, und das Netz wird
 zusätzlich mit den letzten Beobachtungen gespeist. Die Kamerabilder werden dafür von einem
 \ac{cnn} wie ResNet~\cite{he2016} in Merkmalsvektoren übersetzt, mit dem Roboterzustand
-verbunden und an ein Netz übergeben, das die Aktionsfolge schrittweise entrauscht.
+verbunden und an ein Netz übergeben, zum Beispiel ein faltungsbasiertes
+U-Net~\cite{ronneberger2015}, das die Aktionsfolge schrittweise entrauscht.
 
 Gegenüber einer direkten Regression nach \cref{eq:bc} hat das zwei Vorteile. Erstens kann
-ein Diffusionsmodell mehrdeutige Lösungen darstellen. Führen zwei Demonstrationen auf
-unterschiedlichen Wegen zum selben Ziel, wählt es einen davon, während eine Regression
-den Mittelwert beider Wege lernen würde, der unter Umständen durch ein Hindernis führt.
+ein Diffusionsmodell mehrdeutige Lösungen darstellen. Eine Regression mit dem quadratischen Abstand
+$\ell = \lVert \pi_\theta(o_t) - a_t \rVert^2$ lernt den Mittelwert aller Aktionen, die in einer
+Situation vorkommen. Gibt es zwei gleich gute Lösungen, liegt er dazwischen und ist falsch. Das
+Diffusionsmodell erzeugt dagegen eine Stichprobe aus der gelernten Verteilung, also eine der
+Lösungen.
 Zweitens sagt das Modell eine ganze Folge von Aktionen voraus statt nur der nächsten, was
-die Bewegung über mehrere Takte gleichmäßig macht.
+die Bewegung über mehrere Takte gleichmäßig macht und die Policy unempfindlicher gegen einzelne
+schlechte Vorhersagen.
 
 Ausgeführt wird jeweils nur der vordere Teil der vorhergesagten Folge. Danach wird mit einer
 neuen Beobachtung erneut vorhergesagt. Dieses Vorgehen mit überlappenden

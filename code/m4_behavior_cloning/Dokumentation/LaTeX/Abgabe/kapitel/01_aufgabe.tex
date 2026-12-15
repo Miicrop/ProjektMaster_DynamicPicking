@@ -3,7 +3,8 @@
 
 Im Gesamtsystem des Projekts erkennt Modul~1 das Bauteil mit der Draufsichtkamera. Modul~2 greift
 es mit einer programmierten Bahn, Modul~3 prüft es und Modul~2 sortiert es ab. Modul~4 ersetzt den
-Greifschritt von Modul~2 durch eine \emph{gelernte} Policy: Ein neuronales Netz erhält die Bilder
+Greifschritt von Modul~2 durch eine \emph{gelernte} Policy: Ein neuronales Netz, hier eine
+Diffusion Policy (\cref{sec:dp}), erhält die Bilder
 einer Handgelenk- und einer Draufsichtkamera sowie den Zustand des Roboters und gibt daraus direkt
 die nächsten Gelenkstellungen aus. Es gibt keine explizite Objektpose, keine Kalibrierkette zwischen
 Kamera und Roboter und keine programmierte Greifbahn. Das Verhalten wird aus Demonstrationen gelernt
@@ -26,7 +27,8 @@ anstelle von Modul~2 wählbar (\cref{sec:einbindung}).
   \item Es gibt ein Bauteil (lila Quader aus dem 3D-Drucker mit einer gefasten Ecke), das flach auf
     dem Tisch liegt. Variiert werden Lage und Drehung.
   \item Roboter und Draufsichtkamera werden von mehreren Modulen genutzt. Die Kamera hängt an
-    einer Stange und kann zwischen Sitzungen bewegt werden.
+    einer Stange. Zwischen den Aufnahmetagen des ersten Datensatzes lag ihr Bild um bis zu 10 Pixel
+    verschoben, seitdem wird sie nicht mehr bewegt (\cref{sec:kameras}).
 \end{itemize}
 
 \paragraph{Was \enquote{gelungener Griff} heißt.} Das Spiel zwischen Bauteil und Greifer ist
@@ -46,7 +48,7 @@ die Prüfung nicht. Sie bewertet die Geometrie, die die Policy herstellt.
 
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[font=\small, x=1.25mm, y=1.25mm]
+  \begin{tikzpicture}[font=\small, x=1.05mm, y=1.05mm]
     % Bauteil (Draufsicht, quer = x), 39,9 x 59 mm, eine Ecke mit 10-mm-Fase
     \fill[violet!35] (-19.95,-29.5) -- (19.95,-29.5) -- (19.95,29.5) -- (-9.95,29.5)
       -- (-19.95,19.5) -- cycle;
@@ -79,12 +81,3 @@ den letzten Millimetern gelingen in der Nachrechnung 84 bis \SI{88}{\percent} de
 Gesamtablauf und die Genauigkeit der Policy allein auf den letzten Millimetern
 (\cref{ch:fazit}).
 
-{\color{red}
-\paragraph{Aufbau.} \Cref{ch:idee} begründet den Ansatz und \cref{ch:umsetzung} beschreibt
-Aufnahme, Training und Ausführung. \Cref{ch:stufen} zeigt den Weg von der Simulation über die
-virtuelle Steuerung zur Anlage. \Cref{ch:zittern,ch:datensatz1,ch:datensatz2} schildern die
-aufgetretenen Probleme in zeitlicher Reihenfolge und was daraus folgte. \Cref{ch:genauigkeit}
-misst die Greifgenauigkeit, \cref{ch:oberflaeche} stellt die Werkzeuge vor und \cref{ch:fazit}
-zieht Bilanz. Jede wichtige Entscheidung steht in einem eigenen Kasten mit Alternativen und
-Begründung. Anhang~\ref{app:entscheidungen} fasst alle zusammen. Quellenangaben im Text verweisen
-auf Berichte im Ordner \code{code/m4_behavior_cloning/Berichte/}.\par}

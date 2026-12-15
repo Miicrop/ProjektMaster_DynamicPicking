@@ -24,7 +24,8 @@ LaTeX (KOMA `scrreprt`), Deutsch, Zitierstil IEEE über `biblatex` (`style=ieee`
 | `05_objekterkennung.tex` | Objekterkennung (M1) | Person 1 |
 | `06_robotersteuerung.tex` | Robotersteuerung (M2) | Person 2 |
 | `07_sichtpruefung.tex` | Sichtprüfung (M3) | Person 3 |
-| `08_ki_greifen.tex` | KI-basiertes Greifen (M4) | Person 4 (Entwurf Claude 2026-10-30 aus seinen Unterlagen) |
+| `08_ki_greifen.tex` | KI-basiertes Greifen (M4) | Person 4 (übernommen aus `code/m4_behavior_cloning/Dokumentation/LaTeX/Abgabe`, Stand 2026-12-15) |
+| `A_anhang_m4.tex` | Anhang: Entscheidungen mit Alternativen und Modelle zu M4 | Person 4 |
 | `09_integration.tex` | Integration und Bedienung | Niklas |
 | `10_evaluation.tex` | Evaluation | alle |
 | `11_fazit.tex` | Fazit und Ausblick | alle |

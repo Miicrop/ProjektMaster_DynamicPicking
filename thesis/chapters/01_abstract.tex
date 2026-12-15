@@ -20,9 +20,9 @@ Texterkennung, misst den Durchmesser eines Durchgangslochs über eine Kreisanpas
 ob eine Kerbe vorhanden ist. Als Alternative zum programmierten Greifen wird ein lernbasierter
 Ansatz entwickelt: Eine Diffusion Policy lernt aus Demonstrationen, die der Roboter mit
 gezielt eingespeistem Rauschen selbst fährt, das Bauteil anhand der Bilder einer Kamera am
-Greifer und der Kamera über dem Arbeitsbereich zu greifen. Sie ist über eine gemeinsame
-Schnittstelle in den Ablauf eingebunden und übergibt das Bauteil über der Prüfstation an die
-Robotersteuerung.
+Greifer und der Kamera über dem Arbeitsbereich zu greifen. Nach dem Griff fährt ein Bahnplaner das
+Bauteil über die Prüfstation und übergibt es dort an die Robotersteuerung. Der Ansatz ist über eine
+gemeinsame Schnittstelle in den Ablauf eingebunden.
 
 Ein zentraler Zustandsautomat steuert den Ablauf aus Erkennen, Greifen, Prüfen und Sortieren,
 reagiert auf Fehler mit einem Stopp des Roboters und protokolliert jeden Zyklus. Bedient wird
@@ -36,8 +36,8 @@ nachvollziehbar gehalten.
 Am realen Aufbau mit beiden Kameras arbeitet die Kette aus Erkennen, Greifen, Prüfen und
 Sortieren durchgängig. Eine lineare Positionskorrektur, die aus Zeigetests bestimmt wurde,
 verringert den Lageversatz durch Parallaxe von bis zu \SI{8}{\milli\metre} auf höchstens
-\SI{2}{\milli\metre}. In allen 32 Arbeitszyklen an zwei Labortagen wurde das Bauteil gegriffen,
-geprüft und abgelegt, zum Teil im Dauerbetrieb. Spiegelungen des Fensterlichts im Loch ließen den
+\SI{2}{\milli\metre}. In allen 32 Arbeitszyklen an zwei Labortagen wurde das Bauteil gegriffen und
+an der Prüfposition abgelegt, 30 davon liefen bis zum Sortieren durch, zum Teil im Dauerbetrieb. Spiegelungen des Fensterlichts im Loch ließen den
 Lochdurchmesser zunächst systematisch zu klein erscheinen, sodass das Gutteil mehrfach als
 Schlechtteil eingestuft wurde. Ein Kreis-Fit, der die durch die Spiegelung nach innen gezogenen
 Konturpunkte verwirft, bringt alle Messungen in die Toleranz; danach wurde das richtig
@@ -47,3 +47,8 @@ die den Zyklus vor dem Greifen abbrechen.
 Der Demonstrator zeigt damit, dass sich ein solcher Ablauf mit einfachen, nachvollziehbaren
 Verfahren umsetzen lässt; für eine echte Fertigungstoleranz wären ein kalibrierter Maßstab und
 eine abgeschirmte Beleuchtung erforderlich.
+
+Die gelernte Policy greift in Vergleichsfahrten an der Anlage auch aus Lagen, die sie nie gesehen hat:
+allein in \SIrange{60}{66}{\percent} der Fälle, mit einem geplanten Endabstieg auf den letzten
+Millimetern nach einer Nachrechnung in \SIrange{84}{88}{\percent}. Der automatische Gesamtablauf mit
+der Policy als Greifer ist an der Anlage noch offen.

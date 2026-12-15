@@ -9,7 +9,7 @@ einzelner Verfahren.
 \section{Vorgehen}
 \label{sec:eval-vorgehen}
 
-Alle Messungen fanden am realen Aufbau statt, mit allen Modulen in der Betriebsstufe
+Alle Messungen fanden am realen Aufbau statt, mit den Modulen~1 bis~3 in der Betriebsstufe
 \enquote{Real} (\cref{sec:teststrategie}): Top-down-Kamera und Seitenkamera lieferten Live-Bilder,
 der Roboter fuhr mit Greifer, und als Bauteil diente das Gutteil aus \cref{sec:hardware}. Die
 Evaluation stützt sich auf zwei Labortage:
@@ -24,6 +24,10 @@ Evaluation stützt sich auf zwei Labortage:
         (\cref{sec:int-protokoll}), die meisten zusätzlich mit allen Zwischenbildern beider
         Bildverarbeitungen.
 \end{itemize}
+Gegriffen hat in allen Zyklen die Robotersteuerung. Das lernbasierte Greifen wurde in eigenen
+Vergleichsfahrten bewertet (\cref{sec:m4-genauigkeit}), \cref{sec:eval-vergleich} stellt beide
+Ansätze gegenüber.
+
 Gezielt gefertigte Fehlerteile standen nicht zur Verfügung. Ob die Sichtprüfung fehlende
 Merkmale erkennt, wurde deshalb nur an Testbildern mit übermalten Merkmalen geprüft
 (\cref{ch:sichtpruefung}) und an einem versehentlich gewendet eingelegten Bauteil, dessen
@@ -203,28 +207,35 @@ Bedingungen am selben Aufbau entstanden sind, aber mit unterschiedlichen Verfahr
     \midrule
     Lage des Bauteils & aus der Objekterkennung (Pose) & aus den Kamerabildern, implizit
       in der Policy \\
-    Abweichung vom Greifpunkt & höchstens \SI{2}{\milli\metre} nach Positionskorrektur
-      (11 Zeigetests, \cref{sec:eval-greifposition}) & im Median \SI{8.7}{\milli\metre},
-      \SIrange{1.0}{18.0}{\milli\metre} (8 Probegriffe, \cref{sec:m4-ergebnisse}) \\
+    Genauigkeit & Abweichung höchstens \SI{2}{\milli\metre} nach Positionskorrektur
+      (11 Zeigetests, \cref{sec:eval-greifposition}) & freier Griff auf \SIrange{60}{66}{\percent}
+      von 50 Lagen (zwei Modelle), mit geplantem Endabstieg nachgerechnet
+      \SIrange{84}{88}{\percent} (Modell mit DAgger-Fahrten) \\
     Greifen im Zyklus & in allen 32 Zyklen beider Labortage gegriffen (\cref{sec:eval-zyklus})
-      & nicht geprüft: Probegriffe wurden vor dem Schließen angehalten \\
-    Vorbereitung & Teachen der festen Posen, Kalibrierung, Zeigetests & Teachen von drei
-      Punkten, über 900 Demonstrationen, Training \\
+      & an der Anlage noch offen, Übergabe an Modul~2 nur in der \ac{vm} getestet \\
+    Vorbereitung & Teachen der festen Posen, Kalibrierung, Zeigetests & Teachen weniger Punkte,
+      automatische Aufnahme, Training; dieses Modell nutzt 579 Demonstrationen und 40
+      DAgger-Fahrten \\
     Reaktion auf neue Lagen & jede Lage im Arbeitsbereich, sofern die Erkennung das Bauteil
-      findet & gut innerhalb der aufgenommenen Lagen, Fehler im Endanflug und bei der Drehung \\
+      findet & greift auch aus nie gesehenen Lagen, am besten dort, wo die Demonstrationen dicht
+      liegen \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+Die Werte von Modul~4 stammen aus dem Vergleich auf 50 Lagen (\cref{sec:m4-genauigkeit-stufen}).
+Ein Griff gilt als frei, wenn nach der Geometrie keine Backe auf dem Bauteil aufsetzt
+(\cref{sec:m4-aufgabe}). Der Wert mit geplantem Endabstieg ist aus den aufgezeichneten Fahrten
+berechnet und nicht an der Anlage gemessen (\cref{sec:m4-endabstieg}).
+
 Für die Aufgabe dieses Demonstrators, ein bekanntes Bauteil flach auf einem ebenen Tisch, ist das
 klassische Greifen genauer und erprobter: Es greift das Bauteil in allen Zyklen, und seine
-Genauigkeit lässt sich mit Zeigetests direkt messen und korrigieren. Die Policy erreicht an der
-Anlage eine Genauigkeit von knapp einem Zentimeter. Das reicht bei einem Spiel von etwa
-\SI{2.5}{\milli\metre} je Backe noch nicht für einen sicheren Griff, zeigt aber, dass sie das
-Bauteil allein aus den Bildern findet, ohne Objekterkennung, Kalibrierung zwischen Kamera und
-Roboter oder eine programmierte Greifsequenz. Ihr Fehler entsteht in Zuständen, die die
-Demonstrationen nicht abdecken, und ist damit über die Daten adressierbar
-(\cref{sec:m4-fazit}).
+Genauigkeit lässt sich mit Zeigetests direkt messen und korrigieren. Die Policy findet
+das Bauteil allein aus den Bildern und dem Roboterzustand, ohne Objekterkennung und ohne
+Kalibrierung zwischen Kamera und Roboter. Bei einem Spiel von \SI{2.45}{\milli\metre} je Backe ist
+ihre Trefferquote brauchbar, aber nicht industrietauglich. Die Fehler entstehen vor allem auf den
+letzten Millimetern, weil die Demonstrationen dort keine Korrekturen enthalten. Der geplante
+Endabstieg umgeht diese Grenze, löst sie aber nicht (\cref{sec:m4-endabstieg}).
 
 Die beiden Ansätze haben damit unterschiedliche Stärken. Der klassische Weg ist bei bekannter
 Geometrie überlegen, braucht aber für jedes neue Bauteil angepasste Erkennungsschritte. Der
@@ -236,7 +247,8 @@ Varianten im Zyklus bleibt offen.
 \section{Grenzen der Evaluation}
 \label{sec:eval-grenzen}
 
-Die Evaluation umfasst 32 vollständige Zyklen an zwei Labortagen mit einem einzigen Gutteil.
+Die Evaluation umfasst 32 Zyklen an zwei Labortagen mit einem einzigen Gutteil, 30 davon liefen
+vollständig durch.
 Die Lagen im Arbeitsbereich wurden von Hand gewählt und decken nicht alle Bereiche und
 Orientierungen gleichmäßig ab; die Zeigetests ergänzen hier die Ränder und Ecken. Echte
 Fehlerteile wurden nicht untersucht, und das Licht an der Prüfstation hing vom Tageslicht ab.

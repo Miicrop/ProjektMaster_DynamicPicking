@@ -1,0 +1,137 @@
+\chapter{Entscheidungen und Modelle von Modul 4}
+\label{app:m4}
+
+\section{Entscheidungen}
+\label{app:m4-entscheidungen}
+
+Die Kästen nennen zu jeder Entscheidung aus \cref{ch:kigreifen,sec:m4-oberflaeche} die Alternativen und die
+ausführliche Begründung, in der Reihenfolge des Textes.
+
+\entscheidung{Modell (\cref{sec:m4-dp})}{Diffusion Policy (LeRobot)}{einfache Regression (MLP oder
+Transformer mit quadratischem Verlust), andere Policy-Typen aus LeRobot}{Greifen mit
+Parallelgreifer ist mehrdeutig (\ang{180}-Symmetrie, Halten oder Losfahren). Die Diffusion
+Policy bildet mehrere Lösungen ab, statt sie zu mitteln. Für Manipulation mit Kamerabildern ist
+sie gut belegt~\cite{chi2024}. LeRobot liefert eine gepflegte Implementierung und ein
+Datenformat. In den Daten trat die Mehrdeutigkeit tatsächlich auf: Im ersten Datensatz war bei
+Bauteilen mit \SIrange{0}{90}{\degree} Drehung die Hälfte der Demonstrationen um \ang{180} gedreht
+gegriffen (\cref{sec:m4-modellpruefung}). Ob sie an der Anlage Fehlgriffe verursacht hat, wurde nicht
+geklärt.}
+
+\entscheidung{Takt der Policy (\cref{sec:m4-beob-aktion})}{\SI{15}{\hertz}}{\SIrange{5}{10}{\hertz} (gröbere Bewegung) oder
+\SI{30}{\hertz} und mehr (doppelte Datenmenge, Vorhersage müsste doppelt so schnell sein)}{Der Takt
+liegt im üblichen Bereich der LeRobot-Policies. Mit zwei Kameras, Netzwerkaufrufen und einer
+Vorhersage von \SIrange{77}{115}{\milli\second} ist er sicher erreichbar (\cref{sec:m4-ausfuehrung}).
+Die Steuerung braucht dichtere Sollwerte. Sie werden deshalb auf \SI{60}{\hertz} interpoliert
+(\cref{sec:m4-zittern}).}
+
+\entscheidung{Herkunft der Demonstrationen (\cref{sec:m4-planer})}{Bahnplaner mit eingespeistem Rauschen}{Teleoperation
+per Gamepad oder Handführung}{Die Policy lernt das Tempo aus dem Abstand zweier Aktionen mit. Ein
+Mensch fährt jedes Mal anders schnell und zögert. Die Policy würde das Zögern mitlernen. Der Planer
+fährt gleichmäßig und kennt die ideale Bahn. Er kann deshalb gezielt gestört werden, ohne dass die
+richtige Aktion verloren geht. Nach dem Teachen nimmt die Anlage viele Episoden ohne Eingriff auf.}
+
+\entscheidung{Raum des Rauschens (\cref{sec:m4-rauschen})}{kartesisch auf die \ac{tcp}-Pose, Umrechnung per inverser
+Kinematik}{Rauschen direkt auf die Gelenkwinkel (einfacher)}{Im Gelenkraum hängt die Auslenkung
+des Werkzeugs von der Armstellung ab: Dasselbe Rauschen am Schultergelenk verschiebt das Werkzeug
+viel stärker als am Handgelenk. Grenzen in fester Richtung, etwa höchstens wenige Millimeter zum
+Tisch hin, wären nicht einzuhalten.}
+
+\entscheidung{Entzerrung der Draufsicht (\cref{sec:m4-kameras})}{keine, Bilder werden unverändert verwendet}{Entzerrung über
+die ArUco-Marker auf eine feste Draufsicht}{Die Entzerrung gilt nur für die Tischebene. Solange
+die Policy auch den Transport fuhr (\cref{sec:m4-aufgabe}), lag dessen Ziel, die \SI{70}{\milli\metre}
+hohe Prüfvorrichtung, außerhalb der Marker und wäre verzerrt oder abgeschnitten worden. Nach dem
+Wechsel auf \enquote{nur Griff} wurde neu geprüft, ob sich die Entzerrung jetzt lohnt. Sie würde
+vor allem Verschiebungen der Kamera ausgleichen. Darauf reagiert die Policy aber kaum: Eine
+Verschiebung des Bilds um 10 Pixel, so weit lag die Kamera zwischen den Aufnahmetagen auseinander,
+entspricht auf dem Tisch etwa \SI{3}{\centi\metre}. Die Vorhersage ändert sich dadurch nur um
+\SIrange{0.6}{1.5}{\milli\metre}. Das ist klein gegenüber dem Fehler an der Anlage (im Median
+\SI{8.7}{\milli\metre}, \cref{sec:m4-c2-anlage}), aber nicht null. Die Kamera wird deshalb nicht
+bewegt und ihr Bild vor jeder Fahrt geprüft.}
+
+\entscheidung{Vorhersageziel (\cref{sec:m4-training})}{Netz sagt die Aktionsfolge direkt voraus}{Vorgabe von LeRobot: Netz
+sagt das enthaltene Rauschen voraus}{Mit nur zehn Entrauschungsschritten waren die Folgen bei
+Rauschvorhersage gezackt (größter Sprung \SIrange{0.10}{0.12}{rad} gegenüber \SI{0.015}{rad} in
+den Daten). Die Sicherheitsprüfung stoppte die Fahrten deshalb sofort. Mit 100 Schritten wären die
+Folgen glatt gewesen, die Vorhersage hätte aber rund \SI{600}{\milli\second} gedauert.}
+
+\entscheidung{Rolle der VM bei der Modellwahl (\cref{sec:m4-replay})}{nur für Vergleiche zwischen Modellen und für
+Sicherheitsprüfungen, nicht für absolute Genauigkeit}{\acs{vm}-Ergebnisse als Vorhersage für die
+Anlage}{Die Bilder reagieren nicht auf den Arm: Weicht er ab, sieht die Policy trotzdem die Bilder der
+Aufnahme und korrigiert Abweichungen, die es nicht gibt. Die \ac{vm} liefert den Zustand nur mit rund
+\SI{50}{\hertz} und hat keine Mechanik und keinen Tisch. Läuft gleichzeitig ein Training auf derselben
+Grafikkarte, wird die Vorhersage zu langsam und das Ergebnis ungültig. Den späteren Drehfehler an der
+Anlage (\cref{sec:m4-drehbias}) sagte kein Test ohne Anlage vorher.}
+
+\entscheidung{Ausführungsart (\cref{sec:m4-zittern-loesungen})}{\code{servo_j}, lineare Interpolation auf \SI{60}{\hertz},
+Override \num{0.5}, gleich für Aufnahme und Ausführung}{\code{movelinear_online}, höhere
+Senderate, Override \num{0.2}, Bahnpuffer, \SI{1}{\kilo\hertz}-Schnittstelle (siehe
+\cref{tab:m4-zittern})}{Mit Override \num{0.5} führt die Steuerung die Treppe weicher nach. Die
+Schwingung sank von \SI{1.74}{} auf \SIrange{0.19}{0.20}{\metre\per\second\squared} und lag damit
+auf dem Niveau eines Programms am Bedienhandgerät (\SIrange{0.16}{0.18}{\metre\per\second\squared}).
+Die Bahn blieb auf \SI{1.2}{\milli\metre} genau, die Fahrzeit unverändert. Der Verzug ist
+konstant und damit lernbar.}
+
+\entscheidung{Aufgabe der Policy (\cref{sec:m4-nur-griff})}{Policy greift, Planer transportiert: Episoden enden drei Takte
+nach dem Schließen}{ganze Aufgabe einschließlich Transport lernen}{Der Transport braucht keine
+Bildinformation und war der unsicherste Teil der gelernten Bahn. Der Stillstand am Greifpunkt ist
+mehrdeutig. Ohne den Transport sinken Tischfahrten und Abbrüche deutlich und fast alle Fahrten
+erreichen das Ende. Im zweiten Datensatz bestätigte sich das mit gleichen Daten: Nur bis Griff
+statt ganzer Episode verbesserte die Annäherung von \SI{19.6}{} auf \SI{14.2}{\milli\metre}. Der
+Anteil der Fahrten tiefer als \SI{10}{\milli\metre} unter dem Tisch sank von \SI{35}{} auf
+\SI{17}{\percent} (\cref{sec:m4-g2}).}
+
+\entscheidung{Umgang mit dem Drehbias (\cref{sec:m4-drehbias})}{für den nächsten Datensatz die Drehung um die
+Startstellung verteilen und zusätzlich gezielte Drehversätze im Anflug einspielen, Gewichtung nur
+als Behelf für alte Daten}{nachträglich gewichten (C3) oder ausdünnen (C3a)}{Gewichten hilft,
+ersetzt aber fehlende Beispiele nicht. Ausdünnen kostet Daten und Genauigkeit. Ein ausgeglichener
+Datensatz ist der saubere Weg und kostet bei der Aufnahme nichts.}
+
+\entscheidung{Tempo im Endanflug (\cref{sec:m4-standards})}{\SI{0.02}{\metre\per\second}}{\SI{0.05}{\metre\per\second}
+beibehalten oder mehrere Geschwindigkeiten aufnehmen und vergleichen}{Getroffen als \emph{Annahme},
+dass langsamer besser ist: mehr Takte mit Bildern unmittelbar über dem Bauteil, weniger verwischte
+Bilder, weniger Nachlauf beim Abstieg (\SI{1.1}{} statt \SI{3.2}{\milli\metre},
+\cref{sec:m4-nachlauf}). Mehrere Datensätze mit verschiedenem Tempo aufzunehmen und zu vergleichen, war
+in der verfügbaren Zeit nicht möglich. Gemessen wurde nur der Nachlauf. Ob
+\SI{0.02}{\metre\per\second} besser ist als ein Zwischenwert, ist nicht belegt.}
+
+\entscheidung{Glättung (\cref{sec:m4-pendeln})}{Tiefpass mit $a = \num{0.5}$}{keine Glättung oder stärkere ($a =
+\num{0.25}$)}{Die Glättung halbiert das Ruckeln. Ihr Preis ist zusätzlicher Nachlauf: Je stärker
+geglättet wird, desto mehr läuft der Arm der Policy hinterher. Bild und Zustand passen dann
+schlechter zur Aktion (\cref{sec:m4-nachlauf}). Mit $a = \num{0.25}$ sank das Ruckeln nur noch wenig
+weiter. Die Wirkung auf die Griffe zeigt \cref{sec:m4-stufen-glaettung}.}
+
+\entscheidung{Endabstieg (\cref{sec:m4-endabstieg})}{Policy bis \SI{12}{\milli\metre} über der Oberkante, dann senkrecht
+geplant}{Policy bis zum Griff, weitere DAgger-Runden oder auf einen gemessenen Greifpunkt
+korrigieren}{Die Policy ist über dem Bauteil zuverlässig und darunter unsicher, weil die Daten dort
+keine Korrekturen enthalten. Der Abstieg übernimmt nur den Teil, in dem die Policy nichts beiträgt.
+Ab \SIrange{10}{12}{\milli\metre} verliert er keinen Griff und braucht keine Objektlage. Weitere
+DAgger-Runden hatten keinen Gewinn gezeigt.}
+
+\entscheidung{Vergleich an der Anlage als Werkzeug (\cref{sec:m4-oberflaeche})}{eigener Reiter, der Modelle automatisch auf
+denselben Lagen und unter demselben Licht fahren lässt}{Modelle einzeln von Hand fahren oder nur in
+der \ac{vm} vergleichen}{Die \ac{vm} sagt die Anlage nicht vorher (\cref{sec:m4-replay}). Von Hand
+gefahrene Fahrten unterscheiden sich in Lage, Licht und Tag. Erst der automatische Vergleich machte
+über 400 bewertete Anlagenfahrten in wenigen Sitzungen möglich (\cref{sec:m4-genauigkeit}).}
+
+\section{Modelle}
+\label{app:m4-modelle}
+
+\begin{table}[H]
+  \centering
+  \caption{Modelle von Modul~4}
+  \label{tab:m4-modelle}
+  \small\setstretch{1.1}
+  \begin{tabularx}{\textwidth}{@{}l X r@{}}
+    \toprule
+    Modell & Daten und Export & Episoden \\
+    \midrule
+    C2 & erster Datensatz ohne letzte Sitzung, nur bis Griff & 602 \\ \trenn
+    C3 / C3a & wie C2, nach Drehung gewichtet / ausgedünnt & 602 / 364 \\ \trenn
+    G & zweiter Datensatz, erste Sitzung, ganze Episode & 399 \\ \trenn
+    G2 & wie G, nur bis Griff & 399 \\ \trenn
+    G2c & zweiter Datensatz, beide Sitzungen, nur bis Griff & 579 \\ \trenn
+    G2b & wie G2c plus 40 DAgger-Episoden aus Runde~1 & 619 \\ \trenn
+    G2-D / G2b-D & G2 / G2b nachtrainiert mit je 50 DAgger-Episoden aus Runde~2 & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
