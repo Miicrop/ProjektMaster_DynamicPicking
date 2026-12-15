@@ -21,21 +21,25 @@ beibehalten oder mehrere Geschwindigkeiten aufnehmen und vergleichen}{Getroffen 
 dass langsamer besser ist: mehr Takte mit Bildern unmittelbar über dem Bauteil, weniger verwischte
 Bilder, weniger Nachlauf beim Abstieg (\SI{1.1}{} statt \SI{3.2}{\milli\metre},
 \cref{sec:nachlauf}). Mehrere Datensätze mit verschiedenem Tempo aufzunehmen und zu vergleichen, war
-in der verfügbaren Zeit nicht möglich. Gemessen wurde nur der Nachlauf. Ob
+in der verfügbaren Zeit nicht möglich. An der Anlage gemessen wurde nur der Nachlauf. Ob
 \SI{0.02}{\metre\per\second} besser ist als ein Zwischenwert, ist nicht belegt.}
 
 Der zweite Datensatz umfasst 399 Episoden aus einer ersten und 180 aus einer zweiten Sitzung mit
-denselben Einstellungen. Eine kurze Testaufnahme mit \SI{0.03}{\metre\per\second} ging nicht in das
+gleichem Tempo und gleichem Ablauf. Der Weißabgleich war dabei entgegen der Vorgabe nicht durchgehend
+gleich: In der zweiten Sitzung lief ein Teil der Aufnahmen mit einem kleineren Blaufaktor (\num{1.90}
+statt \num{2.61} an der Handgelenkkamera). Eine kurze Testaufnahme mit
+\SIrange{0.03}{0.04}{\metre\per\second} diente nur der Messung des Nachlaufs und ging nicht in das
 Training ein.
 
 \section{Modelle G und G2, Lernkurve}
 \label{sec:g2}
 
 Auf den ersten 399 Episoden wurden \textbf{G} (ganze Episoden) und \textbf{G2} (nur bis Griff)
-trainiert. Auf denselben 39 Validierungsfahrten in der \ac{vm} bestätigte sich
-\cref{sec:nur-griff}: Die Annäherung an den Greifpunkt sank von \SI{19.6}{} auf
+trainiert. Auf denselben 39 Validierungsfahrten in der \ac{vm} war G2 besser, wie
+nach \cref{sec:nur-griff} erwartet: Die Annäherung an den Greifpunkt sank von \SI{19.6}{} auf
 \SI{14.2}{\milli\metre} und der Anteil innerhalb \SI{10}{\milli\metre} stieg von \SI{10}{} auf
-\SI{44}{\percent}.
+\SI{44}{\percent}. Wie stark solche Werte streuen, zeigte eine spätere Wiederholung mit demselben G2:
+Sie ergab \SI{18.5}{\milli\metre} und \SI{28}{\percent}. Belastbar ist deshalb nur die Richtung.
 
 Ein neues Problem kam vom Drehversatz im Anflug. In diesen Episoden ist das Werkzeug absichtlich
 verdreht, die gespeicherte Aktion zeigt aber schon auf die ideale, unverdrehte Bahn. Am letzten
@@ -48,17 +52,20 @@ und abgebaut. Die großen Schritte wurden dadurch seltener, verschwanden aber ni
 Offen war, ob rund 400 Episoden für eine gute Policy schon reichen. Dafür wurde eine Lernkurve
 aufgenommen. Zusätzlich zu G2 wurden zwei Modelle auf nur 50 und \SI{75}{\percent} der
 Trainingslagen trainiert und auf denselben Validierungsfahrten verglichen (\cref{tab:lernkurve}).
-Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. Sie
-flachte aber nicht ab: Der Anteil der Fahrten innerhalb \SI{10}{\milli\metre} stieg von 75 auf
-\SI{100}{\percent} der Daten sogar stärker als von 50 auf \SI{75}{\percent}. Den größten Gewinn hatten die Fahrten mit Versatz, denn
-Korrekturen brauchen mehr Beispiele als die gerade Anfahrt. Deshalb wurde der Datensatz um 180
-Episoden erweitert. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist nicht
-belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreicht war.
+Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. In
+diesen Läufen flachte sie nicht ab: Gelenkfehler und Annäherung verbesserten sich mit jeder Stufe, am
+meisten bei den Fahrten mit Versatz. Das ist plausibel, denn Korrekturen brauchen mehr Beispiele als
+die gerade Anfahrt. Deshalb wurde der Datensatz um 180 Episoden erweitert. Der Schritt von 75 auf
+\SI{100}{\percent} ist bei der Annäherung allerdings kleiner (\SI{2.6}{\milli\metre}) als der
+Unterschied zwischen den beiden Läufen von G2 (\SI{4.3}{\milli\metre}). Die Kurve spricht also dafür, dass bei 400 Episoden noch keine Sättigung erreicht
+war, beweist es aber nicht. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist
+nicht belegt.
 
 \begin{table}[H]
   \centering
   \caption[Lernkurve auf dem zweiten Datensatz]{Lernkurve auf dem zweiten Datensatz (\acs{vm},
-  39 Validierungsfahrten, Annäherung als Median)}
+  39 Validierungsfahrten, Annäherung als Median). Episoden: nur Training, 39 der 399 Episoden dienen
+  der Validierung.}
   \label{tab:lernkurve}
   \small
   \begin{tabular}{@{}l r r r r@{}}
@@ -78,7 +85,9 @@ belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreich
 Ab hier wurden Modelle direkt an der Anlage verglichen. Ein eigener Reiter der Oberfläche
 (\cref{ch:oberflaeche}) legt das Bauteil automatisch auf ein Raster von Lagen und lässt auf jeder
 Lage jedes Modell einmal fahren, unter gleichem Licht in derselben Sitzung (\cref{fig:raster}). Die
-Lage ist bekannt und die Policy wird \SI{1}{\milli\metre} über der Oberkante angehalten. Bewertet
+Lage ist bekannt und die Policy wird kurz über der Oberkante angehalten. Eingestellt ist
+\SI{1}{\milli\metre}. Weil die Prüfung vorausschaut, steht der \ac{tcp} tatsächlich rund
+\SIrange{3}{5}{\milli\metre} darüber. Bewertet
 wird mit der Griffprüfung aus \cref{ch:aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen
 hätte.
 

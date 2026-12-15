@@ -122,7 +122,8 @@ Grundentscheidung aber getragen.
 Bauteil. Das Rauschen wird deshalb ab \SI{15}{\centi\metre} vor dem Greifpunkt gedämpft und ist ab
 \SI{2}{\centi\metre} null. Ab dem zweiten Datensatz fährt zusätzlich die Hälfte der Episoden mit
 einem gezielten seitlichen Versatz von \SIrange{5}{10}{\milli\metre} und einer Drehung von
-\SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:c2-anlage}).
+\SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:c2-anlage}). Ein kleiner Teil davon
+(\SI{15}{\percent}) weicht stärker ab, bis \SI{25}{\milli\metre} und \ang{35}.
 
 \begin{figure}[H]
   \centering
@@ -175,11 +176,12 @@ Die Draufsichtkamera hat ein Varioobjektiv (\SIrange{2.8}{12}{\milli\metre}, Lic
 
 Die Policy lernt die Bildstatistik mit. Jede Automatik, die Helligkeit oder Farbe zwischen
 Sitzungen verändert, verschiebt deshalb die Eingangsdaten. Wie groß solche Sprünge sind, zeigte
-früh der Weißabgleich. Die Kameras kennen dafür nur \enquote{aus} oder \enquote{einmal messen}.
-Beim einmaligen Messen in zwei verschiedenen Sitzungen ergab sich für denselben Aufbau einmal ein
-Blaufaktor von \num{1.85} und einmal von \num{2.68}. Das Bild der zweiten Sitzung wäre also
-deutlich blauer gewesen, ohne dass sich an der Szene etwas geändert hätte. Belichtung und
-Weißabgleich sind deshalb fest eingestellt und werden je Aufnahme protokolliert.
+der Weißabgleich. Die Kameras kennen dafür nur \enquote{aus} oder \enquote{einmal messen}.
+Beim einmaligen Messen ergaben zwei Programmstarts am selben Tag für denselben Aufbau einmal einen
+Blaufaktor von \num{1.85} und einmal von \num{2.68}. Das zweite Bild ist damit deutlich blauer als
+das erste. Die Belichtung ist deshalb fest auf \SI{8}{\milli\second} eingestellt, seit dem zweiten
+Datensatz ist auch der Weißabgleich fest vorgegeben (\cref{sec:standards}). Beides wird je Aufnahme
+protokolliert. Nur die Verstärkung regeln die Kameras weiterhin selbst.
 
 Beide Kameras laufen mit \SI{60}{fps} an eigenen \acs{usb}-3-Anschlüssen und werden über ihre
 Seriennummer zugeordnet. Liegen Bild und Zustand mehr als \SI{30}{\milli\second} auseinander, gilt

@@ -65,8 +65,7 @@ Anlage (\cref{sec:m4-drehbias}) sagte kein Test ohne Anlage vorher.}
 \entscheidung{Ausführungsart (\cref{sec:m4-zittern-loesungen})}{\code{servo_j}, lineare Interpolation auf \SI{60}{\hertz},
 Override \num{0.5}, gleich für Aufnahme und Ausführung}{\code{movelinear_online}, höhere
 Senderate, Override \num{0.2}, Bahnpuffer, \SI{1}{\kilo\hertz}-Schnittstelle (siehe
-\cref{tab:m4-zittern})}{Mit Override \num{0.5} führt die Steuerung die Treppe weicher nach. Die
-Schwingung sank von \SI{1.74}{} auf \SIrange{0.19}{0.20}{\metre\per\second\squared} und lag damit
+\cref{tab:m4-zittern})}{Mit Override \num{0.5} führt die Steuerung die Treppe weicher nach. Die Schwingung sank von \SIrange{1.55}{1.74}{} auf \SIrange{0.19}{0.20}{\metre\per\second\squared} und lag damit
 auf dem Niveau eines Programms am Bedienhandgerät (\SIrange{0.16}{0.18}{\metre\per\second\squared}).
 Die Bahn blieb auf \SI{1.2}{\milli\metre} genau, die Fahrzeit unverändert. Der Verzug ist
 konstant und damit lernbar.}
@@ -74,11 +73,12 @@ konstant und damit lernbar.}
 \entscheidung{Aufgabe der Policy (\cref{sec:m4-nur-griff})}{Policy greift, Planer transportiert: Episoden enden drei Takte
 nach dem Schließen}{ganze Aufgabe einschließlich Transport lernen}{Der Transport braucht keine
 Bildinformation und war der unsicherste Teil der gelernten Bahn. Der Stillstand am Greifpunkt ist
-mehrdeutig. Ohne den Transport sinken Tischfahrten und Abbrüche deutlich und fast alle Fahrten
-erreichen das Ende. Im zweiten Datensatz bestätigte sich das mit gleichen Daten: Nur bis Griff
-statt ganzer Episode verbesserte die Annäherung von \SI{19.6}{} auf \SI{14.2}{\milli\metre}. Der
-Anteil der Fahrten tiefer als \SI{10}{\milli\metre} unter dem Tisch sank von \SI{35}{} auf
-\SI{17}{\percent} (\cref{sec:m4-g2}).}
+mehrdeutig. Ohne den Transport sinken die Abbrüche deutlich, Tischfahrten werden seltener und die meisten
+Fahrten erreichen das Ende. Im zweiten Datensatz verbesserte nur bis Griff statt ganzer Episode die
+Annäherung von \SI{19.6}{} auf \SI{14.2}{\milli\metre}. Der Anteil der Fahrten tiefer als
+\SI{10}{\milli\metre} unter dem Tisch sank von \SI{35}{} auf \SI{17}{\percent}. Eine Wiederholung
+mit demselben Modell ergab aber \SI{18.5}{\milli\metre} und \SI{38}{\percent}. Dieser zweite Beleg
+ist deshalb schwach, die Entscheidung stützt sich auf den ersten Datensatz (\cref{sec:m4-g2}).}
 
 \entscheidung{Umgang mit dem Drehbias (\cref{sec:m4-drehbias})}{für den nächsten Datensatz die Drehung um die
 Startstellung verteilen und zusätzlich gezielte Drehversätze im Anflug einspielen, Gewichtung nur
@@ -91,7 +91,7 @@ beibehalten oder mehrere Geschwindigkeiten aufnehmen und vergleichen}{Getroffen 
 dass langsamer besser ist: mehr Takte mit Bildern unmittelbar über dem Bauteil, weniger verwischte
 Bilder, weniger Nachlauf beim Abstieg (\SI{1.1}{} statt \SI{3.2}{\milli\metre},
 \cref{sec:m4-nachlauf}). Mehrere Datensätze mit verschiedenem Tempo aufzunehmen und zu vergleichen, war
-in der verfügbaren Zeit nicht möglich. Gemessen wurde nur der Nachlauf. Ob
+in der verfügbaren Zeit nicht möglich. An der Anlage gemessen wurde nur der Nachlauf. Ob
 \SI{0.02}{\metre\per\second} besser ist als ein Zwischenwert, ist nicht belegt.}
 
 \entscheidung{Glättung (\cref{sec:m4-pendeln})}{Tiefpass mit $a = \num{0.5}$}{keine Glättung oder stärkere ($a =

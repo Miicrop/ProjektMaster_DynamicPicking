@@ -32,9 +32,10 @@ Anlage lohnt.
   \end{tabularx}
 \end{table}
 
-In der \textbf{Simulation} lief die Kette zuerst vollständig, mit Platzhalterbildern. Die Policy fuhr
-alle zehn Testfahrten selbst und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre}. Zustand
-und Aktion passten also zusammen \quelle{Berichte/2026-09-17_Durchstich_Policy.pdf}.
+In der \textbf{Simulation} lief die Kette zuerst vollständig, mit Platzhalterbildern. In Echtzeit griff die
+Policy in allen zehn Testfahrten und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre}. In einem
+zweiten Lauf mit simulierter Uhr schloss der Greifer in zwei von zehn Fahrten nicht, die übrigen
+waren ebenso genau. Zustand und Aktion passten also zusammen \quelle{Berichte/2026-09-17_Durchstich_Policy.pdf}.
 
 In der \textbf{\ac{vm}}, die Neura als virtuelle Maschine mit derselben Schnittstelle wie die Anlage
 bereitstellt, blieb die Policy in allen Fahrten an der Vorgreifposition stehen. Eine Gelenkfahrt

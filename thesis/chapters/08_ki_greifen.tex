@@ -158,7 +158,7 @@ Die Aktion zum gestörten Zustand ist deshalb immer bekannt (\cref{sec:m4-rausch
 
 \paragraph{Gegenmittel 2: DAgger.} Bei \ac{dagger} fährt die trainierte Policy selbst und ein Experte
 liefert die richtige Aktion zu den Zuständen, die sie dabei erreicht. In Modul~4 übernimmt der Planer
-in einer festen Höhe über dem Bauteil die Rolle des Experten. Er korrigiert auf die bekannte Lage und
+in einer eingestellten Höhe über dem Bauteil die Rolle des Experten. Er korrigiert auf die bekannte Lage und
 greift. Die Aktionen der Policy-Fahrt werden anschließend auf die ideale Bahn umgeschrieben
 (\cref{sec:m4-dagger}).
 
@@ -292,7 +292,8 @@ Grundentscheidung aber getragen.
 Bauteil. Das Rauschen wird deshalb ab \SI{15}{\centi\metre} vor dem Greifpunkt gedämpft und ist ab
 \SI{2}{\centi\metre} null. Ab dem zweiten Datensatz fährt zusätzlich die Hälfte der Episoden mit
 einem gezielten seitlichen Versatz von \SIrange{5}{10}{\milli\metre} und einer Drehung von
-\SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:m4-c2-anlage}).
+\SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:m4-c2-anlage}). Ein kleiner Teil davon
+(\SI{15}{\percent}) weicht stärker ab, bis \SI{25}{\milli\metre} und \ang{35}.
 
 \begin{figure}[htbp]
   \centering
@@ -343,11 +344,12 @@ Anflug bis zum Greifpunkt scharf bleibt. Der Preis ist ein dunkles Bild (\cref{s
 
 Die Policy lernt die Bildstatistik mit. Jede Automatik, die Helligkeit oder Farbe zwischen
 Sitzungen verändert, verschiebt deshalb die Eingangsdaten. Wie groß solche Sprünge sind, zeigte
-früh der Weißabgleich. Die Kameras kennen dafür nur \enquote{aus} oder \enquote{einmal messen}.
-Beim einmaligen Messen in zwei verschiedenen Sitzungen ergab sich für denselben Aufbau einmal ein
-Blaufaktor von \num{1.85} und einmal von \num{2.68}. Das Bild der zweiten Sitzung wäre also
-deutlich blauer gewesen, ohne dass sich an der Szene etwas geändert hätte. Belichtung und
-Weißabgleich sind deshalb fest eingestellt und werden je Aufnahme protokolliert.
+der Weißabgleich. Die Kameras kennen dafür nur \enquote{aus} oder \enquote{einmal messen}.
+Beim einmaligen Messen ergaben zwei Programmstarts am selben Tag für denselben Aufbau einmal einen
+Blaufaktor von \num{1.85} und einmal von \num{2.68}. Das zweite Bild ist damit deutlich blauer als
+das erste. Die Belichtung ist deshalb fest auf \SI{8}{\milli\second} eingestellt, seit dem zweiten
+Datensatz ist auch der Weißabgleich fest vorgegeben (\cref{sec:m4-standards}). Beides wird je Aufnahme
+protokolliert. Nur die Verstärkung regeln die Kameras weiterhin selbst.
 
 Beide Kameras laufen mit \SI{60}{fps} an eigenen \acs{usb}-3-Anschlüssen und werden über ihre
 Seriennummer zugeordnet. Liegen Bild und Zustand mehr als \SI{30}{\milli\second} auseinander, gilt
@@ -469,9 +471,10 @@ Anlage lohnt.
   \end{tabularx}
 \end{table}
 
-In der \textbf{Simulation} lief die Kette zuerst vollständig, mit Platzhalterbildern. Die Policy fuhr
-alle zehn Testfahrten selbst und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre}. Zustand
-und Aktion passten also zusammen.
+In der \textbf{Simulation} lief die Kette zuerst vollständig, mit Platzhalterbildern. In Echtzeit griff die
+Policy in allen zehn Testfahrten und traf den Greifpunkt im Median auf \SI{1.6}{\milli\metre}. In einem
+zweiten Lauf mit simulierter Uhr schloss der Greifer in zwei von zehn Fahrten nicht, die übrigen
+waren ebenso genau. Zustand und Aktion passten also zusammen.
 
 In der \textbf{\ac{vm}} des Herstellers blieb die Policy in allen Fahrten an der Vorgreifposition stehen. Eine Gelenkfahrt
 endete dort im Stillstand und die folgende Linearfahrt begann aus dem Stillstand. Im Zustand war
@@ -571,7 +574,7 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
       nicht (88 bzw.\ 246 Taktüberläufe, Bahn um \SIrange{25}{51}{\percent} gestreckt). \\ \trenn
     Bahnpuffer der Steuerung (\code{move_trajectory}) & wäre glatt und bahntreu, fehlt aber in
       der vorhandenen Steuerungsversion \\ \trenn
-    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern \SI{-76}{\percent} in der ersten Messreihe, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
+    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern in der besten Fahrt \SI{-76}{\percent}, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
       \SI{49}{\milli\metre} neben der Bahn. Jede Fahrt wäre an den Sicherheitsgrenzen abgebrochen. \\ \trenn
     \SI{1}{\kilo\hertz} über die C++-Schnittstelle & die eigentliche Lösung des Herstellers, aber
       nur unter Linux, mit eigenem Client und neuer Sicherheitslogik. Aufwand zu groß. \\ \trenn
@@ -582,7 +585,7 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
   \end{tabularx}
 \end{table}
 
-Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der ersten Messreihe von
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der besten Fahrt der ersten Messreihe von
 \SI{1.80}{} auf \SI{0.43}{\metre\per\second\squared} senkte. \code{servo_j} mit Override \num{0.5}
 war zu diesem Zeitpunkt an der Anlage noch nicht gemessen. In einer späteren Messreihe waren beide
 Wege gleich ruhig (rund \SI{0.2}{\metre\per\second\squared}). Die
@@ -593,7 +596,7 @@ Für Behavior Cloning ist das grundsätzlich unbrauchbar, denn Zustand und Solls
 Datenpaares müssen zueinander passen.
 
 Gewählt wurde deshalb \code{servo_j} mit linearer Interpolation auf \SI{60}{\hertz} und Override
-\num{0.5}, gleich für Aufnahme und Ausführung. Die Schwingung sank damit von \SI{1.74}{} auf
+\num{0.5}, gleich für Aufnahme und Ausführung. Die Schwingung sank damit von \SIrange{1.55}{1.74}{} auf
 \SIrange{0.19}{0.20}{\metre\per\second\squared}, also auf das Niveau eines Programms am Bedienhandgerät. Die
 Bahn blieb auf \SI{1.2}{\milli\metre} genau und der Verzug ist konstant und damit lernbar.
 
@@ -629,13 +632,15 @@ Sicherheitsschicht berücksichtigt den Nachlauf, indem sie zusätzlich das um ei
 Ziel gegen den Tisch prüft. Nach einem abgelehnten Ziel war der Arm an der Anlage noch bis zu
 \SI{7.5}{\milli\metre} weitergelaufen.
 
-\paragraph{Ergebnis.} Mit der gewählten Ausführungsart liefen die Aufnahmen ohne Abbruch. Der Arm
-lag höchstens \SIrange{0.06}{0.10}{rad} hinter der Sollstellung. Alle Datensätze und Modelle
+\paragraph{Ergebnis.} Mit der gewählten Ausführungsart liefen die Aufnahmen stabil. Auf Testfahrten
+ohne Rauschen lag der Arm höchstens \SIrange{0.06}{0.10}{rad} hinter der Sollstellung. In den Datensätzen
+mit Rauschen betrug der größte Abstand je Episode im Median unter \SI{0.08}{rad}. Nur einzelne Episoden
+überschritten die Grenze von \SI{0.30}{rad} und wurden verworfen. Alle Datensätze und Modelle
 dieses Kapitels verwenden \code{servo_j} mit \SI{60}{\hertz} und Override \num{0.5}.
 
 \FloatBarrier
 % ------------------------------------------------------------------------------
-\section{Problem 2: Der erste Datensatz bis C2}
+\section{Problem 2: Der erste Datensatz bis C3}
 \label{sec:m4-datensatz1}
 
 \subsection{Erster Datensatz}
@@ -655,7 +660,7 @@ Bildern aufgenommen (\cref{tab:m4-ds1}). Licht (Deckenlicht an oder aus, Tagesli
     Aufnahme & Episoden & Bemerkung \\
     \midrule
     erste Sitzung & 167 & erstes Modell mit echten Bildern \\ \trenn
-    drei weitere Sitzungen & 602 & Grundlage der Modelle bis C3 (\num{82591} Takte, 164 Lagen) \\ \trenn
+    drei weitere Sitzungen & 602 & Grundlage der Modelle bis C3 (\num{82591} Takte, 203 Lagen) \\ \trenn
     letzte Sitzung & 151 & 50 Lagen, davon 20 als feste Testlagen zurückgehalten \\
     \bottomrule
   \end{tabularx}
@@ -696,11 +701,17 @@ Policy keine Bildinformation, denn der Weg ist immer derselbe.
 Mit den vorhandenen Daten wurden deshalb Exportvarianten trainiert, die sich in genau einer
 Änderung unterscheiden. Verglichen wurden sie in der \ac{vm} auf 20 festen Testlagen. Die wichtigste Variante ließ jede Episode drei
 Takte nach dem Schließbefehl enden. Den Transport übernimmt bei der Ausführung der Planer.
-\Cref{tab:m4-nur-griff} zeigt den Effekt. Weitere Varianten (kürzere Pause am Greifpunkt, nur eine
-Greifdrehung, Helligkeitsaugmentierung) brachten keinen vergleichbaren Gewinn. Auffällig war,
-dass alle Varianten mit den Daten der letzten Sitzung schlechter trafen als ohne. Die Ursache
-wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Variante war deshalb
-\enquote{nur bis Griff} ohne diese Sitzung: \textbf{C2}.
+\Cref{tab:m4-nur-griff} zeigt den Effekt: Deutlich weniger Fahrten wurden abgebrochen, mehr erreichten das Ende und
+etwas weniger gingen unter den Tisch. Genauer wurde die Annäherung dadurch nicht. Weitere Varianten
+(kürzere Pause am Greifpunkt, nur eine Greifdrehung, Helligkeitsaugmentierung) brachten keinen
+vergleichbaren Gewinn.
+
+Auffällig war, dass die Daten der letzten Sitzung die Annäherung verschlechterten, sowohl bei ganzen
+Episoden (A gegenüber dem ersten Modell) als auch bei \enquote{nur bis Griff}. Dort war das Modell ohne
+diese Sitzung auf 16 von 20 Lagen genauer. Die Ursache wurde nicht gefunden, die Sitzung hatte nur
+deutlich mehr Tageslicht. Für die Anlage gewählt wurde deshalb \enquote{nur bis Griff} ohne diese
+Sitzung: \textbf{C2}. Je Lage verglichen lag es im Median nur \SI{1.4}{\milli\metre} weiter daneben
+als das erste Modell, was in der Streuung liegt, und es fuhr viel zuverlässiger durch.
 
 \begin{table}[htbp]
   \centering
@@ -713,6 +724,7 @@ wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Var
     \toprule
     Modell & Annäherung & unter Tisch & Abbruch & Ende erreicht \\
     \midrule
+    erstes Modell: ganze Episode, ohne letzte Sitzung & \SI{10.2}{mm} & \SI{54}{\percent} & \SI{32}{\percent} & \SI{41}{\percent} \\ \trenn
     A: ganze Episode, alle Daten & \SI{15.3}{mm} & \SI{58}{\percent} & \SI{25}{\percent} & \SI{64}{\percent} \\ \trenn
     C: nur bis Griff, alle Daten & \SI{17.5}{mm} & \SI{36}{\percent} & \SI{14}{\percent} & \SI{85}{\percent} \\ \trenn
     C2: nur bis Griff, ohne letzte Sitzung & \SI{15.5}{mm} & \SI{47}{\percent} & \SI{7}{\percent} & \SI{90}{\percent} \\
@@ -720,9 +732,8 @@ wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Var
   \end{tabularx}
 \end{table}
 
-Seitdem greift die Policy nur noch und der Planer transportiert. Ohne den Transport sinken Tischfahrten und
-Abbrüche deutlich und fast alle Fahrten erreichen das Ende. Der zweite Datensatz bestätigte das
-(\cref{sec:m4-g2}).
+Seitdem greift die Policy nur noch und der Planer transportiert. Der zweite Datensatz wies in
+dieselbe Richtung (\cref{sec:m4-g2}).
 
 \subsection{C2 an der Anlage: der Fehler entsteht ganz unten}
 \label{sec:m4-c2-anlage}
@@ -850,21 +861,26 @@ nicht mit den alten mischen. Es wurde deshalb ein vollständig neuer Datensatz a
 \end{itemize}
 
 Der langsamere Endanflug beruht auf einer \emph{Annahme}: Er liefert mehr und weniger verwischte Bilder
-unmittelbar über dem Bauteil und weniger Nachlauf beim Abstieg (\cref{sec:m4-nachlauf}). Gemessen wurde nur
-der Nachlauf, ein Vergleich mehrerer Geschwindigkeiten war in der verfügbaren Zeit nicht möglich.
+unmittelbar über dem Bauteil und weniger Nachlauf beim Abstieg (\cref{sec:m4-nachlauf}). An der Anlage gemessen
+wurde nur der Nachlauf. Ein Vergleich von Modellen mit verschiedenem Tempo war dort in der verfügbaren
+Zeit nicht möglich.
 
 Der zweite Datensatz umfasst 399 Episoden aus einer ersten und 180 aus einer zweiten Sitzung mit
-denselben Einstellungen. Eine kurze Testaufnahme mit \SI{0.03}{\metre\per\second} ging nicht in das
+gleichem Tempo und gleichem Ablauf. Der Weißabgleich war dabei entgegen der Vorgabe nicht durchgehend
+gleich: In der zweiten Sitzung lief mindestens ein Teil der Aufnahmen mit einem kleineren Blaufaktor (\num{1.90}
+statt \num{2.61} an der Handgelenkkamera). Eine kurze Testaufnahme mit
+\SIrange{0.03}{0.04}{\metre\per\second} diente nur der Messung des Nachlaufs und ging nicht in das
 Training ein.
 
 \subsection{Modelle G und G2, Lernkurve}
 \label{sec:m4-g2}
 
 Auf den ersten 399 Episoden wurden \textbf{G} (ganze Episoden) und \textbf{G2} (nur bis Griff)
-trainiert. Auf denselben 39 Validierungsfahrten in der \ac{vm} bestätigte sich
-\cref{sec:m4-nur-griff}: Die Annäherung an den Greifpunkt sank von \SI{19.6}{} auf
+trainiert. Auf denselben 39 Validierungsfahrten in der \ac{vm} war G2 besser, wie
+nach \cref{sec:m4-nur-griff} erwartet: Die Annäherung an den Greifpunkt sank von \SI{19.6}{} auf
 \SI{14.2}{\milli\metre} und der Anteil innerhalb \SI{10}{\milli\metre} stieg von \SI{10}{} auf
-\SI{44}{\percent}.
+\SI{44}{\percent}. Wie stark solche Werte streuen, zeigte eine spätere Wiederholung mit demselben G2:
+Sie ergab \SI{18.5}{\milli\metre} und \SI{28}{\percent}. Belastbar ist deshalb nur die Richtung.
 
 Ein neues Problem kam vom Drehversatz im Anflug. In diesen Episoden ist das Werkzeug absichtlich
 verdreht, die gespeicherte Aktion zeigt aber schon auf die ideale, unverdrehte Bahn. Am letzten
@@ -877,17 +893,20 @@ und abgebaut. Die großen Schritte wurden dadurch seltener, verschwanden aber ni
 Offen war, ob rund 400 Episoden für eine gute Policy schon reichen. Dafür wurde eine Lernkurve
 aufgenommen. Zusätzlich zu G2 wurden zwei Modelle auf nur 50 und \SI{75}{\percent} der
 Trainingslagen trainiert und auf denselben Validierungsfahrten verglichen (\cref{tab:m4-lernkurve}).
-Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. Sie
-flachte aber nicht ab: Der Anteil der Fahrten innerhalb \SI{10}{\milli\metre} stieg von 75 auf
-\SI{100}{\percent} der Daten sogar stärker als von 50 auf \SI{75}{\percent}. Den größten Gewinn hatten die Fahrten mit Versatz, denn
-Korrekturen brauchen mehr Beispiele als die gerade Anfahrt. Deshalb wurde der Datensatz um 180
-Episoden erweitert. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist nicht
-belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreicht war.
+Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. In
+diesen Läufen flachte sie nicht ab: Gelenkfehler und Annäherung verbesserten sich mit jeder Stufe, am
+meisten bei den Fahrten mit Versatz. Das ist plausibel, denn Korrekturen brauchen mehr Beispiele als
+die gerade Anfahrt. Deshalb wurde der Datensatz um 180 Episoden erweitert. Der Schritt von 75 auf
+\SI{100}{\percent} ist bei der Annäherung allerdings kleiner (\SI{2.6}{\milli\metre}) als der
+Unterschied zwischen den beiden Läufen von G2 (\SI{4.3}{\milli\metre}). Die Kurve spricht also dafür, dass bei 400 Episoden noch keine Sättigung erreicht
+war, beweist es aber nicht. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist
+nicht belegt.
 
 \begin{table}[htbp]
   \centering
   \caption[Lernkurve auf dem zweiten Datensatz]{Lernkurve auf dem zweiten Datensatz (\acs{vm},
-  39 Validierungsfahrten, Annäherung als Median)}
+  39 Validierungsfahrten, Annäherung als Median). Episoden: nur Training, 39 der 399 Episoden dienen
+  der Validierung.}
   \label{tab:m4-lernkurve}
   \small
   \begin{tabular}{@{}l r r r r@{}}
@@ -907,7 +926,9 @@ belegt. Die Kurve zeigt nur, dass bei 400 Episoden noch keine Sättigung erreich
 Ab hier wurden Modelle direkt an der Anlage verglichen. Ein eigener Reiter der Oberfläche
 (\cref{sec:m4-oberflaeche}) legt das Bauteil automatisch auf ein Raster von Lagen und lässt auf jeder
 Lage jedes Modell einmal fahren, unter gleichem Licht in derselben Sitzung (\cref{fig:m4-raster}). Die
-Lage ist bekannt und die Policy wird \SI{1}{\milli\metre} über der Oberkante angehalten. Bewertet
+Lage ist bekannt und die Policy wird kurz über der Oberkante angehalten. Eingestellt ist
+\SI{1}{\milli\metre}. Weil die Prüfung vorausschaut, steht der \ac{tcp} tatsächlich rund
+\SIrange{3}{5}{\milli\metre} darüber. Bewertet
 wird mit der Griffprüfung aus \cref{sec:m4-aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen
 hätte.
 
@@ -1118,19 +1139,18 @@ Korrekturen enthalten, wird die Policy nicht genau.
 \subsection{Wo die Fehlgriffe liegen}
 \label{sec:m4-fehlgriffe}
 
-Die verbleibenden Fehlgriffe sind meist knapp. Der Versatz quer zu den Backen liegt im Median bei rund
-\SI{1.8}{\milli\metre}, bei \SI{2.45}{\milli\metre} Spiel je Backe. Die Fehlgriffe von G2b liegen
-überwiegend in der normalen Streuung (robuste Streuung quer \SI{1.2}{\milli\metre}) und nicht bei
-Ausreißern. Schon \SIrange{0.5}{1}{\milli\metre} weniger Streuung würde mehrere Fehlgriffe zu
-Griffen machen. Im Vergleich nach DAgger-Runde~2 war eine Randreihe des Rasters
-($y = \SI{-263}{\milli\metre}$) für alle sechs Modelle schwer, während G2b die Lagen mit
+Viele Fehlgriffe der Policy sind knapp. In der Hauptmessung liegt der Versatz quer zu den Backen im
+Median bei \SI{1.7}{\milli\metre}, bei \SI{2.45}{\milli\metre} Spiel je Backe. Bei 15 der 37 Fehlgriffe
+beider Modelle fehlte höchstens \SI{1}{\milli\metre} Spiel. Schon etwas weniger Streuung würde
+mehrere davon zu Griffen machen. Im Vergleich nach DAgger-Runde~2 war eine Randreihe des Rasters
+($y = \SI{-263}{\milli\metre}$) für alle verglichenen Modelle schwer, während G2b die Lagen mit
 $y \geq \SI{-104}{\milli\metre}$ durchweg griff. Die Policy ist dort am besten, wo die
 Demonstrationen dicht liegen.
 
-\paragraph{Grenzen der Messung.} Jedes Modell fuhr je Lage nur einmal. Unterschiede unter etwa zehn
-Prozentpunkten sind deshalb nicht deutbar. Den Endabstieg gibt es nur nachgerechnet, unter der
-Annahme, dass der Abstieg Lage und Drehung genau hält. Die Fahrten mit echtem Endabstieg liefen ohne
-bekannte Lage. Bewertet wird die Geometrie, nicht ob das Bauteil danach im Greifer sitzt. Ein
+\paragraph{Grenzen der Messung.} Jedes Modell fuhr je Lage nur einmal und wurde nur einmal trainiert. Unterschiede
+von wenigen Lagen sind deshalb nicht deutbar. Die Anteile mit Endabstieg sind nachgerechnet, unter der
+Annahme, dass der Abstieg Lage und Drehung genau hält. Der Endabstieg lief zwar auch an der Anlage, aber
+ohne bekannte Lage, sodass sich diese Fahrten nicht bewerten lassen. Bewertet wird die Geometrie, nicht ob das Bauteil danach im Greifer sitzt. Ein
 Vergleich mit dem programmierten Greifen von Modul~2 auf denselben Lagen wurde nicht durchgeführt
 und bleibt offen.
 
@@ -1159,8 +1179,7 @@ Aus dem Verlauf des Projekts lassen sich vier Erkenntnisse festhalten:
 \begin{itemize}
   \item Policy und Planer teilen sich die Aufgabe am besten. Die Policy übernimmt nur, wofür sie
     Bilder braucht und was die Daten gut abdecken: Finden und Ausrichten. Ihre Aufgabe wurde zweimal
-    verkleinert, erst um den Transport, dann um den Endabstieg, und beide Male wurde das Ergebnis
-    besser.
+    verkleinert, erst um den Transport, dann um den Endabstieg, und beide Male wurde das Greifen zuverlässiger.
   \item Korrekturen müssen dort in den Daten sein, wo die Genauigkeit gebraucht wird. Fehlen sie auf
     dem letzten Zentimeter, ist die Policy dort ungenau, auch wenn sie überall sonst gut ist. DAgger
     hilft nur, wenn es Korrekturen liefert, die die Policy noch nicht kann, und zwar in einer Höhe,

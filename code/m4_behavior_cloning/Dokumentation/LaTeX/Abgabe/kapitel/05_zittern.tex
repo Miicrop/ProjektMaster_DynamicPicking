@@ -69,7 +69,7 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
       nicht (88 bzw.\ 246 Taktüberläufe, Bahn um \SIrange{25}{51}{\percent} gestreckt). \\ \trenn
     Bahnpuffer der Steuerung (\code{move_trajectory}) & wäre glatt und bahntreu, fehlt aber in
       der vorhandenen Steuerungsversion \\ \trenn
-    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern \SI{-76}{\percent} in der ersten Messreihe, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
+    \code{movelinear_online}, Steuerung interpoliert, 15 Ziele/s (Fahrten 1--5) & Zittern in der besten Fahrt \SI{-76}{\percent}, aber in Drehungen bis \SI{0.79}{rad} hinter dem Ziel und bis
       \SI{49}{\milli\metre} neben der Bahn. Jede Fahrt wäre an den Sicherheitsgrenzen abgebrochen. \\ \trenn
     \SI{1}{\kilo\hertz} über die C++-Schnittstelle & die eigentliche Lösung des Herstellers, aber
       nur unter Linux, mit eigenem Client und neuer Sicherheitslogik. Aufwand zu groß. \\ \trenn
@@ -80,7 +80,7 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
   \end{tabularx}
 \end{table}
 
-Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der ersten Messreihe von
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der besten Fahrt der ersten Messreihe von
 \SI{1.80}{} auf \SI{0.43}{\metre\per\second\squared} senkte. \code{servo_j} mit Override \num{0.5}
 war zu diesem Zeitpunkt an der Anlage noch nicht gemessen. In einer späteren Messreihe waren beide
 Wege gleich ruhig (rund \SI{0.2}{\metre\per\second\squared}). Die
@@ -93,8 +93,7 @@ Datenpaares müssen zueinander passen.
 \entscheidung{Ausführungsart}{\code{servo_j}, lineare Interpolation auf \SI{60}{\hertz},
 Override \num{0.5}, gleich für Aufnahme und Ausführung}{\code{movelinear_online}, höhere
 Senderate, Override \num{0.2}, Bahnpuffer, \SI{1}{\kilo\hertz}-Schnittstelle (siehe
-\cref{tab:zittern})}{Mit Override \num{0.5} führt die Steuerung die Treppe weicher nach. Die
-Schwingung sank von \SI{1.74}{} auf \SIrange{0.19}{0.20}{\metre\per\second\squared} und lag damit
+\cref{tab:zittern})}{Mit Override \num{0.5} führt die Steuerung die Treppe weicher nach. Die Schwingung sank von \SIrange{1.55}{1.74}{} auf \SIrange{0.19}{0.20}{\metre\per\second\squared} und lag damit
 auf dem Niveau eines Programms am Bedienhandgerät (\SIrange{0.16}{0.18}{\metre\per\second\squared}).
 Die Bahn blieb auf \SI{1.2}{\milli\metre} genau, die Fahrzeit unverändert. Der Verzug ist
 konstant und damit lernbar.}
@@ -131,6 +130,8 @@ Sicherheitsschicht berücksichtigt den Nachlauf, indem sie zusätzlich das um ei
 Ziel gegen den Tisch prüft. Nach einem abgelehnten Ziel war der Arm an der Anlage noch bis zu
 \SI{7.5}{\milli\metre} weitergelaufen.
 
-\paragraph{Ergebnis.} Mit der gewählten Ausführungsart liefen die Aufnahmen ohne Abbruch. Der Arm
-lag höchstens \SIrange{0.06}{0.10}{rad} hinter der Sollstellung. Alle Datensätze und Modelle
+\paragraph{Ergebnis.} Mit der gewählten Ausführungsart liefen die Aufnahmen stabil. Auf Testfahrten
+ohne Rauschen lag der Arm höchstens \SIrange{0.06}{0.10}{rad} hinter der Sollstellung. In den Datensätzen
+mit Rauschen betrug der größte Abstand je Episode im Median unter \SI{0.08}{rad}. Nur einzelne Episoden
+überschritten die Grenze von \SI{0.30}{rad} und wurden verworfen. Alle Datensätze und Modelle
 dieses Berichts verwenden \code{servo_j} mit \SI{60}{\hertz} und Override \num{0.5}.

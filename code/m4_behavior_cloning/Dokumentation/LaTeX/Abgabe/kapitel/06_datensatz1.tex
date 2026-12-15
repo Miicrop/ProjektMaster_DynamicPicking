@@ -1,4 +1,4 @@
-﻿\chapter{Problem 2: Der erste Datensatz bis C2}
+﻿\chapter{Problem 2: Der erste Datensatz bis C3}
 \label{ch:datensatz1}
 
 \section{Erster Datensatz}
@@ -19,7 +19,7 @@ Draufsichtkamera wurden zwischen den Sitzungen bewusst variiert. Der Endanflug l
     Aufnahme & Episoden & Bemerkung \\
     \midrule
     erste Sitzung & 167 & erstes Modell mit echten Bildern \\ \trenn
-    drei weitere Sitzungen & 602 & Grundlage der Modelle bis C3 (\num{82591} Takte, 164 Lagen) \\ \trenn
+    drei weitere Sitzungen & 602 & Grundlage der Modelle bis C3 (\num{82591} Takte, 203 Lagen) \\ \trenn
     letzte Sitzung & 151 & 50 Lagen, davon 20 als feste Testlagen zurückgehalten \\
     \bottomrule
   \end{tabularx}
@@ -62,11 +62,17 @@ Mit den vorhandenen Daten wurden deshalb Exportvarianten trainiert, die sich in 
 Änderung unterscheiden. Verglichen wurden sie in der \ac{vm} auf 20 festen Testlagen
 \quelle{Berichte/Versuchsreihe_Policy-Varianten/}. Die wichtigste Variante ließ jede Episode drei
 Takte nach dem Schließbefehl enden. Den Transport übernimmt bei der Ausführung der Planer.
-\Cref{tab:nur-griff} zeigt den Effekt. Weitere Varianten (kürzere Pause am Greifpunkt, nur eine
-Greifdrehung, Helligkeitsaugmentierung) brachten keinen vergleichbaren Gewinn. Auffällig war,
-dass alle Varianten mit den Daten der letzten Sitzung schlechter trafen als ohne. Die Ursache
-wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Variante war deshalb
-\enquote{nur bis Griff} ohne diese Sitzung: \textbf{C2}.
+\Cref{tab:nur-griff} zeigt den Effekt: Deutlich weniger Fahrten wurden abgebrochen, mehr erreichten das Ende und
+etwas weniger gingen unter den Tisch. Genauer wurde die Annäherung dadurch nicht. Weitere Varianten
+(kürzere Pause am Greifpunkt, nur eine Greifdrehung, Helligkeitsaugmentierung) brachten keinen
+vergleichbaren Gewinn.
+
+Auffällig war, dass die Daten der letzten Sitzung die Annäherung verschlechterten, sowohl bei ganzen
+Episoden (A gegenüber dem ersten Modell) als auch bei \enquote{nur bis Griff}. Dort war das Modell ohne
+diese Sitzung auf 16 von 20 Lagen genauer. Die Ursache wurde nicht gefunden, die Sitzung hatte nur
+deutlich mehr Tageslicht. Für die Anlage gewählt wurde deshalb \enquote{nur bis Griff} ohne diese
+Sitzung: \textbf{C2}. Je Lage verglichen lag es im Median nur \SI{1.4}{\milli\metre} weiter daneben
+als das erste Modell, was in der Streuung liegt, und es fuhr viel zuverlässiger durch.
 
 \begin{table}[H]
   \centering
@@ -79,6 +85,7 @@ wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Var
     \toprule
     Modell & Annäherung & unter Tisch & Abbruch & Ende erreicht \\
     \midrule
+    erstes Modell: ganze Episode, ohne letzte Sitzung & \SI{10.2}{mm} & \SI{54}{\percent} & \SI{32}{\percent} & \SI{41}{\percent} \\ \trenn
     A: ganze Episode, alle Daten & \SI{15.3}{mm} & \SI{58}{\percent} & \SI{25}{\percent} & \SI{64}{\percent} \\ \trenn
     C: nur bis Griff, alle Daten & \SI{17.5}{mm} & \SI{36}{\percent} & \SI{14}{\percent} & \SI{85}{\percent} \\ \trenn
     C2: nur bis Griff, ohne letzte Sitzung & \SI{15.5}{mm} & \SI{47}{\percent} & \SI{7}{\percent} & \SI{90}{\percent} \\
@@ -89,11 +96,12 @@ wurde nicht gefunden, auffällig war nur deutlich mehr Tageslicht. Die beste Var
 \entscheidung{Aufgabe der Policy}{Policy greift, Planer transportiert: Episoden enden drei Takte
 nach dem Schließen}{ganze Aufgabe einschließlich Transport lernen}{Der Transport braucht keine
 Bildinformation und war der unsicherste Teil der gelernten Bahn. Der Stillstand am Greifpunkt ist
-mehrdeutig. Ohne den Transport sinken Tischfahrten und Abbrüche deutlich und fast alle Fahrten
-erreichen das Ende. Im zweiten Datensatz bestätigte sich das mit gleichen Daten: Nur bis Griff
-statt ganzer Episode verbesserte die Annäherung von \SI{19.6}{} auf \SI{14.2}{\milli\metre}. Der
-Anteil der Fahrten tiefer als \SI{10}{\milli\metre} unter dem Tisch sank von \SI{35}{} auf
-\SI{17}{\percent} (\cref{sec:g2}).}
+mehrdeutig. Ohne den Transport sinken die Abbrüche deutlich, Tischfahrten werden seltener und die meisten
+Fahrten erreichen das Ende. Im zweiten Datensatz verbesserte nur bis Griff statt ganzer Episode die
+Annäherung von \SI{19.6}{} auf \SI{14.2}{\milli\metre}. Der Anteil der Fahrten tiefer als
+\SI{10}{\milli\metre} unter dem Tisch sank von \SI{35}{} auf \SI{17}{\percent}. Eine Wiederholung
+mit demselben Modell ergab aber \SI{18.5}{\milli\metre} und \SI{38}{\percent}. Dieser zweite Beleg
+ist deshalb schwach, die Entscheidung stützt sich auf den ersten Datensatz (\cref{sec:g2}).}
 
 \section{C2 an der Anlage: der Fehler entsteht ganz unten}
 \label{sec:c2-anlage}
