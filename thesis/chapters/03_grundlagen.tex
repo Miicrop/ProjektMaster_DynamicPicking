@@ -15,12 +15,13 @@ folgt in den Modulkapiteln.
 Ein digitales Grauwertbild ist eine Matrix $I(u, v)$, deren Elemente (Pixel) die Helligkeit
 an der Stelle mit Spalte $u$ und Zeile $v$ angeben, üblicherweise als ganze Zahl von 0
 (schwarz) bis 255 (weiß). Ein Farbbild besteht aus drei solchen Matrizen, den Farbkanälen.
-Alle folgenden Verfahren
-stammen aus der Bibliothek OpenCV~\cite{bradski2000opencv}.
+Der Ursprung liegt in der linken oberen Ecke, die $v$-Achse zeigt nach unten. Im Projekt wird
+für die Bildverarbeitung die Bibliothek OpenCV~\cite{bradski2000opencv} eingesetzt. Sie stellt
+die Verfahren dieses Abschnitts bereit.
 
 \subsection{Filterung}
 
-Bildrauschen stört viele spätere Verarbeitungsschritte. Man verringert es meist durch eine
+Bildrauschen stört viele spätere Verarbeitungsschritte. Verringert wird es meist durch eine
 Glättung. Dabei wird jeder Pixel durch den Mittelwert seiner Nachbarpixel ersetzt, wobei die
 Nachbarn unterschiedlich stark gewichtet sein können. Mathematisch ist das eine Faltung des
 Bildes mit einem Filterkern. Beim Gaußfilter folgen die Gewichte einer Glockenkurve
@@ -43,7 +44,7 @@ dem also
   \sigma_B^2(T) = \omega_0(T)\,\omega_1(T)\,\bigl(\mu_0(T) - \mu_1(T)\bigr)^2
 \end{equation}
 am größten ist. Dabei sind $\omega_0$ und $\omega_1$ die Anteile der Pixel unter und über $T$
-und $\mu_0$, $\mu_1$ ihre mittleren Grauwerte. Das klappt gut, wenn Objekt und Hintergrund
+und $\mu_0$, $\mu_1$ ihre mittleren Grauwerte. Das Verfahren funktioniert gut, wenn Objekt und Hintergrund
 ähnlich groß sind und sich klar unterscheiden. Ist das Objekt dagegen klein, richtet sich
 $T$ fast nur nach dem Hintergrund.
 
@@ -154,12 +155,12 @@ und den Hellwert (V). Mit $M = \max(R, G, B)$ und $m = \min(R, G, B)$ gilt
 \end{equation}
 Grau hat damit die Sättigung 0. In OpenCV reicht der Farbton von 0 bis 180, Sättigung und
 Hellwert reichen von 0 bis 255. Ein farbiges Objekt lässt sich so über einen Bereich des
-Farbtons finden, fast unabhängig von der Beleuchtung. Graue oder weiße Flächen erkennt man an
-ihrer geringen Sättigung.
+Farbtons finden, fast unabhängig von der Beleuchtung. Graue oder weiße Flächen sind an
+ihrer geringen Sättigung erkennbar.
 
 Bei dunklen Pixeln versagt die Sättigung aber. Weil sie durch den Hellwert $M$ geteilt wird,
 wirkt ein kleiner Farbstich umso stärker, je dunkler das Pixel ist. Bei $M = 20$ und $m = 10$
-ergibt sich schon $S = 0{,}5$, obwohl man kaum eine Farbe sieht. Bildrauschen wirkt genauso.
+ergibt sich schon $S = 0{,}5$, obwohl kaum eine Farbe zu sehen ist. Bildrauschen wirkt genauso.
 
 Der CIELAB-Farbraum~\cite{fairchild2013} hat dieses Problem nicht. Er beschreibt eine Farbe
 durch die Helligkeit $L^*$ und zwei Farbachsen, $a^*$ von Grün nach Rot und $b^*$ von Blau
@@ -192,7 +193,7 @@ deshalb mit der Buntheit (\cref{sec:m1-segmentierung}).
 
 Wie ein Punkt im Raum auf das Kamerabild fällt, beschreibt das
 Lochkameramodell~\cite{hartley2004}. Ein Punkt $\mathbf{X} = (X, Y, Z)^\top$ im Welt-\ac{ks}
-landet auf dem Bildpunkt $(u, v)$ mit
+wird auf den Bildpunkt $(u, v)$ abgebildet:
 \begin{equation}
   \lambda \begin{pmatrix} u \\ v \\ 1 \end{pmatrix}
   = \mathbf{K}\, \bigl[\mathbf{R} \mid \mathbf{t}\bigr]
@@ -204,7 +205,7 @@ landet auf dem Bildpunkt $(u, v)$ mit
 $\mathbf{R}$ und $\mathbf{t}$ geben an, wo die Kamera steht und wohin sie schaut
 (\emph{extrinsische} Parameter). Die Kameramatrix $\mathbf{K}$ enthält die Eigenschaften der
 Kamera selbst (\emph{intrinsische} Parameter), nämlich die Brennweiten $f_x$, $f_y$ in Pixeln
-und den Bildmittelpunkt $(c_x, c_y)$. Der Faktor $\lambda$ steht dafür, dass alle Punkte auf
+und den Hauptpunkt $(c_x, c_y)$. Der Faktor $\lambda$ steht dafür, dass alle Punkte auf
 einem Sehstrahl auf denselben Bildpunkt fallen.
 
 Echte Objektive verzerren das Bild zusätzlich. Gerade Linien erscheinen zum Bildrand hin
@@ -215,10 +216,12 @@ beschrieben,
 \end{equation}
 und genauso für $y$.
 
+% Seite um zwei Zeilen verlängern, sonst endet das Kapitel mit zwei Zeilen auf einer eigenen Seite
+\enlargethispage{2\baselineskip}
 Die Kalibrierung bestimmt die intrinsischen Parameter und die Koeffizienten $k_i$. Üblich ist
-das Verfahren nach Zhang~\cite{zhang2000}. Man fotografiert ein Muster mit bekannten Maßen,
-etwa ein Schachbrett, aus mehreren Blickwinkeln und berechnet daraus die Parameter. Danach
-lässt sich jedes Bild der Kamera entzerren.
+das Verfahren nach Zhang~\cite{zhang2000}. Dabei wird ein Muster mit bekannten Maßen,
+etwa ein Schachbrett, aus mehreren Blickwinkeln aufgenommen. Mit den daraus berechneten Parametern
+lässt sich jedes Bild entzerren.
 
 % ==============================================================================
 \section{Fiducial Marker und Homographie}
@@ -354,7 +357,7 @@ $\mathbf{R}$ und $\mathbf{t}$, die die Summe der quadratischen Abstände
 \end{equation}
 zwischen den transformierten Punkten $\mathbf{p}_i$ und ihren Gegenstücken $\mathbf{q}_i$
 minimieren. Die Lösung lässt sich geschlossen angeben~\cite{umeyama1991}. Dazu werden beide Punktmengen
-werden um ihre Schwerpunkte $\bar{\mathbf{p}}$ und $\bar{\mathbf{q}}$ zentriert, und die
+um ihre Schwerpunkte $\bar{\mathbf{p}}$ und $\bar{\mathbf{q}}$ zentriert, und die
 Kovarianzmatrix $\mathbf{C} = \sum_i (\mathbf{q}_i - \bar{\mathbf{q}})(\mathbf{p}_i - \bar{\mathbf{p}})^\top$
 wird per Singulärwertzerlegung $\mathbf{C} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$
 zerlegt. Dann ist

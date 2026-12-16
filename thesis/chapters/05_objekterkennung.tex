@@ -64,13 +64,14 @@ aufgenommen. Alle Messungen am Aufbau stammen von der Daheng-Kamera.
 Belichtungszeit und Verstärkung sind fest eingestellt, auf \SI{15}{\milli\second} und
 \SI{0}{\deci\bel}. Mit der Belichtungsautomatik der Kamera war das Bild zu hell, weil die
 Automatik die dunkle Platte ausgleichen wollte. Das Bauteil war dann übersteuert, und Kratzer
-und Schlieren auf der Platte wurden fälschlich als Bauteil erkannt. Mit den festen Werten hat
+und Schlieren auf der Platte gerieten in die Bauteilmaske. Mit den festen Werten hat
 die Platte einen Hellwert (V-Kanal) von etwa 40 und das Bauteil von etwa 190 bei einer
 Buntheit von etwa 40. Kein Bildbereich ist mehr übersteuert.
 
 Eine intrinsische Kalibrierung nach Zhang (\cref{sec:kalibrierung}) wird nicht durchgeführt.
-Die Verarbeitung arbeitet also auf dem unkorrigierten Bild. Die daraus entstehenden
-Lagefehler gleicht später eine einfache, gemessene Korrektur aus (\cref{sec:m1-korrektur}).
+Die Verarbeitung arbeitet also auf dem unkorrigierten Bild. Den Lagefehler, der
+aus Parallaxe und Verzeichnung entsteht, gleicht später eine einfache, gemessene Korrektur aus
+(\cref{sec:m1-korrektur}).
 
 % ------------------------------------------------------------------------------
 \section{Detektion des Arbeitsbereichs}
@@ -95,11 +96,12 @@ auf den Tisch schauen. Die Draufsicht zeigt das Quadrat von $330 \times 330$~\si
 zwischen den Markern. Das helle Markerpapier liegt damit außerhalb und stört nicht. Der
 Maßstab ist fest, ein Pixel entspricht \SI{0,5}{\milli\metre} auf dem Tisch
 (\SI{2}{Pixel\per\milli\metre}). Alle weiteren Schritte arbeiten in dieser Draufsicht.
-\Cref{fig:m1-pipeline} zeigt alle Zwischenbilder an einem Zyklus aus dem Labor. Teilbild~2
+\Cref{fig:m1-pipeline} zeigt die wichtigsten Zwischenbilder an einem Zyklus aus dem Labor. Teilbild~2
 zeigt die erkannten Marker, Teilbild~3 die daraus berechnete Draufsicht.
 
-Weil die Marker in jedem Bild neu gesucht werden, darf die Kamera verschoben werden, ohne dass
-die Objekterkennung neu eingerichtet werden muss. Werden dagegen die Marker verschoben, müssen
+Weil die Marker in jedem Bild neu gesucht werden, passt sich die Draufsicht an, wenn die Kamera
+verschoben wird. Nur die Positionskorrektur aus \cref{sec:m1-korrektur} muss dann neu bestimmt
+werden. Werden dagegen die Marker verschoben, müssen
 ihre Positionen neu vermessen und die Kalibrierung zum Roboter wiederholt werden. Der Code
 kann den Arbeitsbereich ersatzweise auch über die Innenkante eines weißen Rahmens finden. Im
 aktuellen Aufbau gibt es diesen Rahmen nicht mehr, verwendet werden nur die Marker.
@@ -187,8 +189,8 @@ und Breite um höchstens \SI{20}{\percent} davon abweichen. Außerdem muss die K
 Die \emph{Ruheprüfung} lässt einen Zyklus erst starten, wenn sich in der Szene nichts mehr
 bewegt. Dazu müssen drei Aufnahmen im Abstand von \SI{0,3}{\second} das Bauteil an derselben
 Stelle zeigen, mit höchstens \SI{2}{\milli\metre} und \ang{2} Unterschied. Im übrigen
-Arbeitsbereich dürfen sich dabei höchstens \SI{0,5}{\percent} der Pixel ändern. Solange eine
-Hand im Bild ist, wartet die Objekterkennung also, bis sie den Arbeitsbereich verlassen hat.
+Arbeitsbereich dürfen sich dabei höchstens \SI{0,5}{\percent} der Pixel ändern. Solange sich
+eine Hand im Arbeitsbereich bewegt, startet also kein Zyklus.
 
 % ------------------------------------------------------------------------------
 \section{Bestimmung der Pose}
@@ -202,7 +204,7 @@ Die Längsachse allein reicht aber nicht. Ein Quader sieht von oben nach einer h
 gleich aus, die Achse legt den Winkel also nur bis auf \ang{180} fest. Um vorne und hinten zu
 unterscheiden, nutzt die Objekterkennung die abgeschrägte Ecke des Bauteils, die Fase
 (\cref{fig:m1-pose}). An der Fase fehlt dem Bauteil ein Stück. Deshalb liegt genau eine Ecke
-des umschließenden Rechtecks deutlich außerhalb der Kontur. Das Verfahren geht so vor.
+des umschließenden Rechtecks deutlich außerhalb der Kontur. Das Verfahren geht so vor:
 \begin{enumerate}
   \item Für jede der vier Rechteckecken wird der Abstand zur Kontur berechnet.
   \item Ist der größte Abstand größer als ein fester Anteil der Bauteilbreite, gilt die Fase
@@ -297,10 +299,10 @@ entfernt liegt (Parallaxe, \cref{sec:homographie}).
 
 Wie groß dieser Versatz ist, wurde am Aufbau (\cref{fig:m1-aufbau}) mit 21 Zeigetests
 gemessen (\cref{sec:koordinatensysteme}). Dabei fuhr der Roboter den Greifer
-\SI{30}{\milli\metre} über die erkannte Pose, ohne zu greifen, und der sichtbare Versatz zur
+\SI{15}{\milli\metre} über die Greifpose, ohne zu greifen, und der sichtbare Versatz zur
 echten Bauteilmitte wurde notiert. Die Messpunkte lagen am Rand und in der Mitte
 des Arbeitsbereichs. \Cref{fig:m1-zeigetests} zeigt links das Ergebnis ohne Korrektur. Die
-erkannte Mitte liegt immer weiter außen als die tatsächliche. Der Versatz wächst mit dem
+erkannte Mitte liegt fast immer weiter außen als die tatsächliche. Der Versatz wächst mit dem
 Abstand von einem Punkt nahe der Bildmitte und erreicht in $x$ am linken Rand bis zu
 \SI{8}{\milli\metre}, in $y$ bis zu \SI{4}{\milli\metre}. Das passt zur Parallaxe der erhöhten
 Oberseite. Hinzu kommt die nicht korrigierte Verzeichnung des Objektivs.
@@ -329,8 +331,8 @@ mittlerer Fehler (\acs{rms}) von \SI{0,5}{\milli\metre} in $x$ und \SI{1,2}{\mil
 $y$. Bezugspunkt und Faktoren stehen in der Konfigurationsdatei und lassen sich dort auch
 abschalten.
 
-Zur Kontrolle wurden elf weitere Zeigetests mit Korrektur durchgeführt
-(\cref{fig:m1-zeigetests}, rechts). Bei neun war kein Versatz mehr sichtbar, bei zweien betrug
+Zur Kontrolle wurden elf weitere Zeigetests mit Korrektur durchgeführt, diesmal
+\SI{10}{\milli\metre} über der Greifpose (\cref{fig:m1-zeigetests}, rechts). Bei neun war kein Versatz mehr sichtbar, bei zweien betrug
 er \SI{1}{} bzw.\ \SI{2}{\milli\metre} in $y$. Auch in den vier Ecken des Arbeitsbereichs
 würde der Greifer das Bauteil noch fassen. Das ist teils knapp, weil die geöffneten Backen nur
 wenig Spiel zur \SI{40}{\milli\metre} breiten Seite lassen.
