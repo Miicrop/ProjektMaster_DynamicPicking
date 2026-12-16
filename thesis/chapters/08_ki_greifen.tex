@@ -54,7 +54,7 @@ Entscheidend ist dabei der Versatz \emph{quer} zu den Backen. Ein Versatz \emph{
 Backen ist weniger kritisch. Ob das Bauteil danach tatsächlich sicher im Greifer sitzt, misst
 die Prüfung nicht. Sie bewertet die Geometrie, die die Policy herstellt.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[font=\small, x=1.05mm, y=1.05mm]
     % Bauteil (Draufsicht, quer = x), 39,9 x 59 mm, eine Ecke mit 10-mm-Fase
@@ -82,15 +82,6 @@ die Prüfung nicht. Sie bewertet die Geometrie, die die Policy herstellt.
   \label{fig:m4-spiel}
 \end{figure}
 
-\paragraph{Stand und Abgrenzung.} Das Kapitel beschreibt den Stand zum Projektende. Die
-Policy greift an der realen Anlage aus unbekannten Lagen. Mit einem geplanten Endabstieg auf
-den letzten Millimetern gelingen in der Nachrechnung 84 bis \SI{88}{\percent} der Griffe
-(\cref{sec:m4-genauigkeit}). Offen sind die vollständige Einbindung in den automatischen
-Gesamtablauf und die Genauigkeit der Policy allein auf den letzten Millimetern
-(\cref{sec:m4-fazit}). Der Text nennt zu jeder Entscheidung die Kernbegründung. Die Alternativen und die
-ausführliche Begründung stehen zum Nachschlagen in Anhang~\ref{app:m4-entscheidungen}, eine Übersicht der
-Modelle in Anhang~\ref{app:m4-modelle}.
-
 \FloatBarrier
 % ------------------------------------------------------------------------------
 \section{Idee: Greifen durch Nachahmen}
@@ -107,7 +98,7 @@ einzige gelernte Abbildung von Bildern und Roboterzustand auf Bewegungsbefehle
 \cite{argall2009,osa2018}. Das Netz lernt aus Demonstrationen, welche Bewegung zu welchem Bild
 gehört. \Cref{tab:m4-il-vergleich} stellt beide Ansätze gegenüber.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Klassischer Ansatz und Imitation Learning beim Greifen}
   \label{tab:m4-il-vergleich}
@@ -186,7 +177,7 @@ Lösungen falsch wäre. Im ersten Datensatz trat diese Mehrdeutigkeit tatsächli
 aus der Bedienoberfläche aufgerufen wird (\cref{sec:m4-oberflaeche}). Jeder Schritt schreibt seine
 Einstellungen in seine Ausgabe.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[font=\small, node distance=6mm and 9mm,
       st/.style={draw, rounded corners=1.5mm, fill=blue!8, align=center, minimum height=11mm,
@@ -247,16 +238,7 @@ mit \SI{0.02}{\metre\per\second} (im ersten Datensatz \SI{0.05}{}, \cref{sec:m4-
 Durchfahrpunkten wird überschliffen, weil die Policy an einem echten Haltepunkt nicht
 unterscheiden kann, ob sie stehen bleiben oder losfahren soll (\cref{sec:m4-drei-stufen}).
 
-\paragraph{Lagen.} Nach jeder Episode legt der Arm das Bauteil in der Nähe wieder ab,
-zufällig um \SIrange{7.5}{15}{\milli\metre} verschoben und um \SIrange{7.5}{15}{\degree} gedreht. So greift jede
-Episode eine etwas andere Lage. Nach einigen Episoden legt er das Bauteil an eine ganz neue Stelle. Sie wird über eine Abdeckungskarte innerhalb des geteachten Tischbereichs,
-außerhalb von Sperrzonen und mit Abstand zu allen bisherigen Lagen gezogen (\cref{fig:m4-abdeckung}).
-Weil der Roboter die
-Lage selbst hergestellt hat, ist sie exakt bekannt. Das ist die Grundlage aller Messungen mit
-bekannter Lage (\cref{sec:m4-genauigkeit}). Jede geplante Bahn wird vor der Fahrt gegen Achsgrenzen,
-Gelenksprünge, Tisch und Hindernisse geprüft und bei einer Verletzung neu gezogen.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{m4/gui_abdeckung.png}
   \caption[Abdeckungskarte des ersten Datensatzes]{Abdeckungskarte im Reiter Aufnahme für die drei Sitzungen mit 602 Episoden aus \cref{tab:m4-ds1}.
@@ -267,6 +249,15 @@ Die Karte zählt 604,
   die Belegung der Drehabschnitte.}
   \label{fig:m4-abdeckung}
 \end{figure}
+
+\paragraph{Lagen.} Nach jeder Episode legt der Arm das Bauteil in der Nähe wieder ab,
+zufällig um \SIrange{7.5}{15}{\milli\metre} verschoben und um \SIrange{7.5}{15}{\degree} gedreht. So greift jede
+Episode eine etwas andere Lage. Nach einigen Episoden legt er das Bauteil an eine ganz neue Stelle. Sie wird über eine Abdeckungskarte innerhalb des geteachten Tischbereichs,
+außerhalb von Sperrzonen und mit Abstand zu allen bisherigen Lagen gezogen (\cref{fig:m4-abdeckung}).
+Weil der Roboter die
+Lage selbst hergestellt hat, ist sie exakt bekannt. Das ist die Grundlage aller Messungen mit
+bekannter Lage (\cref{sec:m4-genauigkeit}). Jede geplante Bahn wird vor der Fahrt gegen Achsgrenzen,
+Gelenksprünge, Tisch und Hindernisse geprüft und bei einer Verletzung neu gezogen.
 
 \subsection{Eingespeistes Rauschen und Trichter}
 \label{sec:m4-rauschen}
@@ -295,7 +286,7 @@ einem gezielten seitlichen Versatz von \SIrange{5}{10}{\milli\metre} und einer D
 \SIrange{10}{20}{\degree} über dem Bauteil an, die im Abstieg abklingen (\cref{sec:m4-c2-anlage}). Ein kleiner Teil davon
 (\SI{15}{\percent}) weicht stärker ab, bis \SI{25}{\milli\metre} und \ang{35}.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[font=\small, x=1cm, y=0.8cm]
     \fill[blue!8] (0,1) -- (6.5,1) -- (9.3,0) -- (6.5,-1) -- (0,-1) -- cycle;
@@ -373,7 +364,7 @@ für \cref{sec:m4-nur-griff} entscheidend. Mit jedem Modell wird eine Beschreibu
 Kameras, Override, Tempo, Tisch, Hülle der Demonstrationen). Die Ausführung prüft dagegen und bricht
 bei Abweichungen ab. \Cref{tab:m4-hyper} nennt die Einstellungen der Policy.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Einstellungen der Diffusion Policy}
   \label{tab:m4-hyper}
@@ -453,7 +444,7 @@ Jede Stufe sichert einen anderen Teil ab (\cref{tab:m4-umgebungen}). Ein Ergebni
 Stufe ist keine Aussage über die Anlage, sondern die Voraussetzung dafür, dass sich der Gang an die
 Anlage lohnt.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Umgebungen und was sie absichern}
   \label{tab:m4-umgebungen}
@@ -539,7 +530,7 @@ nur rund 50 neue Gelenkwerte je Sekunde. In der \ac{vm} fehlt außerdem die Mech
 in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer zur Bahn
 (\SI{0.46}{\milli\metre}). Sie zeigt, dass das Stop-and-go bereits in der Steuerung entsteht.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{m4/spektrum.pdf}
   \caption[Spektrum der Beschleunigung am Unterarm]{Spektrum der Beschleunigung am Unterarm,
@@ -558,7 +549,17 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
 \Cref{tab:m4-zittern} fasst die Wege zusammen, die gemessen oder geprüft wurden. Wo ein Weg in
 \cref{fig:m4-spektrum} vorkommt, steht die Nummer der Fahrt in Klammern.
 
-\begin{table}[htbp]
+Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der besten Fahrt der ersten Messreihe von
+\SI{1.80}{} auf \SI{0.43}{\metre\per\second\squared} senkte. \code{servo_j} mit Override \num{0.5}
+war zu diesem Zeitpunkt an der Anlage noch nicht gemessen. In einer späteren Messreihe waren beide
+Wege gleich ruhig (rund \SI{0.2}{\metre\per\second\squared}). Die
+Nachrechnung der Messfahrten zeigte aber den Preis: In den Drehabschnitten erreichte die Steuerung
+nur etwa \SI{30}{\percent} der erlaubten Drehgeschwindigkeit. Der Arm lief weit hinterher und
+kehrte in einem Fall \SI{27}{\milli\metre} über dem Greifpunkt um, ohne ihn erreicht zu haben.
+Für Behavior Cloning ist das grundsätzlich unbrauchbar, denn Zustand und Sollstellung eines
+Datenpaares müssen zueinander passen.
+
+\begin{table}[H]
   \centering
   \caption{Untersuchte Wege gegen das Zittern}
   \label{tab:m4-zittern}
@@ -584,16 +585,6 @@ in eine Schwingung umsetzt. Sichtbar ist dort nur eine leichte Welligkeit quer z
     \bottomrule
   \end{tabularx}
 \end{table}
-
-Zunächst wurde \code{movelinear_online} gewählt, weil es das Zittern in der besten Fahrt der ersten Messreihe von
-\SI{1.80}{} auf \SI{0.43}{\metre\per\second\squared} senkte. \code{servo_j} mit Override \num{0.5}
-war zu diesem Zeitpunkt an der Anlage noch nicht gemessen. In einer späteren Messreihe waren beide
-Wege gleich ruhig (rund \SI{0.2}{\metre\per\second\squared}). Die
-Nachrechnung der Messfahrten zeigte aber den Preis: In den Drehabschnitten erreichte die Steuerung
-nur etwa \SI{30}{\percent} der erlaubten Drehgeschwindigkeit. Der Arm lief weit hinterher und
-kehrte in einem Fall \SI{27}{\milli\metre} über dem Greifpunkt um, ohne ihn erreicht zu haben.
-Für Behavior Cloning ist das grundsätzlich unbrauchbar, denn Zustand und Sollstellung eines
-Datenpaares müssen zueinander passen.
 
 Gewählt wurde deshalb \code{servo_j} mit linearer Interpolation auf \SI{60}{\hertz} und Override
 \num{0.5}, gleich für Aufnahme und Ausführung. Die Schwingung sank damit von \SIrange{1.55}{1.74}{} auf
@@ -650,7 +641,7 @@ Mit der festgelegten Ausführungsart wurden an der Anlage die ersten Demonstrati
 Bildern aufgenommen (\cref{tab:m4-ds1}). Licht (Deckenlicht an oder aus, Tageslicht) und Lage der Top-down-Kamera wurden zwischen den Sitzungen bewusst variiert. Der Endanflug lag bei
 \SI{0.05}{\metre\per\second}.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Erster Datensatz}
   \label{tab:m4-ds1}
@@ -713,7 +704,7 @@ deutlich mehr Tageslicht. Für die Anlage gewählt wurde deshalb \enquote{nur bi
 Sitzung: \textbf{C2}. Je Lage verglichen lag es im Median nur \SI{1.4}{\milli\metre} weiter daneben
 als das erste Modell, was in der Streuung liegt, und es fuhr viel zuverlässiger durch.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption[Wirkung von \enquote{nur bis Griff} in der VM]{Wirkung von \enquote{nur bis Griff} in
   der \acs{vm} (59 Fahrten je Modell auf festen Testlagen). Annäherung: kleinster waagerechter
@@ -752,7 +743,7 @@ zeigt deshalb den Versatz quer zu den Backen und wo er entsteht. Bis \code{PRE_P
 driftet in vier von neun Fahrten innerhalb weniger Takte auf \SIrange{11}{23}{\milli\metre} zur
 Seite. Nur drei Fahrten stehen am Ende innerhalb des Spiels.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{m4/c2_quer_hoehe.pdf}
   \caption[Versatz quer zu den Backen über der Höhe, C2 an der Anlage]{Versatz des gemessenen
@@ -787,7 +778,7 @@ der \emph{geteachten} Lage verteilt. Diese war gegenüber der Startstellung der 
 schon nach plus gedreht. Gemessen an der Startstellung, von der aus die Policy dreht, überwogen
 deshalb die Plus-Lagen. Richtig wäre eine Verteilung um die Startstellung gewesen.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{m4/drehbias_verteilung.png}
   \caption[Verteilung der Drehungen im ersten Datensatz]{Verteilung der nötigen Drehung zwischen
@@ -823,7 +814,7 @@ für den Kontrast von 19 auf 34. Am Greifpunkt ist der Unterschied am größten
 (\cref{fig:m4-licht}). Die Leuchten sind eine der Änderungen, die einen neuen Datensatz nötig machten,
 denn mit Licht sehen die Bilder anders aus als alle bisherigen.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.33\textwidth]{m4/greifer_leuchten.jpg}
   \caption[Greifer mit Handgelenkkamera und Leuchten]{Greifer mit Handgelenkkamera. Die beiden
@@ -831,7 +822,7 @@ denn mit Licht sehen die Bilder anders aus als alle bisherigen.
   \label{fig:m4-leuchten}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{m4/licht_vergleich.png}
   \caption[Handgelenkbild am Greifpunkt ohne und mit Leuchten]{Bild der Handgelenkkamera im Moment
@@ -896,13 +887,9 @@ Trainingslagen trainiert und auf denselben Validierungsfahrten verglichen (\cref
 Wäre die Kurve bis 400 Episoden bereits flach geworden, hätten mehr Daten wenig gebracht. In
 diesen Läufen flachte sie nicht ab: Gelenkfehler und Annäherung verbesserten sich mit jeder Stufe, am
 meisten bei den Fahrten mit Versatz. Das ist plausibel, denn Korrekturen brauchen mehr Beispiele als
-die gerade Anfahrt. Deshalb wurde der Datensatz um 180 Episoden erweitert. Der Schritt von 75 auf
-\SI{100}{\percent} ist bei der Annäherung allerdings kleiner (\SI{2.6}{\milli\metre}) als der
-Unterschied zwischen den beiden Läufen von G2 (\SI{4.3}{\milli\metre}). Die Kurve spricht also dafür, dass bei 400 Episoden noch keine Sättigung erreicht
-war, beweist es aber nicht. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist
-nicht belegt.
+die gerade Anfahrt. Deshalb wurde der Datensatz um 180 Episoden erweitert.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption[Lernkurve auf dem zweiten Datensatz]{Lernkurve auf dem zweiten Datensatz (\acs{vm},
   39 Validierungsfahrten, Annäherung als Median). Episoden: nur Training, 39 der 399 Episoden dienen
@@ -920,6 +907,12 @@ nicht belegt.
   \end{tabular}
 \end{table}
 
+Der Schritt von 75 auf
+\SI{100}{\percent} ist bei der Annäherung allerdings kleiner (\SI{2.6}{\milli\metre}) als der
+Unterschied zwischen den beiden Läufen von G2 (\SI{4.3}{\milli\metre}). Die Kurve spricht also dafür, dass bei 400 Episoden noch keine Sättigung erreicht
+war, beweist es aber nicht. Ob noch mehr Daten, etwa 600 bis 800 Episoden, weiter helfen würden, ist
+nicht belegt.
+
 \subsection{Vergleich an der Anlage}
 \label{sec:m4-vergleich}
 
@@ -932,7 +925,7 @@ Lage ist bekannt und die Policy wird kurz über der Oberkante angehalten. Einges
 wird mit der Griffprüfung aus \cref{sec:m4-aufgabe}, wo sie nach dem Rest ihrer Aktionsfolge geschlossen
 hätte.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.75\textwidth]{m4/gui_raster.png}
   \caption[Lagenraster im Reiter Vergleich]{Draufsicht im Reiter Vergleich während einer
@@ -960,17 +953,17 @@ Bei Fahrten desselben Modells an der Anlage sank das Ruckeln (Median der zweiten
 mit $a = \num{0.5}$ und \SIrange{1.00}{1.19}{\milli\metre} mit $a = \num{0.25}$
 (\cref{fig:m4-glaettung}).
 
-Gewählt wurde $a = \num{0.5}$. Das halbiert das Ruckeln. Eine stärkere Glättung bringt nur noch wenig,
-erhöht aber den Nachlauf weiter, sodass Bild und Zustand schlechter zur Aktion passen
-(\cref{sec:m4-nachlauf}). Die Wirkung auf die Griffe zeigt \cref{sec:m4-stufen-glaettung}.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{m4/seitenansicht_vergleich_glaettung.png}
   \caption[Fahrten mit und ohne Glättung]{Seitenansicht echter Fahrten über dem Bauteil ohne
   Glättung, mit $a = \num{0.5}$ und mit $a = \num{0.25}$}
   \label{fig:m4-glaettung}
 \end{figure}
+
+Gewählt wurde $a = \num{0.5}$. Das halbiert das Ruckeln. Eine stärkere Glättung bringt nur noch wenig,
+erhöht aber den Nachlauf weiter, sodass Bild und Zustand schlechter zur Aktion passen
+(\cref{sec:m4-nachlauf}). Die Wirkung auf die Griffe zeigt \cref{sec:m4-stufen-glaettung}.
 
 \subsection{DAgger}
 \label{sec:m4-dagger}
@@ -990,7 +983,7 @@ Demonstrationen in \textbf{G2b} (619 Episoden). In \textbf{Runde~2} übernahm er
 wurde Runde~2 einmal mit G2 und einmal mit G2b. Beide Modelle wurden anschließend mit den neuen
 Fahrten 3000 Schritte nachtrainiert (\textbf{G2-D}, \textbf{G2b-D}).
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption[Zwei DAgger-Runden und ihr Ergebnis]{Zwei DAgger-Runden und ihr Ergebnis. Übernahme:
   Höhe über dem Greifpunkt, ab der der Experte fährt. Korrektur: waagerechter Weg des Experten nach
@@ -1075,7 +1068,7 @@ Lässt man die Policy bis zum Griff fahren, greift G2c in \SI{60}{\percent} der 
 (\cref{sec:m4-g2c}). Nach dem strengen Kriterium sind es \SI{46}{} und \SI{50}{\percent}. Ein Teil der
 freien Griffe ist also knapp.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption[Greifgenauigkeit Stufe für Stufe]{Greifgenauigkeit Stufe für Stufe (50 Lagen, je Modell
   eine Fahrt, Glättung $a = \num{0.5}$, in Klammern der 95-\%-Bereich)}
@@ -1094,9 +1087,9 @@ freien Griffe ist also knapp.
   \end{tabularx}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{m4/greif_stufen.pdf}
+  \includegraphics[width=0.8\textwidth]{m4/greif_stufen.pdf}
   \caption[Greifgenauigkeit Stufe für Stufe]{Anteil der Griffe auf 50 Lagen, Fehlerbalken:
   95-\%-Bereich}
   \label{fig:m4-greif-stufen}
@@ -1113,7 +1106,7 @@ Tischpunkten und keine Objektlage. Die Wirkung lässt sich aus den Vergleichsfah
 jede Fahrt wird die Lage des \ac{tcp} in der Höhe $h$ genommen und geprüft, ob ein senkrechter
 Abstieg von dort gelänge. \Cref{fig:m4-greif-hoehe} zeigt das Ergebnis.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{m4/greif_hoehe.pdf}
   \caption[Griffe über der Starthöhe des Endabstiegs]{Anteil freier Griffe über der Starthöhe des
