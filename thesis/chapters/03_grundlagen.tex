@@ -3,7 +3,7 @@
 
 Dieses Kapitel stellt die Verfahren vor, auf denen die Umsetzung in den
 \cref{ch:objekterkennung,ch:robotersteuerung,ch:sichtpruefung,ch:kigreifen} aufbaut. Es beschreibt dabei
-auch Alternativen, gegen die sich die Umsetzung entschieden hat; die jeweilige Begründung
+auch Alternativen, gegen die sich die Umsetzung entschieden hat. Die jeweilige Begründung
 folgt in den Modulkapiteln.
 
 % ==============================================================================
@@ -15,64 +15,59 @@ folgt in den Modulkapiteln.
 Ein digitales Grauwertbild ist eine Matrix $I(u, v)$, deren Elemente (Pixel) die Helligkeit
 an der Stelle mit Spalte $u$ und Zeile $v$ angeben, üblicherweise als ganze Zahl von 0
 (schwarz) bis 255 (weiß). Ein Farbbild besteht aus drei solchen Matrizen, den Farbkanälen.
-Der Ursprung liegt in der linken oberen Ecke, die $v$-Achse zeigt nach unten. Für die
-Verarbeitung wird im Projekt die Bibliothek OpenCV~\cite{bradski2000opencv} eingesetzt, die
-die im Folgenden beschriebenen Verfahren bereitstellt.
+Alle folgenden Verfahren
+stammen aus der Bibliothek OpenCV~\cite{bradski2000opencv}.
 
 \subsection{Filterung}
 
-Bildrauschen erschwert viele nachfolgende Schritte. Es wird meist durch eine Glättung
-verringert, bei der jeder Pixel durch einen gewichteten Mittelwert seiner Nachbarschaft
-ersetzt wird. Mathematisch ist das eine Faltung des Bildes mit einem Filterkern. Beim
-Gaußfilter folgen die Gewichte einer zweidimensionalen Normalverteilung, sodass nahe Pixel
-stärker eingehen als entfernte. Die Glättung verringert das Rauschen, macht aber auch Kanten
-unschärfer; die Größe des Filterkerns ist deshalb ein Kompromiss.
+Bildrauschen stört viele spätere Verarbeitungsschritte. Man verringert es meist durch eine
+Glättung. Dabei wird jeder Pixel durch den Mittelwert seiner Nachbarpixel ersetzt, wobei die
+Nachbarn unterschiedlich stark gewichtet sein können. Mathematisch ist das eine Faltung des
+Bildes mit einem Filterkern. Beim Gaußfilter folgen die Gewichte einer Glockenkurve
+(zweidimensionale Normalverteilung). Nahe Pixel zählen also stärker als entfernte. Je größer
+der Filterkern, desto stärker sinkt das Rauschen, desto unschärfer werden aber auch die
+Kanten. Die Größe des Filterkerns ist deshalb ein Kompromiss.
 
 \subsection{Schwellwertverfahren}
 \label{sec:schwellwert}
 
-Eine Segmentierung trennt Bildbereiche, die zu einem Objekt gehören, vom Hintergrund. Das
-einfachste Verfahren ist ein Schwellwert $T$: Pixel mit $I(u, v) > T$ werden dem Objekt
-zugeordnet, alle anderen dem Hintergrund. Das Ergebnis ist ein Binärbild (Maske).
+Eine Segmentierung trennt das Objekt vom Hintergrund. Am einfachsten geht das mit einem
+Schwellwert $T$. Alle Pixel heller als $T$ gehören zum Objekt, alle anderen zum Hintergrund.
+Das Ergebnis ist ein Schwarz-Weiß-Bild, die Maske (Binärbild).
 
-Ein fester Schwellwert ist empfindlich gegenüber Änderungen der Beleuchtung. Das Verfahren
-von Otsu~\cite{otsu1979} bestimmt den Schwellwert deshalb automatisch aus dem Histogramm des
-Bildes. Es wählt denjenigen Wert $T$, der die Varianz zwischen den beiden entstehenden
-Klassen maximiert:
+Ein fester Schwellwert passt nicht mehr, wenn sich die Beleuchtung ändert. Das Verfahren von
+Otsu~\cite{otsu1979} berechnet $T$ deshalb automatisch aus dem Histogramm des Bildes. Es
+wählt den Wert, bei dem sich die beiden entstehenden Gruppen am stärksten unterscheiden, bei
+dem also
 \begin{equation}
-  \sigma_B^2(T) = \omega_0(T)\,\omega_1(T)\,\bigl(\mu_0(T) - \mu_1(T)\bigr)^2 .
+  \sigma_B^2(T) = \omega_0(T)\,\omega_1(T)\,\bigl(\mu_0(T) - \mu_1(T)\bigr)^2
 \end{equation}
-Dabei sind $\omega_0$ und $\omega_1$ die Anteile der Pixel unterhalb und oberhalb von $T$
-und $\mu_0$, $\mu_1$ deren mittlere Grauwerte. Das Verfahren funktioniert gut, wenn das
-Histogramm zwei deutlich getrennte Häufungen aufweist, also Objekt und Hintergrund ähnlich
-große Flächen einnehmen und sich klar unterscheiden. Nimmt das Objekt nur einen kleinen Teil
-des Bildes ein, ist seine Häufung im Histogramm schwach ausgeprägt, und der Schwellwert
-orientiert sich überwiegend an den Schwankungen des Hintergrunds.
+am größten ist. Dabei sind $\omega_0$ und $\omega_1$ die Anteile der Pixel unter und über $T$
+und $\mu_0$, $\mu_1$ ihre mittleren Grauwerte. Das klappt gut, wenn Objekt und Hintergrund
+ähnlich groß sind und sich klar unterscheiden. Ist das Objekt dagegen klein, richtet sich
+$T$ fast nur nach dem Hintergrund.
 
-Neben globalen Verfahren gibt es adaptive Schwellwerte, die für jeden Pixel aus seiner lokalen
-Umgebung berechnet werden, sowie Schwellwerte, die relativ zu einer bekannten Referenz wie der
-Helligkeit des Hintergrunds festgelegt werden.
+Alternativ lässt sich der Schwellwert für jeden Pixel aus seiner Umgebung berechnen
+(adaptiver Schwellwert) oder relativ zu einer bekannten Referenz festlegen, etwa der
+Helligkeit des Hintergrunds.
 
 \subsection{Morphologische Operationen}
 
-Binärmasken nach einer Schwellwertbildung enthalten oft einzelne Störpixel oder kleine Lücken.
-Morphologische Operationen bearbeiten die Form der Bereiche mithilfe eines
-Strukturelements, etwa eines kleinen Quadrats:
+Masken enthalten oft einzelne Störpixel oder kleine Lücken. Morphologische Operationen
+bereinigen sie mit einem Strukturelement, meist einem kleinen Quadrat:
 \begin{itemize}
-  \item Die \textbf{Erosion} setzt einen Pixel nur dann auf Objekt, wenn das gesamte
-        Strukturelement an dieser Stelle im Objekt liegt; Bereiche schrumpfen.
-  \item Die \textbf{Dilatation} setzt einen Pixel auf Objekt, sobald das Strukturelement
-        irgendwo das Objekt berührt; Bereiche wachsen.
-  \item Das \textbf{Öffnen} (Erosion, dann Dilatation) entfernt Strukturen, die kleiner als
-        das Strukturelement sind, und erhält die übrigen weitgehend in ihrer Form.
-  \item Das \textbf{Schließen} (Dilatation, dann Erosion) füllt Lücken und Einbuchtungen,
-        die kleiner als das Strukturelement sind.
+  \item Die \textbf{Erosion} lässt Bereiche schrumpfen. Ein Pixel bleibt nur Objekt, wenn
+        das Strukturelement an dieser Stelle ganz im Objekt liegt.
+  \item Die \textbf{Dilatation} lässt Bereiche wachsen. Ein Pixel wird Objekt, sobald das
+        Strukturelement das Objekt berührt.
+  \item Das \textbf{Öffnen} (erst Erosion, dann Dilatation) entfernt alles, was kleiner als
+        das Strukturelement ist. Größere Bereiche behalten ihre Form.
+  \item Das \textbf{Schließen} (erst Dilatation, dann Erosion) füllt Lücken, die kleiner als
+        das Strukturelement sind.
 \end{itemize}
-
-Öffnen und Schließen ergänzen sich (\cref{fig:morphologie}): Das Öffnen entfernt Störpixel,
-lässt aber Lücken im Objekt bestehen, das Schließen füllt die Lücken, lässt aber die
-Störpixel stehen. Hintereinander ausgeführt ergeben sie eine bereinigte Maske, wie sie die
-Objekterkennung verwendet (\cref{sec:m1-segmentierung}).
+Das Öffnen entfernt also die Störpixel, das Schließen füllt die Lücken
+(\cref{fig:morphologie}). Nacheinander angewendet ergeben beide eine saubere Maske, wie sie
+die Objekterkennung nutzt (\cref{sec:m1-segmentierung}).
 
 \begin{figure}[htbp]
   \centering
@@ -111,91 +106,76 @@ Objekterkennung verwendet (\cref{sec:m1-segmentierung}).
   rot: entfernte Störpixel, türkis: gefüllte Lücken.}
   \label{fig:morphologie}
 \end{figure}
+\FloatBarrier
 
 \subsection{Konturen und Bildmomente}
 \label{sec:momente}
 
-Die zusammenhängenden Bereiche einer Binärmaske lassen sich durch ihre Randlinien, die
-Konturen, beschreiben. OpenCV bestimmt sie mit dem Randverfolgungsverfahren nach Suzuki und
-Abe~\cite{suzuki1985}, das auch die Verschachtelung von äußeren Rändern und Löchern liefert.
-Aus einer Kontur lassen sich Fläche, Umfang und umschließende Formen wie das kleinste
-umschließende Rechteck oder der kleinste umschließende Kreis berechnen.
+Die Umrisse der Bereiche einer Maske heißen Konturen. OpenCV findet sie mit dem Verfahren
+nach Suzuki und Abe~\cite{suzuki1985}, das dem Rand jedes Bereichs folgt und dabei auch
+Löcher erkennt. Aus einer Kontur lassen sich Fläche und Umfang berechnen sowie das kleinste
+Rechteck und der kleinste Kreis, die den Bereich umschließen.
 
-Lage und Ausrichtung eines Bereichs werden über Bildmomente beschrieben~\cite{hu1962}. Für
-einen Bereich mit den Pixeln $(u, v)$ sind die Momente
+Wo ein Bereich liegt und wie er ausgerichtet ist, beschreiben die Bildmomente~\cite{hu1962}
 \begin{equation}
-  m_{pq} = \sum_{u}\sum_{v} u^p\, v^q\, I(u, v) ,
+  m_{pq} = \sum_{u}\sum_{v} u^p\, v^q\, I(u, v) .
 \end{equation}
-wobei $I(u, v)$ in einer Binärmaske 1 für Objektpixel und 0 sonst ist. Das Moment $m_{00}$
-ist die Fläche, und der Flächenschwerpunkt ergibt sich zu
+In einer Maske ist $I(u, v) = 1$ für Objektpixel und sonst 0. Das Moment $m_{00}$ zählt damit
+einfach die Objektpixel und ist die Fläche. Der Schwerpunkt ist der Mittelwert aller
+Pixelpositionen,
 \begin{equation}
   \bar{u} = \frac{m_{10}}{m_{00}}, \qquad \bar{v} = \frac{m_{01}}{m_{00}} .
 \end{equation}
-Die zentralen Momente zweiter Ordnung $\mu_{20}$, $\mu_{02}$ und $\mu_{11}$ werden auf den
-Schwerpunkt bezogen berechnet und beschreiben die Streuung des Bereichs. Aus ihnen folgt der
-Winkel der Hauptachse
+Die Momente zweiter Ordnung $\mu_{20}$, $\mu_{02}$ und $\mu_{11}$ werden um den Schwerpunkt
+berechnet und geben an, wie weit sich der Bereich in welche Richtung erstreckt. Daraus folgt
+der Winkel der Hauptachse, also der Richtung, in der der Bereich am längsten ist,
 \begin{equation}
   \theta = \tfrac{1}{2} \operatorname{atan2}\bigl(2\mu_{11},\ \mu_{20} - \mu_{02}\bigr) .
 \end{equation}
-Die Hauptachse und die lange Seite des kleinsten umschließenden Rechtecks geben bei
-länglichen Objekten die Orientierung an, allerdings nur bis auf \ang{180}: Eine Achse hat keine
-Richtung. Für eine eindeutige Orientierung braucht es ein zusätzliches, asymmetrisches Merkmal
-des Objekts.
+Bei länglichen Objekten gibt die Hauptachse die Orientierung an, allerdings nur bis auf
+\ang{180}, denn eine Achse sieht nach einer halben Drehung genauso aus. Um vorne und hinten zu
+unterscheiden, braucht es ein zusätzliches, unsymmetrisches Merkmal des Objekts.
 
 % ==============================================================================
+\clearpage
 \section{Farbräume}
 \label{sec:farbraeume}
 
 Kameras liefern Farbbilder meist im RGB-Farbraum mit je einem Kanal für Rot, Grün und Blau.
-In diesem Raum sind Farbe und Helligkeit miteinander verknüpft: Wird ein Objekt heller
-beleuchtet, steigen alle drei Kanäle, obwohl sich seine Farbe nicht ändert. Für eine
-Segmentierung nach Farbe ist das ungünstig.
+Dort hängen Farbe und Helligkeit zusammen. Wird ein Objekt heller beleuchtet, steigen alle
+drei Kanäle, obwohl seine Farbe gleich bleibt. Um Objekte nach ihrer Farbe zu finden, ist das
+ungünstig.
 
-Der \ac{hsv}-Farbraum~\cite{smith1978} trennt diese Eigenschaften. Er beschreibt eine Farbe
-durch drei Größen:
-\begin{description}
-  \item[Farbton (H)] die Farbart als Winkel auf einem Farbkreis, z.\,B.\ Rot, Gelb, Grün oder
-    Violett;
-  \item[Sättigung (S)] wie rein die Farbe ist, von grau (S = 0) bis zur reinen Farbe;
-  \item[Hellwert (V)] die Helligkeit.
-\end{description}
-Mit $M = \max(R, G, B)$ und $m = \min(R, G, B)$ gilt
+Der \ac{hsv}-Farbraum~\cite{smith1978} trennt Farbe und Helligkeit. Er beschreibt eine Farbe
+durch den Farbton (H), etwa Rot oder Grün, die Sättigung (S), also wie kräftig die Farbe ist,
+und den Hellwert (V). Mit $M = \max(R, G, B)$ und $m = \min(R, G, B)$ gilt
 \begin{equation}
   V = M, \qquad S = \begin{cases} (M - m)/M, & M > 0 \\ 0, & M = 0 \end{cases}
 \end{equation}
-und der Farbton ergibt sich daraus, welcher Kanal am größten ist und wie sich die beiden
-anderen zueinander verhalten. In OpenCV wird der Farbton bei 8-Bit-Bildern auf den Bereich 0
-bis 180 abgebildet, Sättigung und Hellwert auf 0 bis 255.
+Grau hat damit die Sättigung 0. In OpenCV reicht der Farbton von 0 bis 180, Sättigung und
+Hellwert reichen von 0 bis 255. Ein farbiges Objekt lässt sich so über einen Bereich des
+Farbtons finden, fast unabhängig von der Beleuchtung. Graue oder weiße Flächen erkennt man an
+ihrer geringen Sättigung.
 
-Für die Bildverarbeitung ergeben sich daraus zwei Vorteile. Ein farbiges Objekt lässt sich
-über ein Intervall des Farbtons finden, das weitgehend unabhängig von der Beleuchtung ist.
-Und unbunte Flächen wie eine graue Platte oder ein weißes Etikett unterscheiden sich von
-farbigen Objekten durch ihre geringe Sättigung, auch wenn sie ähnlich hell sind.
+Bei dunklen Pixeln versagt die Sättigung aber. Weil sie durch den Hellwert $M$ geteilt wird,
+wirkt ein kleiner Farbstich umso stärker, je dunkler das Pixel ist. Bei $M = 20$ und $m = 10$
+ergibt sich schon $S = 0{,}5$, obwohl man kaum eine Farbe sieht. Bildrauschen wirkt genauso.
 
-Bei dunklen Pixeln ist die Sättigung allerdings wenig aussagekräftig. Da sie den Abstand
-zwischen größtem und kleinstem Kanal auf den Hellwert bezieht, wiegt ein kleiner Farbstich
-umso schwerer, je dunkler das Pixel ist: Bei $M = 20$ und $m = 10$ ergibt sich bereits
-$S = 0{,}5$, obwohl die Farbe kaum wahrnehmbar ist. Sensorrauschen wirkt bei geringer
-Helligkeit auf die gleiche Weise.
-
-Der CIELAB-Farbraum~\cite{fairchild2013} hat diese Schwäche nicht. Er ist so aufgebaut, dass
-gleiche Abstände näherungsweise gleich wahrgenommenen Farbunterschieden entsprechen, und
-beschreibt eine Farbe durch die Helligkeit $L^*$ und die beiden Gegenfarbachsen $a^*$
-(Grün--Rot) und $b^*$ (Blau--Gelb). Die Buntheit (Chroma) ist der Abstand von der unbunten
-Achse,
+Der CIELAB-Farbraum~\cite{fairchild2013} hat dieses Problem nicht. Er beschreibt eine Farbe
+durch die Helligkeit $L^*$ und zwei Farbachsen, $a^*$ von Grün nach Rot und $b^*$ von Blau
+nach Gelb. Die Buntheit (Chroma) ist der Abstand vom Grau,
 \begin{equation}
-  C^*_{ab} = \sqrt{a^{*2} + b^{*2}} ,
+  C^*_{ab} = \sqrt{a^{*2} + b^{*2}} .
   \label{eq:chroma}
 \end{equation}
-und wird anders als die Sättigung nicht auf die Helligkeit bezogen. Ein schwacher Farbstich
-auf einer dunklen Fläche ergibt deshalb auch nur eine geringe Buntheit. OpenCV speichert
-$a^*$ und $b^*$ bei 8-Bit-Bildern um 128 verschoben und skaliert $L^*$ auf 0 bis 255.
+Sie wird nicht durch die Helligkeit geteilt. Ein schwacher Farbstich auf einer dunklen Fläche
+ergibt deshalb nur eine geringe Buntheit. In OpenCV sind $a^*$ und $b^*$ um 128 verschoben,
+$L^*$ reicht von 0 bis 255.
 
-\Cref{fig:s-vs-c} zeigt den Unterschied an einem Testfoto des Aufbaus. Auf der dunklen Platte
-liegt ein schwacher bläulicher Reflex, der im Foto kaum auffällt. In der Sättigung erreicht er
-dennoch ähnliche Werte wie das Bauteil und überschreitet auf einer größeren Fläche als das
-Bauteil die Schwelle; in der Buntheit hebt sich nur das Bauteil ab. Die Objekterkennung
-segmentiert deshalb über die Buntheit (\cref{sec:m1-segmentierung}).
+\Cref{fig:s-vs-c} zeigt den Unterschied an einem Testfoto. Ein schwacher bläulicher Reflex auf
+der dunklen Platte fällt im Foto kaum auf, erreicht in der Sättigung aber ähnliche Werte wie
+das Bauteil. In der Buntheit hebt sich nur das Bauteil ab. Die Objekterkennung arbeitet
+deshalb mit der Buntheit (\cref{sec:m1-segmentierung}).
 
 \begin{figure}[htbp]
   \centering
@@ -210,9 +190,9 @@ segmentiert deshalb über die Buntheit (\cref{sec:m1-segmentierung}).
 \section{Kameramodell und Kalibrierung}
 \label{sec:kalibrierung}
 
-Die Abbildung eines Punkts im Raum auf das Kamerabild wird meist mit dem Lochkameramodell
-beschrieben~\cite{hartley2004}. Ein Punkt $\mathbf{X} = (X, Y, Z)^\top$ im Welt-\ac{ks} wird
-auf den Bildpunkt $(u, v)$ abgebildet gemäß
+Wie ein Punkt im Raum auf das Kamerabild fällt, beschreibt das
+Lochkameramodell~\cite{hartley2004}. Ein Punkt $\mathbf{X} = (X, Y, Z)^\top$ im Welt-\ac{ks}
+landet auf dem Bildpunkt $(u, v)$ mit
 \begin{equation}
   \lambda \begin{pmatrix} u \\ v \\ 1 \end{pmatrix}
   = \mathbf{K}\, \bigl[\mathbf{R} \mid \mathbf{t}\bigr]
@@ -221,26 +201,24 @@ auf den Bildpunkt $(u, v)$ abgebildet gemäß
   \mathbf{K} = \begin{pmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{pmatrix} .
   \label{eq:lochkamera}
 \end{equation}
-Die \emph{extrinsischen} Parameter $\mathbf{R}$ und $\mathbf{t}$ beschreiben Lage und
-Ausrichtung der Kamera im Raum. Die \emph{intrinsischen} Parameter in der Kameramatrix
-$\mathbf{K}$ sind die Brennweiten $f_x$, $f_y$ in Pixeln und der Hauptpunkt $(c_x, c_y)$, an
-dem die optische Achse die Bildebene trifft. Der Faktor $\lambda$ berücksichtigt, dass alle
-Punkte auf einem Sehstrahl auf denselben Bildpunkt fallen.
+$\mathbf{R}$ und $\mathbf{t}$ geben an, wo die Kamera steht und wohin sie schaut
+(\emph{extrinsische} Parameter). Die Kameramatrix $\mathbf{K}$ enthält die Eigenschaften der
+Kamera selbst (\emph{intrinsische} Parameter), nämlich die Brennweiten $f_x$, $f_y$ in Pixeln
+und den Bildmittelpunkt $(c_x, c_y)$. Der Faktor $\lambda$ steht dafür, dass alle Punkte auf
+einem Sehstrahl auf denselben Bildpunkt fallen.
 
-Reale Objektive weichen von diesem Modell ab. Am stärksten wirkt die radiale Verzeichnung,
-bei der gerade Linien zum Bildrand hin gekrümmt erscheinen. Sie wird durch ein Polynom im
-Abstand $r$ von der Bildmitte modelliert,
+Echte Objektive verzerren das Bild zusätzlich. Gerade Linien erscheinen zum Bildrand hin
+gekrümmt (radiale Verzeichnung). Das wird mit einem Polynom im Abstand $r$ von der Bildmitte
+beschrieben,
 \begin{equation}
   x_\text{verz} = x \bigl(1 + k_1 r^2 + k_2 r^4 + k_3 r^6\bigr),
 \end{equation}
-und analog für $y$; hinzu kommen kleinere tangentiale Anteile.
+und genauso für $y$.
 
-Bei der Kalibrierung werden die intrinsischen Parameter und die Verzeichnungskoeffizienten
-bestimmt. Verbreitet ist das Verfahren nach Zhang~\cite{zhang2000}: Ein ebenes Muster mit
-bekannter Geometrie, etwa ein Schachbrett, wird aus mehreren Blickwinkeln aufgenommen. Aus
-den Punktkorrespondenzen jeder Aufnahme wird zunächst eine geschlossene Lösung berechnet und
-diese anschließend durch eine nichtlineare Optimierung des Rückprojektionsfehlers verfeinert.
-Mit den ermittelten Parametern lässt sich jedes Bild der Kamera entzerren.
+Die Kalibrierung bestimmt die intrinsischen Parameter und die Koeffizienten $k_i$. Üblich ist
+das Verfahren nach Zhang~\cite{zhang2000}. Man fotografiert ein Muster mit bekannten Maßen,
+etwa ein Schachbrett, aus mehreren Blickwinkeln und berechnet daraus die Parameter. Danach
+lässt sich jedes Bild der Kamera entzerren.
 
 % ==============================================================================
 \section{Fiducial Marker und Homographie}
@@ -251,12 +229,12 @@ Mit den ermittelten Parametern lässt sich jedes Bild der Kamera entzerren.
 Fiducial Marker sind künstliche Muster, die in einem Bild zuverlässig gefunden und eindeutig
 identifiziert werden können. ArUco-Marker~\cite{garrido2014} sind quadratisch und bestehen
 aus einem schwarzen Rand und einem inneren Gitter aus schwarzen und weißen Feldern, das eine
-Kennung codiert. Die zulässigen Codes sind in Wörterbüchern zusammengefasst; ein Wörterbuch
+Kennung codiert. Die zulässigen Codes sind in Wörterbüchern zusammengefasst. Ein Wörterbuch
 wie \texttt{DICT\_4X4\_50} enthält 50 Marker mit $4 \times 4$ Datenbits, die so gewählt sind,
 dass sie sich möglichst stark voneinander unterscheiden. Dadurch lassen sich einzelne falsch
 gelesene Bits erkennen oder korrigieren.
 
-Die Detektion läuft in mehreren Schritten ab~\cite{garrido2014}: Das Graustufenbild wird mit
+Die Detektion läuft in mehreren Schritten ab~\cite{garrido2014}. Zuerst wird das Graustufenbild mit
 einem adaptiven Schwellwert binarisiert, Konturen werden gesucht und durch Polygone
 angenähert, und nur konvexe Vierecke bleiben als Kandidaten übrig. Jeder Kandidat wird
 perspektivisch auf ein Quadrat entzerrt, in das Gitter der Marker unterteilt und bitweise
@@ -294,7 +272,7 @@ nur für Punkte in der Ebene selbst. Punkte oberhalb der Ebene, etwa die Obersei
 Objekts, werden in der Draufsicht versetzt abgebildet (Parallaxe), und zwar umso stärker, je
 höher sie liegen und je weiter sie von dem Punkt direkt unter der Kamera entfernt sind
 (\cref{fig:parallaxe}). Der Sehstrahl zu einem Punkt in der Höhe $h$ trifft die Ebene erst
-hinter dem Punkt; liegt dieser waagerecht im Abstand $d$ vom Lot unter einer Kamera in der
+hinter dem Punkt. Liegt dieser waagerecht im Abstand $d$ vom Lot unter einer Kamera in der
 Höhe $H$, beträgt der Versatz nach den Strahlensätzen
 \begin{equation}
   \Delta = \frac{d\,h}{H - h} .
@@ -375,7 +353,7 @@ $\mathbf{R}$ und $\mathbf{t}$, die die Summe der quadratischen Abstände
   E(\mathbf{R}, \mathbf{t}) = \sum_{i=1}^{n} \bigl\| \mathbf{R}\,\mathbf{p}_i + \mathbf{t} - \mathbf{q}_i \bigr\|^2
 \end{equation}
 zwischen den transformierten Punkten $\mathbf{p}_i$ und ihren Gegenstücken $\mathbf{q}_i$
-minimieren. Die Lösung lässt sich geschlossen angeben~\cite{umeyama1991}: Beide Punktmengen
+minimieren. Die Lösung lässt sich geschlossen angeben~\cite{umeyama1991}. Dazu werden beide Punktmengen
 werden um ihre Schwerpunkte $\bar{\mathbf{p}}$ und $\bar{\mathbf{q}}$ zentriert, und die
 Kovarianzmatrix $\mathbf{C} = \sum_i (\mathbf{q}_i - \bar{\mathbf{q}})(\mathbf{p}_i - \bar{\mathbf{p}})^\top$
 wird per Singulärwertzerlegung $\mathbf{C} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$
@@ -393,7 +371,7 @@ wobei die Diagonalmatrix $\mathbf{D} = \operatorname{diag}\bigl(1, \det(\mathbf{
 
 Dieser Abschnitt legt die Grundlagen der Robotik, auf denen die Robotersteuerung in
 \cref{ch:robotersteuerung} aufbaut. Er folgt dabei den Fragen, die sich beim Programmieren
-eines Greifvorgangs stellen: Wie ist ein Roboter aufgebaut, und wie beschreibt man, wo sich
+eines Greifvorgangs stellen. Wie ist ein Roboter aufgebaut, und wie beschreibt man, wo sich
 sein Werkzeug befindet? Wie werden aus einer Zielpose Gelenkwinkel? Wie bewegt sich der
 Roboter dorthin, und wer gibt ihm den Befehl? Was unterscheidet einen kollaborativen Roboter
 von einem klassischen Industrieroboter? Und was ist beim Greifen zu beachten, wenn das Teil
@@ -418,17 +396,17 @@ Parallelgreifer (\cref{sec:rob-greifer}).
 Die Menge aller Punkte, die das Werkzeug erreichen kann, heißt Arbeitsraum. Er wird durch die
 Gliedlängen und die Bewegungsbereiche der Gelenke begrenzt. Für den im Projekt eingesetzten
 LARA liegt die Reichweite mit senkrecht nach unten zeigendem Werkzeug je nach Höhe bei einem
-Radius von etwa \SI{700}{\milli\metre} bis \SI{740}{\milli\metre}; das ist bei der Lage der
+Radius von etwa \SI{700}{\milli\metre} bis \SI{740}{\milli\metre}. Das ist bei der Lage der
 Stationen in \cref{sec:m2-posen} berücksichtigt.
 
-Wichtig für das Verständnis der folgenden Abschnitte ist: Die Gelenkgeber messen den Winkel
-jedes Gelenks. Die Steuerung kennt damit jederzeit die Gelenkstellung, aber nicht unmittelbar
+Für das Verständnis der folgenden Abschnitte ist wichtig, dass die Gelenkgeber den Winkel
+jedes Gelenks messen. Die Steuerung kennt damit jederzeit die Gelenkstellung, aber nicht unmittelbar
 die Lage des Werkzeugs im Raum. Diese muss erst berechnet werden.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.7\textwidth]{figures/m2/lara_achsen.png}
-  \caption[Aufbau des LARA mit Achsen und Greifer]{Der im Projekt eingesetzte LARA mit den Achsen~1 bis~6 und dem Parallelgreifer am Flansch; der \acs{tcp} liegt \SI{197.5}{\milli\metre} unter dem Flansch (gerendert aus dem Robotermodell des Herstellers)}
+  \caption[Aufbau des LARA mit Achsen und Greifer]{Der im Projekt eingesetzte LARA mit den Achsen~1 bis~6 und dem Parallelgreifer am Flansch. Der \acs{tcp} liegt \SI{197.5}{\milli\metre} unter dem Flansch (gerendert aus dem Robotermodell des Herstellers).}
   \label{fig:rob-lara}
 \end{figure}
 
@@ -449,7 +427,7 @@ Um zu beschreiben, wo sich etwas befindet, werden in der Robotik mehrere \ac{ks}
   \item[Welt- und Objekt-\ac{ks}] Beschreiben die Lage der Zelle bzw.\ eines Werkstücks und
     werden bei Bedarf hinzugenommen.
 \end{description}
-In diesem Projekt kommen das Kamera- und das Arbeitsbereichs-\ac{ks} hinzu; wie sie
+In diesem Projekt kommen das Kamera- und das Arbeitsbereichs-\ac{ks} hinzu. Wie sie
 zusammenhängen, beschreibt \cref{sec:koordinatensysteme}.
 
 Der Versatz vom Flansch zum \ac{tcp} wird als Werkzeugdaten in der Steuerung hinterlegt. Alle
@@ -506,14 +484,14 @@ Robotersteuerung prüft die Werkzeugdaten deshalb vor jeder Bewegung (\cref{sec:
   \draw[->, dashed, thick, black!70] (4.15,2.45) to[bend right=35]
     node[left, pos=0.5, xshift=-1mm] {$\mathbf{T}_{\text{F},\text{TCP}}$} (4.45,1.72);
 \end{tikzpicture}
-  \caption[Koordinatensysteme am Roboter]{Koordinatensysteme am Roboter (schematisch): Die Pose des Flanschs im Basis-\acs{ks} hängt von den Gelenkwinkeln ab, der Versatz vom Flansch zum \acs{tcp} ist fest}
+  \caption[Koordinatensysteme am Roboter]{Koordinatensysteme am Roboter (schematisch). Die Pose des Flanschs im Basis-\acs{ks} hängt von den Gelenkwinkeln ab, der Versatz vom Flansch zum \acs{tcp} ist fest}
   \label{fig:rob-ks}
 \end{figure}
 
 Eine \emph{Pose} besteht aus der Position des \ac{tcp} $(x, y, z)$ und der Orientierung des
 Werkzeug-\ac{ks}. Die Orientierung lässt sich als Drehmatrix $\mathbf{R}$ oder kompakter durch
 drei Drehwinkel angeben, etwa die Roll-, Pitch- und Yaw-Winkel $(r_x, r_y, r_z)$. Um welche Achsen
-und in welcher Reihenfolge gedreht wird, legt jeder Hersteller selbst fest; KUKA bezeichnet
+und in welcher Reihenfolge gedreht wird, legt jeder Hersteller selbst fest. KUKA bezeichnet
 die Winkel zum Beispiel mit $A$, $B$, $C$, die Schnittstelle des LARA mit roll, pitch und
 yaw~\cite{siciliano2009,corke2023}. Wie in \cref{sec:transformationen} für die Ebene gezeigt,
 lassen sich Position und Orientierung zu einer homogenen Transformation
@@ -526,7 +504,7 @@ zusammenfassen. Hintereinander ausgeführte Transformationen ergeben sich als Pr
 Matrizen. Daneben gibt es weitere Darstellungen, etwa über Exponentialkoordinaten, die hier
 aber nicht benötigt werden~\cite{lynch2017}.
 
-Die Darstellung durch Winkel ist nicht eindeutig: $r_z$ und $r_z \pm \ang{360}$ beschreiben
+Die Darstellung durch Winkel ist nicht eindeutig, denn $r_z$ und $r_z \pm \ang{360}$ beschreiben
 dieselbe Orientierung. Üblich ist es, Winkel auf den Bereich von \ang{-180} bis \ang{180} zu
 normieren (\cref{sec:m2-greifpose}).
 
@@ -537,7 +515,7 @@ normieren (\cref{sec:m2-greifpose}).
 Das Ziel einer Bewegung wird als Pose im Basis-\ac{ks} vorgegeben. Sie kann vorher am Roboter
 eingelernt (geteacht), aus einem Modell berechnet oder zur Laufzeit von einem Sensor geliefert
 werden. Die Antriebe können aber nur Gelenkwinkel einstellen. Zwischen Pose und Gelenkwinkeln
-muss deshalb in beide Richtungen umgerechnet werden: Die Vorwärtskinematik
+muss deshalb in beide Richtungen umgerechnet werden. Die Vorwärtskinematik
 (\cref{sec:rob-fk}) berechnet aus den Gelenkwinkeln die Pose, die inverse Kinematik
 (\cref{sec:rob-ik}) aus der Pose die Gelenkwinkel.
 
@@ -563,10 +541,10 @@ Transformationen und des Werkzeugversatzes~\cite{siciliano2009}:
   \label{eq:rob-fk}
 \end{equation}
 Die Gelenktransformationen lassen sich systematisch mit den Denavit-Hartenberg-Parametern
-beschreiben~\cite{denavit1955}; Hersteller stellen die Kinematik heute häufig auch als
+beschreiben~\cite{denavit1955}. Hersteller stellen die Kinematik heute häufig auch als
 Robotermodell im URDF-Format bereit, wie es für den LARA vorliegt.
 
-Die Vorwärtskinematik ist eindeutig: Zu jeder Gelenkstellung gehört genau eine Pose, und sie
+Die Vorwärtskinematik ist eindeutig. Zu jeder Gelenkstellung gehört genau eine Pose, und sie
 lässt sich direkt ausrechnen. Die Steuerung nutzt sie zum Beispiel, um die aktuelle Pose des
 \ac{tcp} anzuzeigen, die die Robotersteuerung beim Teachen der festen Posen übernimmt
 (\cref{sec:m2-posen}).
@@ -575,7 +553,7 @@ lässt sich direkt ausrechnen. Die Steuerung nutzt sie zum Beispiel, um die aktu
 \subsection{Inverse Kinematik}
 \label{sec:rob-ik}
 
-Für das Greifen ist meist die umgekehrte Frage entscheidend: Gegeben ist die Zielpose
+Für das Greifen ist meist die umgekehrte Frage entscheidend. Gegeben ist die Zielpose
 $\mathbf{T}_\text{Ziel}$, gesucht sind Gelenkwinkel $\mathbf{q}$ mit
 $\mathbf{T}_{0,\text{TCP}}(\mathbf{q}) = \mathbf{T}_\text{Ziel}$. Das ist die \ac{ik}
 \cite{siciliano2009}. Weil die Gelenkwinkel über Sinus- und Kosinusterme gekoppelt in
@@ -591,13 +569,13 @@ mehrere Lösungen haben:
         \ang{360}, wie die Achse~6 des LARA, kommen weitere Lösungen hinzu, die sich nur um eine
         volle Umdrehung dieses Gelenks unterscheiden.
 \end{itemize}
-\Cref{fig:rob-ik-loesungen} zeigt zwei Gelenkstellungen des LARA für denselben \ac{tcp}; das
+\Cref{fig:rob-ik-loesungen} zeigt zwei Gelenkstellungen des LARA für denselben \ac{tcp}. Das
 Beispiel greift \cref{sec:m2-ik} wieder auf.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.65\textwidth]{figures/m2/ik_zwei_loesungen.png}
-  \caption[Zwei Lösungen der inversen Kinematik]{Zwei Lösungen der inversen Kinematik für dieselbe Zielpose über der Prüfvorrichtung: Ellbogen oben (Lösung~A) und Ellbogen unten (Lösung~B), berechnet mit dem Robotermodell des LARA}
+  \caption[Zwei Lösungen der inversen Kinematik]{Zwei Lösungen der inversen Kinematik für dieselbe Zielpose über der Prüfvorrichtung, Ellbogen oben (Lösung~A) und Ellbogen unten (Lösung~B), berechnet mit dem Robotermodell des LARA}
   \label{fig:rob-ik-loesungen}
 \end{figure}
 
@@ -646,7 +624,7 @@ $\dot{\mathbf{q}}$ die Geschwindigkeiten der sechs Gelenke. Ausgeschrieben laute
 Jede Zeile gehört zu einer Bewegungsrichtung des \ac{tcp}, jede Spalte zu einem Gelenk. Die
 ersten drei Zeilen sind die partiellen Ableitungen der \ac{tcp}-Position nach den
 Gelenkwinkeln, also zum Beispiel $J_{32} = \partial z / \partial q_2$. Die unteren drei Zeilen
-geben an, wie schnell sich das Werkzeug um die Achsen des Basis-\ac{ks} dreht; bei einem
+geben an, wie schnell sich das Werkzeug um die Achsen des Basis-\ac{ks} dreht. Bei einem
 Drehgelenk ist das die Richtung seiner Drehachse~\cite{siciliano2009}.
 
 Zwei Elemente machen die Bedeutung anschaulich:
@@ -654,13 +632,13 @@ Zwei Elemente machen die Bedeutung anschaulich:
   \item $J_{32}$ gibt an, wie stark sich die Höhe $z$ des \ac{tcp} ändert, wenn sich nur die
         Achse~2 (Schulter) ein wenig dreht. Für eine kleine Drehung gilt
         $\Delta z \approx J_{32}\,\Delta q_2$. Der Wert entspricht ungefähr dem waagerechten
-        Abstand des \ac{tcp} von der Achse~2, wirkt also wie ein Hebelarm: Steht der \ac{tcp}
+        Abstand des \ac{tcp} von der Achse~2, wirkt also wie ein Hebelarm. Steht der \ac{tcp}
         etwa \SI{0.5}{\metre} vor der Achse~2, hebt oder senkt ihn eine Drehung um \ang{1}
         ($\approx \SI{0.0175}{\radian}$) um rund \SI{9}{\milli\metre}. Bei ausgestrecktem Arm ist
         der Wert groß, bei angezogenem Arm klein.
   \item $J_{61}$ gibt an, wie schnell sich das Werkzeug um die senkrechte Achse dreht, wenn
         sich die Achse~1 dreht. Weil die Achse~1 senkrecht steht, ist $J_{61} = 1$ und
-        $J_{41} = J_{51} = 0$: Eine Drehung der Achse~1 dreht das Werkzeug um denselben Winkel
+        $J_{41} = J_{51} = 0$. Eine Drehung der Achse~1 dreht das Werkzeug um denselben Winkel
         um die Hochachse, unabhängig von der übrigen Stellung.
 \end{itemize}
 Die Spalte~$i$ fasst also zusammen, wie weit und in welche Richtung sich der \ac{tcp} bewegt und
@@ -701,10 +679,10 @@ Ein verbreitetes numerisches Verfahren ist die Methode der gedämpften kleinsten
 \end{enumerate}
 Ohne Dämpfung ($\lambda = 0$) entspricht \cref{eq:rob-dls} der Pseudoinversen der
 Jacobi-Matrix. In der Nähe einer Singularität führt das zu sehr großen Schritten. Der
-Dämpfungsfaktor $\lambda$ begrenzt die Schrittweite; der Preis dafür ist eine kleine
+Dämpfungsfaktor $\lambda$ begrenzt die Schrittweite. Der Preis dafür ist eine kleine
 Restabweichung, solange der Roboter nahe der Singularität steht~\cite{wampler1986,nakamura1986}.
 Das Verfahren wurde an Industrierobotern erprobt und um eine veränderliche Dämpfung
-erweitert~\cite{chiaverini1994}; einen gut nachvollziehbaren Vergleich mit anderen
+erweitert~\cite{chiaverini1994}. Einen gut nachvollziehbaren Vergleich mit anderen
 Jacobi-basierten Verfahren gibt~\cite{buss2005}.
 
 Nachgerechnet mit dem Robotermodell des LARA braucht das Verfahren von der Ruheposition zur
@@ -724,7 +702,7 @@ schneller ab.
     \node[left] at (0,\e) {\l};
   }
   \draw[->] (0,-1.5) -- (4.4,-1.5) node[below, yshift=-5mm, xshift=-10mm] {Iteration};
-  \draw[->] (0,-1.5) -- (0,2.8) node[above] {Abstand \acs{tcp}--Ziel in mm};
+  \draw[->] (0,-1.5) -- (0,2.8) node[above] {Abstand \acs{tcp} zum Ziel in mm};
   \foreach \i in {0,...,4} \draw (\i,-1.5) -- (\i,-1.6) node[below] {\i};
   \draw[thick, orange!80!black] (0,2.394) -- (1,1.892) -- (2,0.903) -- (3,-1) -- (4,-1.4);
   \foreach \i/\y/\t in {0/2.394/{248\,mm, \ang{23.0}}, 1/1.892/{78\,mm}, 2/0.903/{8{,}0\,mm},
@@ -733,7 +711,7 @@ schneller ab.
     \node[above right, font=\footnotesize] at (\i,\y) {\t};
   }
 \end{tikzpicture}
-  \caption[Konvergenz der numerischen inversen Kinematik]{Abstand des \acs{tcp} zur Zielpose über den Iterationen des Verfahrens der gedämpften kleinsten Quadrate (logarithmische Achse; Start in der Ruheposition, Ziel \SI{80}{\milli\metre} über der Prüfvorrichtung, $\lambda^2 = 10^{-4}$)}
+  \caption[Konvergenz der numerischen inversen Kinematik]{Abstand des \acs{tcp} zur Zielpose über den Iterationen des Verfahrens der gedämpften kleinsten Quadrate (logarithmische Achse, Start in der Ruheposition, Ziel \SI{80}{\milli\metre} über der Prüfvorrichtung, $\lambda^2 = 10^{-4}$)}
   \label{fig:rob-ik-iter}
 \end{figure}
 
@@ -743,20 +721,20 @@ schneller ab.
 
 Robotersteuerungen bieten im Wesentlichen zwei Arten an, eine Zielpose anzufahren
 (\cref{tab:rob-bewegung})~\cite{weber2022,biagiotti2008}. Die Namen unterscheiden sich je nach
-Hersteller: Die Bewegung im Gelenkraum heißt bei ABB und bei der Schnittstelle des LARA
+Hersteller. Die Bewegung im Gelenkraum heißt bei ABB und bei der Schnittstelle des LARA
 Joint-Bewegung (\texttt{MoveJ} bzw.\ \texttt{move\_joint}), bei KUKA und in vielen
 deutschsprachigen Lehrbüchern \ac{ptp}-Bewegung~\cite{weber2022}. Gemeint ist in beiden Fällen
 dasselbe. In dieser Arbeit wird der Begriff Joint-Bewegung verwendet.
 \begin{description}
   \item[Joint-Bewegung] Die \ac{ik} wird nur einmal für den Zielpunkt gelöst. Danach fahren
     alle Gelenke von ihrer Start- zu ihrer Zielstellung. Wie die Achsen dabei zueinander
-    abgestimmt werden, unterscheidet drei Varianten (\cref{fig:rob-profile})~\cite[Abschn.~4.2]{weber2022}: Bei der
+    abgestimmt werden, unterscheidet drei Varianten (\cref{fig:rob-profile})~\cite[Abschn.~4.2]{weber2022}. Bei der
     \emph{asynchronen} Bewegung fährt jede Achse mit ihrer höchsten Geschwindigkeit und kommt
     unterschiedlich früh an. Bei der \emph{synchronen} Bewegung wird jede Achse so verlangsamt,
     dass alle gleichzeitig mit der Achse ankommen, die am längsten braucht. Bei der
     \emph{vollsynchronen} Bewegung beginnen und enden zusätzlich auch die Beschleunigungs- und
     Bremsphasen aller Achsen gleichzeitig. Festgelegt sind bei allen drei Varianten nur
-    Start- und Zielstellung; welchen Weg der \ac{tcp} dazwischen im Raum nimmt, ergibt sich
+    Start- und Zielstellung. Welchen Weg der \ac{tcp} dazwischen im Raum nimmt, ergibt sich
     aus der Kinematik und ist im Allgemeinen keine Gerade~\cite{siciliano2009,weber2022}. Da
     unterwegs keine \ac{ik} berechnet wird, ist die Bewegung schnell und unempfindlich
     gegenüber Singularitäten. Sie eignet sich
@@ -772,7 +750,7 @@ angefahren, sondern in einem Bogen verbunden werden. Die
 Robotersteuerung nutzt beides nicht, das lernbasierte Greifen überschleift bei der Aufnahme an
 Durchfahrpunkten (\cref{sec:m4-planer}).
 Alle Bewegungen folgen einem Geschwindigkeitsprofil aus Beschleunigen, Fahren mit konstanter
-Geschwindigkeit und Bremsen. Im einfachsten Fall ist es trapezförmig; ruckbegrenzte Profile
+Geschwindigkeit und Bremsen. Im einfachsten Fall ist es trapezförmig. Ruckbegrenzte Profile
 runden die Übergänge ab und schonen so die Mechanik~\cite{biagiotti2008}. Über den sogenannten Override lässt sich die
 Geschwindigkeit aller Bewegungen gemeinsam verringern, was beim Testen genutzt wird
 (\cref{sec:m2-sicherheit}).
@@ -803,7 +781,7 @@ Geschwindigkeit aller Bewegungen gemeinsam verringern, was beim Testen genutzt w
   \draw[thick] (0,-0.55) -- (1.2,-0.55) node[right] {Achse 1 (langer Weg)};
   \draw[thick, blue!70!black, dashed] (17,-0.55) -- (18.2,-0.55) node[right] {Achse 2 (kurzer Weg)};
 \end{tikzpicture}
-  \caption[Asynchrone, synchrone und vollsynchrone Joint-Bewegung]{Geschwindigkeitsprofile zweier Achsen bei einer Joint-Bewegung (schematisch, nach~\cite{weber2022}): asynchron, synchron und vollsynchron}
+  \caption[Asynchrone, synchrone und vollsynchrone Joint-Bewegung]{Geschwindigkeitsprofile zweier Achsen bei einer asynchronen, synchronen und vollsynchronen Joint-Bewegung (schematisch, nach~\cite{weber2022})}
   \label{fig:rob-profile}
 \end{figure}
 
@@ -828,12 +806,12 @@ Geschwindigkeit aller Bewegungen gemeinsam verringern, was beim Testen genutzt w
 \subsection{Robotersteuerung und Kommunikation}
 \label{sec:rob-steuerung}
 
-Die Robotersteuerung arbeitet in mehreren Ebenen: Sie führt das Roboterprogramm aus, plant
+Die Robotersteuerung arbeitet in mehreren Ebenen. Sie führt das Roboterprogramm aus, plant
 daraus die Bahn, berechnet für jeden Bahnpunkt die Gelenkwinkel und regelt die Antriebe in
 einem festen Takt im Millisekundenbereich~\cite{weber2022,siciliano2009}. Die unterste Ebene
-muss in Echtzeit laufen; ein verspäteter Sollwert führt zu ruckelnden Bewegungen.
+muss in Echtzeit laufen. Ein verspäteter Sollwert führt zu ruckelnden Bewegungen.
 
-Programmiert wird ein Industrieroboter klassisch auf drei Wegen~\cite{pan2012}: durch Teachen
+Programmiert wird ein Industrieroboter klassisch auf drei Wegen~\cite{pan2012}, nämlich durch Teachen
 mit dem Bedienhandgerät, offline in einer Simulation oder textuell in der Sprache des
 Herstellers, etwa KRL bei KUKA oder RAPID bei ABB. Diese Sprachen sind auf Bewegungen
 zugeschnitten, aber an Steuerung und Hersteller gebunden. Es gibt nur wenige Bibliotheken, und
@@ -850,13 +828,13 @@ etwa ein Greifer hängt. Für die Anbindung an andere Geräte gibt es grob zwei 
   \item[Ethernet mit TCP/IP] Ein externer Rechner ist über ein gewöhnliches Netzwerk mit der
     Steuerung verbunden. Auf der Steuerung läuft ein Dienst (Server), mit dem sich der Rechner
     als Client verbindet. Jedes Gerät hat eine IP-Adresse, und beide müssen im selben
-    Adressbereich (Subnetz) liegen; über die Portnummer wird der Dienst auf der Steuerung
+    Adressbereich (Subnetz) liegen. Über die Portnummer wird der Dienst auf der Steuerung
     angesprochen. Der Rechner schickt eine Anfrage und erhält eine Antwort. Ein Beispiel ist der
     Variablenzugriff auf eine KUKA-Steuerung über TCP/IP~\cite{sanfilippo2015}.
 \end{description}
 
-Soll ein Roboter auf Daten einer Bildverarbeitung reagieren, ergibt sich klassisch folgender
-Aufbau: Ein Bildverarbeitungsrechner bestimmt die Lage des Teils und übergibt sie über eine
+Soll ein Roboter auf Daten einer Bildverarbeitung reagieren, bestimmt klassisch ein
+Bildverarbeitungsrechner die Lage des Teils und übergibt sie über eine
 der genannten Schnittstellen an die Steuerung. Dort läuft ein Programm in der Herstellersprache,
 das die Werte übernimmt und den Roboter fährt. Es gibt also zwei Programme in zwei Sprachen mit
 einer Schnittstelle dazwischen (\cref{fig:rob-architektur}, links), und jede weitere Peripherie erfordert eigenen
@@ -867,7 +845,7 @@ objektorientierte \ac{api}s in Standardsprachen~\cite{angerer2010}, herstellerü
 Middleware wie ROS~2~\cite{macenski2022}, Python-Bibliotheken für die
 Robotik~\cite{corke2021} und Hersteller-\ac{api}s wie NeuraPy für den
 LARA~\cite{neura2025neurapy}. Bei allen diesen Wegen bleiben Bahnplanung, \ac{ik} und Regelung
-auf der Steuerung. Der externe Rechner schickt nur Ziele und Befehle und liest Zustände; er ist
+auf der Steuerung. Der externe Rechner schickt nur Ziele und Befehle und liest Zustände. Er ist
 nicht Teil des Echtzeit-Regelkreises. Warum im Projekt dieser Weg gewählt wurde und welche
 Grenzen er hat, beschreibt \cref{sec:m2-python}.
 
@@ -908,8 +886,8 @@ Grenzen er hat, beschreibt \cref{sec:m2-python}.
 \label{sec:rob-cobot}
 
 Kollaborative Roboter (\ac{cobot}s) und klassische Industrieroboter haben dieselbe
-kinematische Grundstruktur und werden mit denselben Begriffen beschrieben: Posen, Joint-
-und \ac{lin}-Bewegung, Werkzeug und \ac{ik}. Sie unterscheiden sich vor allem darin, wie Menschen
+kinematische Grundstruktur und werden mit denselben Begriffen wie Pose, Joint-
+und \ac{lin}-Bewegung, Werkzeug und \ac{ik} beschrieben. Sie unterscheiden sich vor allem darin, wie Menschen
 geschützt werden (\cref{tab:rob-cobot})~\cite{matheson2019,villani2018}.
 
 \begin{table}[htbp]
@@ -932,17 +910,17 @@ geschützt werden (\cref{tab:rob-cobot})~\cite{matheson2019,villani2018}.
   \end{tabularx}
 \end{table}
 
-Die Normen unterscheiden vier Arten der Zusammenarbeit: den sicherheitsbewerteten überwachten
+Die Normen unterscheiden vier Arten der Zusammenarbeit, nämlich den sicherheitsbewerteten überwachten
 Halt, die Handführung, die Geschwindigkeits- und Abstandsüberwachung sowie die Leistungs- und
 Kraftbegrenzung~\cite{isots15066,rosenstrauch2017}. Die Arten lassen sich auch
 kombinieren~\cite{lucci2020}. Die Sicherheitsanforderungen an Industrieroboter und ihre
-Anwendungen sind in ISO~10218 festgelegt~\cite{iso10218-1,iso10218-2}; für den Kontakt
+Anwendungen sind in ISO~10218 festgelegt~\cite{iso10218-1,iso10218-2}. Für den Kontakt
 zwischen Mensch und Roboter nennt ISO/TS~15066 biomechanische Grenzwerte, die vor allem auf
 gemessenen Schmerzschwellen beruhen~\cite{isots15066}. Wie gefährlich Kollisionen mit einem
 Roboter für den Menschen sind, wurde unter anderem in Crashversuchen
 untersucht~\cite{haddadin2009,haddadin2016}.
 
-Entscheidend ist: Ob eine Anwendung kollaborativ und sicher betrieben werden kann, hängt nicht
+Ob eine Anwendung kollaborativ und sicher betrieben werden kann, hängt entscheidend nicht
 allein vom Roboter ab, sondern auch von Werkzeug, Werkstück und Bewegungsablauf. Ein Cobot mit
 einem scharfkantigen Werkstück ist nicht automatisch sicher~\cite{iso10218-2,isots15066}.
 Umgekehrt ist die Steuerungslogik eines Greifvorgangs nicht an einen Cobot gebunden. Darauf
@@ -956,7 +934,7 @@ baut die Übertragbarkeit der Robotersteuerung auf einen klassischen Industriero
 Greifer halten Werkstücke mechanisch mit Backen oder Fingern, über Unterdruck mit Saugern,
 magnetisch oder durch Adhäsion~\cite{monkman2007,fantoni2014}. Ein Parallelgreifer hat zwei
 Backen, die sich parallel zueinander schließen. Er hält das Werkstück durch Kraft- oder
-Formschluss an zwei gegenüberliegenden Flächen; der Hub der Backen begrenzt, wie breit das
+Formschluss an zwei gegenüberliegenden Flächen. Der Hub der Backen begrenzt, wie breit das
 Teil sein darf. Im Projekt wird ein elektrischer Parallelgreifer Zimmer LWR50
 eingesetzt~\cite{zimmer_lwr50l,zimmer_lwr50f}. Angesteuert werden solche Greifer meist binär
 über digitale Ausgänge der Steuerung (auf oder zu). Weil der Greifer eine gewisse Zeit
@@ -972,9 +950,9 @@ Lernbasierte Verfahren, wie sie in \cref{ch:kigreifen} eingesetzt werden, beschr
 Wie aufwendig die Greifplanung ist, hängt davon ab, wie das Teil bereitgestellt wird. Bei
 einer festen Abholposition, etwa auf einem Werkstückträger, wird die Greifpose einmal geteacht.
 Liegt das Teil jedes Mal anders, muss die Pose von einem Bildverarbeitungssystem bestimmt
-werden; der Roboter ist dann bildgeführt~\cite{perez2016}. Der schwierigste Fall sind
+werden. Der Roboter ist dann bildgeführt~\cite{perez2016}. Der schwierigste Fall sind
 ungeordnet liegende Teile in einer Kiste (Bin-Picking)~\cite{buchholz2016}. Das Projekt liegt
-dazwischen: Ein einzelnes Teil liegt flach auf dem Tisch, gesucht sind nur seine Position in
+dazwischen. Ein einzelnes Teil liegt flach auf dem Tisch, gesucht sind nur seine Position in
 der Ebene und sein Drehwinkel $\theta$. Bei einem senkrecht von oben greifenden Werkzeug
 reduziert sich die Greifpose damit auf die Position in der Ebene, die Greifhöhe und die
 Drehung des Greifers um die Hochachse.
@@ -1016,8 +994,8 @@ einmal von Hand geklärt werden:
 \subsection{Beleuchtung}
 
 Für die optische Prüfung ist die Beleuchtung oft wichtiger als der Algorithmus. Bei Auflicht
-befindet sich die Lichtquelle auf der Seite der Kamera und beleuchtet die sichtbare Oberfläche;
-diffuses Licht vermeidet dabei Glanzstellen und harte Schatten. Bei Durchlicht liegt das
+befindet sich die Lichtquelle auf der Seite der Kamera und beleuchtet die sichtbare Oberfläche.
+Diffuses Licht vermeidet dabei Glanzstellen und harte Schatten. Bei Durchlicht liegt das
 Objekt zwischen Lichtquelle und Kamera, und seine Umrisse und Öffnungen erscheinen mit hohem
 Kontrast. Eine gleichbleibende Beleuchtung macht die Ergebnisse reproduzierbar.
 
@@ -1025,17 +1003,17 @@ Kontrast. Eine gleichbleibende Beleuchtung macht die Ergebnisse reproduzierbar.
 
 Kanten sind Stellen, an denen sich die Helligkeit stark ändert. Sie werden über den Gradienten
 des Bildes gefunden, der meist mit kleinen Differenzfiltern wie dem Sobel-Operator berechnet
-wird. Der Kantendetektor nach Canny~\cite{canny1986} verbindet mehrere Schritte zu einem
-robusten Verfahren: Glättung mit einem Gaußfilter, Berechnung von Betrag und Richtung des
-Gradienten, Ausdünnen der Kanten auf eine Breite von einem Pixel (Non-Maximum Suppression) und
-eine Schwellwertbildung mit zwei Schwellen (Hysterese). Starke Kanten werden dabei immer
+wird. Der Kantendetektor nach Canny~\cite{canny1986} verbindet die Glättung mit einem
+Gaußfilter, die Berechnung von Betrag und Richtung des Gradienten, das Ausdünnen der Kanten auf
+eine Breite von einem Pixel (Non-Maximum Suppression) und eine Schwellwertbildung mit zwei
+Schwellen (Hysterese) zu einem robusten Verfahren. Starke Kanten werden dabei immer
 übernommen, schwache nur, wenn sie an eine starke Kante anschließen.
 
 \subsection{Detektion von Kreisen und Ellipsen}
 
 Die Hough-Transformation~\cite{duda1972} findet geometrische Formen, indem jeder Kantenpunkt
 für alle Formen \enquote{stimmt}, auf denen er liegen könnte. Für einen Kreis
-$(x - a)^2 + (y - b)^2 = r^2$ ist der Parameterraum dreidimensional; die Einträge eines
+$(x - a)^2 + (y - b)^2 = r^2$ ist der Parameterraum dreidimensional. Die Einträge eines
 Akkumulators über $(a, b, r)$ werden für jeden Kantenpunkt erhöht, und Maxima entsprechen den
 gesuchten Kreisen. Das Verfahren ist robust gegenüber Lücken und Störungen in den Kanten, seine
 Genauigkeit ist aber durch die Auflösung des Akkumulators begrenzt.
@@ -1057,7 +1035,7 @@ $x^2 + y^2 = 2ax + 2by + k$ mit $k = r^2 - a^2 - b^2$, ist sie linear in den Unb
 $(a, b, k)$, und die Lösung im Sinne der kleinsten Quadrate folgt direkt aus einem linearen
 Gleichungssystem. Wie jede Anpassung nach kleinsten Quadraten reagiert sie empfindlich auf
 Ausreißer. Liegen alle Ausreißer auf derselben Seite der Form, lassen sie sich iterativ
-entfernen: Punkte mit großem Abstand zur angepassten Form werden verworfen und die Anpassung
+entfernen. Punkte mit großem Abstand zur angepassten Form werden verworfen und die Anpassung
 mit den übrigen wiederholt.
 
 \subsection{Formmerkmale und Template-Matching}
@@ -1164,7 +1142,7 @@ dadurch im ungünstigen Fall quadratisch mit der Länge der Aufgabe wächst, und
 \ac{dagger} ein Verfahren vor, bei dem ein Experte die von der Policy tatsächlich besuchten
 Zustände nachträglich mit der richtigen Aktion versieht. Die neuen Paare kommen in den Datensatz und
 die Policy wird nachtrainiert. Laskey et al.~\cite{laskey2017}
-gehen mit \ac{dart} einen anderen Weg: Schon während der Demonstration wird Rauschen auf die
+gehen mit \ac{dart} einen anderen Weg. Schon während der Demonstration wird Rauschen auf die
 Bewegung gegeben, sodass der Roboter von der Idealbahn abweicht. Die Aktionen, die den
 Roboter zurückführen, landen im Datensatz, und die Policy lernt dadurch auch, Abweichungen
 zu korrigieren.
@@ -1217,7 +1195,7 @@ schlechte Vorhersagen.
 
 Ausgeführt wird jeweils nur der vordere Teil der vorhergesagten Folge. Danach wird mit einer
 neuen Beobachtung erneut vorhergesagt. Dieses Vorgehen mit überlappenden
-Aktionsblöcken (Action Chunking) beschreiben Zhao et al.~\cite{zhao2023}; überlappende
+Aktionsblöcken (Action Chunking) beschreiben Zhao et al.~\cite{zhao2023}. Überlappende
 Vorhersagen für denselben Takt werden dort gewichtet gemittelt, was ruckartige Übergänge zwischen
 zwei Blöcken glättet.
 
