@@ -7,22 +7,30 @@ anderer als der angegebenen Hilfsmittel angefertigt haben.
 Wir übernehmen als Autorinnen und Autoren beim Einsatz von IT-/KI-gestützten Schreibwerkzeugen
 die Verantwortung für die inhaltliche Richtigkeit.
 
-\vspace{1.5cm}
+\vspace{2cm}
 
-% Unterschriftenfelder: je Autor Ort/Datum und Unterschrift
-\newcommand{\unterschriftzeile}[1]{%
+% Unterschriftenfelder: \unterschriftzeile{Name}{Bilddatei}{Ort, Datum}
+% Das Bild liegt als PNG in thesis/unterschriften/ und beruht auf vorlage.png (Seitenverhältnis 3:1,
+% Grundlinie bei 25 % der Höhe). Fehlt die Datei oder ist Ort/Datum leer, bleibt die Linie frei.
+% Das Bild wird zuerst gesetzt, damit ein weißer Hintergrund Linie und Beschriftung nicht verdeckt.
+\newcommand{\unterschriftzeile}[3]{%
   \noindent
   \begin{minipage}[t]{0.42\textwidth}
+    \makebox[0pt][l]{\raisebox{1.5mm}[0pt][0pt]{#3}}%
     \rule{\linewidth}{0.4pt}\\
     {\small Ort, Datum}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.48\textwidth}
+    \IfFileExists{unterschriften/#2.png}{%
+      \makebox[0pt][l]{\raisebox{-0.25\height}[0pt][0pt]{%
+        \includegraphics[width=\linewidth]{unterschriften/#2.png}}}}{}%
     \rule{\linewidth}{0.4pt}\\
     {\small Unterschrift (#1)}
   \end{minipage}\par
-  \vspace{1.6cm}}
+  \vspace{1.9cm}}
 
-\unterschriftzeile{Niklas Tollmann}
-\unterschriftzeile{Joshua Junt}
-\unterschriftzeile{Felix Krawczyk}
-\unterschriftzeile{Jeremy Zid}
+% Ort und Datum in die letzte Klammer eintragen, z. B. {Musterstadt, 01.01.2027}
+\unterschriftzeile{Niklas Tollmann}{niklas}{}
+\unterschriftzeile{Joshua Junt}{joshua}{}
+\unterschriftzeile{Felix Krawczyk}{felix}{}
+\unterschriftzeile{Jeremy Zid}{jeremy}{}
